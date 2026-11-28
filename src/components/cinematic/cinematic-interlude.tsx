@@ -35,7 +35,9 @@ export type CinematicMetrics = {
   durationMs: number;
   /** Press → letter begins mounting (ms). */
   revealMs: number;
-  /** Press → first WebGL frame (ms); null when no WebGL ran. */
+  /** Press → the film starts (waiting for the WebGL layer and petals), ms. */
+  waitMs: number;
+  /** Film start → first WebGL frame (ms); null when no WebGL ran. */
   firstFrameMs: number | null;
   frames: number;
   fps: number;
@@ -224,6 +226,7 @@ export default function CinematicInterlude({
         quality: mode.reduced ? "reduced" : mode.q,
         durationMs: Math.round(performance.now() - t0 - heldMs - hiddenMs),
         revealMs: Math.round(revealedAt - t0 - (galaxyOn ? heldMs : 0)),
+        waitMs: Math.round(t0 - pressedAt),
         firstFrameMs: firstFrame === null ? null : Math.round(firstFrame),
         frames: frameTimes.length,
         fps: frameTimes.length ? Math.round((1000 * frameTimes.length) / frameTimes.reduce((a, b) => a + b, 0)) : 0,
