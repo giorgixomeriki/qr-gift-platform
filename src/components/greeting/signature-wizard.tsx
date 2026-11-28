@@ -17,6 +17,7 @@ import { greetingMessageSchema, MESSAGE_MAX_LENGTH } from "@/lib/validation/gree
 import { type WizardInitialState } from "./creation-wizard";
 import { clearMessageBackup, readMessageBackup, writeMessageBackup } from "./message-backup";
 import { GreetingRenderer, type GreetingRenderContent } from "./greeting-renderer";
+import { useC3Opening } from "@/components/cinematic/c3-opening";
 import { SignatureCheckout } from "./signature-checkout";
 import { SignatureCreateStep } from "./signature-create-step";
 import { StudioAside } from "./studio-aside";
@@ -401,12 +402,15 @@ function SignatureWatch({
 }) {
   const t = useTranslations("wizard.preview");
   const tc = useTranslations("wizard.checkout");
+  // The same C3 opening the recipient gets (no analytics: the interlude only loads its own assets).
+  const opening = useC3Opening(themeKey, content.photos);
   return (
     <GreetingRenderer
       themeKey={themeKey}
       content={content}
       mode="preview"
       spotifyEmbed={spotifyEmbed}
+      openingInterlude={opening}
       chrome={
         <button type="button" onClick={onClose} aria-label={tc("backToPreview")} className="reveal__ghost reveal__ghost--chip" data-testid="preview-close">
           <BackIcon size={16} aria-hidden />

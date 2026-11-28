@@ -144,6 +144,12 @@ export async function commercialStateOf(publicToken: string) {
   };
 }
 
+/** Analytics event types recorded against a card, oldest first (asserting what a flow did or didn't record). */
+export async function analyticsEventsOf(publicToken: string) {
+  const rows = await sql`select e.event_type::text as t from analytics_events e join qr_codes q on q.id = e.qr_code_id where q.public_token = ${publicToken} order by e.created_at`;
+  return rows.map((r) => r.t as string);
+}
+
 export async function closeFixtures() {
   await sql.end();
 }
