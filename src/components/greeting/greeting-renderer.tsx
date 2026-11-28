@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { preload } from "react-dom";
 import { ChevronDown, ChevronLeft, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -188,6 +188,7 @@ export function GreetingRenderer({
   const closingRef = useRef<HTMLElement>(null);
   const beatAtRef = useRef(0);
   const [pressedAt, setPressedAt] = useState(0);
+  const reduceMotion = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
 
   // Full screen, the browser around the greeting takes the room's colour.
   useChromeTint(embedded ? null : template.spec.room.base);
@@ -448,6 +449,8 @@ export function GreetingRenderer({
               {t("open")}
             </button>
             <p className="reveal__hint">{t("tapToOpen")}</p>
+            {/* Only where the cinematic opening exists, and only when the device asks for reduced motion (never on the server). */}
+            {openingInterlude && reduceMotion && <MotionNotice />}
           </div>
         )}
         {!isOpening && !isEnding && (
@@ -489,6 +492,32 @@ export function GreetingRenderer({
 
 function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+/** Informational only: the device's reduced-motion setting skips the cinematic opening. Nothing to confirm or change. */
+function MotionNotice() {
+  const t = useTranslations("greeting");
+  return (
+    <aside className="sx-motion-note" data-testid="motion-notice" aria-label={t("motionNoticeTitle")}>
+      <p className="sx-motion-note__title">{t("motionNoticeTitle")}</p>
+      <p className="sx-motion-note__body">{t("motionNoticeBody")}</p>
+      <details className="sx-motion-note__more">
+        <summary>{t("motionNoticeHow")}</summary>
+        <dl>
+          <dt>Android</dt>
+          <dd>{t("motionNoticeAndroid")}</dd>
+          <dt>iPhone</dt>
+          <dd>{t("motionNoticeIos")}</dd>
+        </dl>
+        <p className="sx-motion-note__body">{t("motionNoticeOptional")}</p>
+      </details>
+    </aside>
+  );
 }
 
 /** A photo or video, framed the way the world frames media (reveal.css, [data-frame]). */

@@ -1168,3 +1168,89 @@
   text-underline-offset: 3px;
   min-height: 24px;
 }
+
+/* Reduced motion only (greeting-renderer MotionNotice): a quiet note under the Open action, in the world's ink. */
+.sx-motion-note {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--r-ink-soft) 28%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--r-ink-soft) 6%, transparent);
+  color: var(--r-ink-soft);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.sx-motion-note__title {
+  margin: 0;
+  color: var(--r-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.sx-motion-note__body {
+  margin: 0.25rem 0 0;
+}
+.sx-motion-note__more {
+  margin-top: 0.375rem;
+}
+.sx-motion-note__more > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  cursor: pointer;
+  color: var(--r-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--r-ink) 35%, transparent);
+  text-underline-offset: 0.2em;
+  list-style: none;
+}
+.sx-motion-note__more > summary::-webkit-details-marker {
+  display: none;
+}
+.sx-motion-note__more > summary:focus-visible {
+  outline: 2px solid var(--r-ink);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+.sx-motion-note:has(.sx-motion-note__more[open]) {
+  max-height: 30dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sx-motion-note__more[open] {
+  text-align: start;
+}
+.sx-motion-note__more[open] > summary {
+  display: flex;
+  justify-content: center;
+}
+.sx-motion-note dl {
+  margin: 0;
+}
+.sx-motion-note dt {
+  margin-top: 0.375rem;
+  color: var(--r-ink);
+  font-weight: 500;
+}
+.sx-motion-note dd {
+  margin: 0.125rem 0 0;
+}
+@media (max-height: 700px) {
+  /* Short phones: title and the expander only; the explanation joins the steps when opened. */
+  .sx-motion-note {
+    padding-block: 0.375rem;
+  }
+  .sx-motion-note > .sx-motion-note__body {
+    display: none;
+  }
+  .sx-motion-note:has(.sx-motion-note__more[open]) > .sx-motion-note__body {
+    display: block;
+  }
+  .sx-motion-note:has(.sx-motion-note__more[open]) {
+    max-height: 22dvh;
+  }
+  .sx-motion-note__more {
+    margin-top: 0;
+  }
+}
