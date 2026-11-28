@@ -89,6 +89,7 @@ export default function CinematicInterlude({
   forceReduced = false,
   galaxyHoldMs,
   labels,
+  maxMs,
   galaxy: galaxyWanted = true,
   petalAtlas = { high: "/customer/cinematic/petals-2048.webp", mid: "/customer/cinematic/petals-1024.webp" },
   reveal,
@@ -105,6 +106,11 @@ export default function CinematicInterlude({
   /** C: how long the galaxy waits before the letter (the recipient can go on sooner). */
   galaxyHoldMs?: number;
   labels: { skip: string; openLetter: string };
+  /**
+   * Hard cap (ms from the press) on the whole automatic opening: by then the letter is revealed and the
+   * overlay ends, whatever the frame rate (GSAP's lag smoothing slows timelines on very slow devices).
+   */
+  maxMs?: number;
   /** Show the memory galaxy (C/C2/C3). Production: only when the greeting has photos. */
   galaxy?: boolean;
   /** C2/C3: the photoreal petal atlas (high, mid). */
@@ -176,12 +182,21 @@ export default function CinematicInterlude({
       else frameTimes.push(now - lastFrame);
       lastFrame = now;
       engine.render(clock(), glow.v, fieldOp.v);
-      // Adaptive: if the first ~24 frames run long, halve the work once.
+      // Adaptive: if the first ~24 frames run long, halve the work once; if it is still very slow
+      // (software WebGL), drop the WebGL layer so the main thread and the letter are not held back.
       if (!degraded && frameTimes.length === 24) {
         const avg = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
         if (avg > 24) {
           degraded = true;
           engine.degrade();
+        }
+      } else if (degraded && frameTimes.length === 40) {
+        const avg = frameTimes.slice(-16).reduce((a, b) => a + b, 0) / 16;
+        if (avg > 50) {
+          gsap.ticker.remove(tick);
+          engine.dispose();
+          engine = null;
+          if (canvasRef.current) canvasRef.current.style.display = "none";
         }
       }
     };
@@ -221,6 +236,8 @@ export default function CinematicInterlude({
       if (finished) return;
       doReveal();
       gsap.to(root, { opacity: 0, duration: 0.22, ease: "power1.out", onComplete: () => finish(skipped) });
+      // Backstop on the wall clock: the overlay ends even if the tween is slowed down.
+      timers.push(window.setTimeout(() => finish(skipped), 320));
     };
 
     // ---------- reduced motion: a short glow cross-fade, galaxy (C) shown still ----------
@@ -387,6 +404,8 @@ export default function CinematicInterlude({
     } else if (!mode.reduced && variant !== "B") {
       setLitePetals(film ? [petalAtlas.mid] : petalDataUrls(PETALS_DEFAULT, 96));
     }
+
+    if (maxMs) timers.push(window.setTimeout(() => finishRef.current(false), maxMs));
 
     const onVis = () => {
       if (document.hidden) {
