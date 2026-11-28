@@ -67,7 +67,11 @@ function detectQuality(pref: QualityPref): Quality | "lite" {
   if (pref !== "auto") return pref;
   try {
     const c = document.createElement("canvas");
-    if (!(c.getContext("webgl2") || c.getContext("webgl"))) return "lite";
+    // Software-rendered WebGL (no usable GPU) would block the main thread for seconds: use the CSS petals.
+    const opts = { failIfMajorPerformanceCaveat: true };
+    const gl = (c.getContext("webgl2", opts) || c.getContext("webgl", opts)) as WebGLRenderingContext | null;
+    if (!gl) return "lite";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
     return "lite";
   }
@@ -147,7 +151,11 @@ export default function CinematicInterlude({
     root.style.setProperty("--oy", `${o.y}px`);
     const mouthPx = env ? env.width * 0.82 : 240;
 
-    const t0 = performance.now();
+    /** The press. The timeline's own clock (t0) starts once the WebGL layer is ready (see start()). */
+    const pressedAt = performance.now();
+    let t0 = pressedAt;
+    let started = false;
+    let fellBack = false;
     let revealedAt = 0;
     let holdStarted = 0;
     let heldMs = 0;
@@ -257,6 +265,25 @@ export default function CinematicInterlude({
         tl.call(() => finish(false), [], 0.45);
       }
     } else {
+      // The film starts when its WebGL layer and petals are ready (a phone may still be fetching them at
+      // the tap): until then the envelope's warm light holds. If they take too long, the CSS petals play.
+      gsap.to(lightRef.current, { opacity: 0.85, scale: 0.8, duration: 0.3, ease: "sine.out" });
+      if (!webgl) start();
+      else
+        timers.push(
+          window.setTimeout(() => {
+            if (started) return;
+            fellBack = true;
+            if (variant !== "B") setLitePetals(film ? [petalAtlas.mid] : petalDataUrls(PETALS_DEFAULT, 96));
+            start();
+          }, 1500),
+        );
+    }
+
+    function start() {
+      if (started || finished) return;
+      started = true;
+      t0 = performance.now();
       buildTimeline();
     }
 
@@ -356,7 +383,7 @@ export default function CinematicInterlude({
           })
         : Promise.resolve(null);
       void Promise.all([import("./engine"), atlas]).then(([{ createEngine }, image]) => {
-        if (finished || !canvasRef.current) return;
+        if (finished || fellBack || !canvasRef.current) return;
         const high = mode.q === "high";
         const c3 = variant === "C3";
         try {
@@ -399,13 +426,14 @@ export default function CinematicInterlude({
           engine = null;
           return;
         }
+        start();
         gsap.ticker.add(tick);
       });
     } else if (!mode.reduced && variant !== "B") {
       setLitePetals(film ? [petalAtlas.mid] : petalDataUrls(PETALS_DEFAULT, 96));
     }
 
-    if (maxMs) timers.push(window.setTimeout(() => finishRef.current(false), maxMs));
+    if (maxMs) timers.push(window.setTimeout(() => finishRef.current(false), Math.max(0, maxMs - (performance.now() - pressedAt))));
 
     const onVis = () => {
       if (document.hidden) {

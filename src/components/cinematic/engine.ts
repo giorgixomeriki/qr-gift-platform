@@ -231,7 +231,7 @@ export type Engine = {
 
 export function createEngine(o: EngineOptions): Engine {
   const high = o.quality === "high";
-  const renderer = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: false, powerPreference: "high-performance", premultipliedAlpha: true });
+  const renderer = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: false, powerPreference: "high-performance", premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
   let pixelRatio = Math.min(window.devicePixelRatio || 1, high ? 2 : 1.25);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
