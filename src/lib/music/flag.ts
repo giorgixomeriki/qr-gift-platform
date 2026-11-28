@@ -17,7 +17,7 @@ export function spotifyEmbedEnabled(): boolean {
 
 /**
  * Title / artist / artwork on the "Our Song" card, fetched per view from the
- * provider's public oEmbed endpoint (lib/music/metadata.ts). OFF unless set:
+ * provider's documented API (lib/music/metadata.ts). OFF unless set:
  *
  * - Spotify: never. Developer Policy IV.2 ("commercial uses are not permitted"
  *   except narrow Non-Streaming cases), Terms III.1.1 / V.5 and the design rules
@@ -25,16 +25,16 @@ export function spotifyEmbedEnabled(): boolean {
  *   cover art or titles inside a paid, branded greeting (checked 2026-11-26).
  *   No env switch on purpose: enabling it needs Spotify's written permission and
  *   a code change, not a config flip. The Spotify card is our record sleeve + link.
- * - MUSIC_METADATA_YOUTUBE=1 — YouTube API Services require our Terms to link
- *   YouTube's Terms of Service and our Privacy Policy to name YouTube API
- *   Services + link Google's Privacy Policy (Developer Policies III.A.1–2).
- *   Needs that legal-page update (and owner/legal sign-off) first.
+ * - MUSIC_METADATA_YOUTUBE=1 and YOUTUBE_API_KEY set (server-only) — YouTube
+ *   Data API v3 videos.list. Our Terms link YouTube's Terms of Service and our
+ *   Privacy Policy names YouTube API Services + links Google's Privacy Policy
+ *   (Developer Policies III.A.1–2; live since the legal release f1f5198).
  *
  * Off, the card is QR STARR's own record sleeve + the provider link: nothing
  * is fetched from either provider. Read per request; no rebuild to toggle.
  */
 export function musicMetadataEnabled(provider: "spotify" | "youtube"): boolean {
-  return provider === "youtube" && process.env.MUSIC_METADATA_YOUTUBE === "1";
+  return provider === "youtube" && process.env.MUSIC_METADATA_YOUTUBE === "1" && !!process.env.YOUTUBE_API_KEY;
 }
 
 /** Hosts the card may load artwork from (must match lib/music/metadata.ts); csp.ts adds them only while the flag is on. */

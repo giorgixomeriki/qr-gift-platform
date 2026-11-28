@@ -1,26 +1,32 @@
 import "server-only";
-import { musicKey, musicOpenUrl, type MusicMeta, type MusicRef } from "./link";
+import { musicKey, type MusicMeta, type MusicRef } from "./link";
 import { musicMetadataEnabled } from "./flag";
 import { youTubeThumbnailUrl, type YouTubeMusic } from "./youtube";
 
 /**
  * "Our Song" metadata for YouTube / YouTube Music only: title, channel and
- * thumbnail from YouTube's public oEmbed endpoint. Server-side only, per view.
+ * thumbnail from the YouTube Data API v3 (videos.list, part=snippet) — the
+ * documented YouTube API Services endpoint (Developer Policies III.D.7: no
+ * undocumented APIs). Server-side only, per view.
  * Spotify is never fetched: its Developer Policy / Terms do not clear cover art
  * or titles in a paid, branded product (lib/music/flag.ts).
  *
  * Safety (docs/music/OUR-SONG.md §3):
- * - No arbitrary fetch: the only URL ever requested is YouTube's fixed oEmbed
- *   endpoint, with a `url` parameter rebuilt from the validated id
- *   (musicOpenUrl). Sender text never reaches a request. Redirects are refused.
+ * - No arbitrary fetch: the only URL ever requested is the fixed videos.list
+ *   endpoint with the validated 11-character id. Sender text never reaches a
+ *   request. Redirects are refused.
+ * - YOUTUBE_API_KEY is read here, on the server, and sent only in the
+ *   X-Goog-Api-Key header: never in a URL, a log line, an error or the client.
  * - 2.5 s timeout, 64 KB body cap, JSON only. Anything unexpected = no metadata.
- * - The response's `html` is never read. Text fields are stripped of control /
- *   bidi characters, whitespace-collapsed and capped; React escapes them.
- * - The thumbnail is used only if YouTube reports one on i.ytimg.com, and is
- *   then rebuilt from the validated id (CSP img-src matches), never copied.
+ * - Only snippet.title, snippet.channelTitle and the medium thumbnail are read
+ *   (a `fields` mask asks for nothing else). Text fields are stripped of
+ *   control / bidi characters, whitespace-collapsed and capped; React escapes them.
+ * - The thumbnail is used only if YouTube reports this video's 16:9 medium
+ *   thumbnail on i.ytimg.com (mqdefault, 320x180), and is then rebuilt from the
+ *   validated id (CSP img-src matches): the same image, shown unaltered.
  * - Nothing is stored: an in-memory cache (1 h for answers, 5 min for
  *   failures, 500 entries) only spares the provider repeated calls — well
- *   inside YouTube's 30-day limit. Process restart = cache gone.
+ *   inside the 30-day limit (Developer Policies III.E.4). Restart = cache gone.
  * - Outbound budget: 60 calls/min per process; over budget =
  *   no metadata (the card falls back to the sleeve), never an error.
  * - Any failure returns null: music metadata can never stop a greeting opening.
@@ -63,8 +69,10 @@ export function cleanText(v: unknown): string | null {
   return s.length > TEXT_MAX ? `${s.slice(0, TEXT_MAX - 1).trimEnd()}…` : s;
 }
 
+const FIELDS = "items(snippet(title,channelTitle,thumbnails/medium/url))";
+
 function endpoint(music: YouTubeMusic): string {
-  return `https://www.youtube.com/oembed?url=${encodeURIComponent(musicOpenUrl(music))}&format=json`;
+  return `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${music.id}&fields=${encodeURIComponent(FIELDS)}`;
 }
 
 function takeBudget(provider: string): boolean {
@@ -79,21 +87,20 @@ function takeBudget(provider: string): boolean {
   return true;
 }
 
-async function fetchMeta(music: YouTubeMusic): Promise<{ value: MusicMeta | null; ttl: number }> {
+async function fetchMeta(music: YouTubeMusic, apiKey: string): Promise<{ value: MusicMeta | null; ttl: number }> {
   let res: Response;
   try {
     res = await __musicMetaTest.fetch(endpoint(music), {
       method: "GET",
       redirect: "error",
       cache: "no-store",
-      headers: { accept: "application/json" },
+      headers: { accept: "application/json", "x-goog-api-key": apiKey },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
     return { value: null, ttl: FAIL_TTL_MS }; // timeout, DNS, redirect, TLS
   }
-  if (res.status === 404) return { value: { status: "unavailable" }, ttl: FAIL_TTL_MS };
-  if (!res.ok) return { value: null, ttl: FAIL_TTL_MS }; // 401/403 (private, embedding off), 429, 5xx
+  if (!res.ok) return { value: null, ttl: FAIL_TTL_MS }; // 400 bad key, 403 quota / key restriction, 429, 5xx
   if (!(res.headers.get("content-type") ?? "").toLowerCase().includes("json")) return { value: null, ttl: FAIL_TTL_MS };
   const declared = Number(res.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY) return { value: null, ttl: FAIL_TTL_MS };
@@ -107,11 +114,18 @@ async function fetchMeta(music: YouTubeMusic): Promise<{ value: MusicMeta | null
     return { value: null, ttl: FAIL_TTL_MS };
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return { value: null, ttl: FAIL_TTL_MS };
-  const o = body as Record<string, unknown>;
+  const items = (body as { items?: unknown }).items;
+  if (!Array.isArray(items)) return { value: null, ttl: FAIL_TTL_MS };
+  // No item: the video is deleted or private (videos.list omits what it cannot show).
+  if (items.length === 0) return { value: { status: "unavailable" }, ttl: FAIL_TTL_MS };
+  const snippet = (items[0] as { snippet?: Record<string, unknown> } | null)?.snippet;
+  if (!snippet || typeof snippet !== "object") return { value: null, ttl: FAIL_TTL_MS };
 
-  const title = cleanText(o.title);
-  const author = cleanText(o.author_name);
-  const artworkUrl = typeof o.thumbnail_url === "string" && o.thumbnail_url.startsWith("https://i.ytimg.com/") ? youTubeThumbnailUrl(music) : null;
+  const title = cleanText(snippet.title);
+  const author = cleanText(snippet.channelTitle);
+  const thumb = (snippet.thumbnails as { medium?: { url?: unknown } } | undefined)?.medium?.url;
+  const expected = youTubeThumbnailUrl(music);
+  const artworkUrl = typeof thumb === "string" && thumb.split("?")[0] === expected ? expected : null;
 
   if (!title && !artworkUrl) return { value: null, ttl: FAIL_TTL_MS };
   return { value: { status: "ok", title, author, artworkUrl, artworkAspect: "wide" }, ttl: OK_TTL_MS };
@@ -126,6 +140,8 @@ async function fetchMeta(music: YouTubeMusic): Promise<{ value: MusicMeta | null
 export async function getMusicMetadata(music: MusicRef | null | undefined): Promise<MusicMeta | null> {
   try {
     if (!music || music.provider !== "youtube" || !musicMetadataEnabled(music.provider)) return null;
+    const apiKey = process.env.YOUTUBE_API_KEY;
+    if (!apiKey) return null;
     const key = musicKey(music);
     const now = __musicMetaTest.now();
     const hit = cache.get(key);
@@ -134,7 +150,7 @@ export async function getMusicMetadata(music: MusicRef | null | undefined): Prom
     if (pending) return pending;
     if (!takeBudget(music.provider)) return hit?.value ?? null;
 
-    const p = fetchMeta(music)
+    const p = fetchMeta(music, apiKey)
       .then(({ value, ttl }) => {
         cache.delete(key);
         cache.set(key, { at: __musicMetaTest.now(), ttl, value });

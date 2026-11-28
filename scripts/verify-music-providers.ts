@@ -5,7 +5,7 @@
  *
  * - Spotify + YouTube parsing (incl. tracking parameters, look-alikes,
  *   injection, playlists/channels) and the stored format round-trip.
- * - Metadata: flags off = no fetch at all; only the two fixed oEmbed
+ * - Metadata: flags off = no fetch at all; only the fixed YouTube videos.list
  *   endpoints are ever requested, with the URL rebuilt from the id; redirects
  *   refused; html ignored; text sanitised; artwork host allowlist; 404 =
  *   unavailable; timeout/5xx/bad JSON/oversize = null; cache + budget.
@@ -144,6 +144,9 @@ async function main() {
     return reply(url);
   };
   __musicMetaTest.now = () => clock;
+  const KEY = "test-key-NOT-REAL-0123456789";
+  /** A videos.list answer (part=snippet, fields mask) for one video. */
+  const vl = (snippet: Record<string, unknown> | null) => ({ items: snippet ? [{ snippet }] : [] });
   const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" }, ...init });
   const fresh = () => {
     __musicMetaTest.reset();
@@ -156,6 +159,7 @@ async function main() {
   // Flags off (default): nothing is fetched, ever.
   delete process.env.MUSIC_METADATA_SPOTIFY;
   delete process.env.MUSIC_METADATA_YOUTUBE;
+  process.env.YOUTUBE_API_KEY = KEY;
   fresh();
   check((await getMusicMetadata(spotify)) === null && (await getMusicMetadata(yt)) === null && calls.length === 0, "flags off → no fetch");
   check((await getMusicMetadata(null)) === null, "no music → null");
@@ -164,30 +168,40 @@ async function main() {
   await getMusicMetadata(yt);
   check(calls.length === 0, "legacy spotify env does not enable youtube");
   process.env.MUSIC_METADATA_YOUTUBE = "1";
+  delete process.env.YOUTUBE_API_KEY;
+  fresh();
+  check((await getMusicMetadata(yt)) === null && calls.length === 0, "flag on without YOUTUBE_API_KEY → no fetch");
+  process.env.YOUTUBE_API_KEY = KEY;
   fresh();
   reply = async () => json({ title: "T", thumbnail_url: "https://i.scdn.co/image/x" });
   check((await getMusicMetadata(spotify)) === null && calls.length === 0, "spotify never fetched, even with every switch on");
 
-  // YouTube: endpoint + channel + thumbnail rebuilt from the id (not the response's URL).
+  // YouTube Data API v3 videos.list: fixed endpoint, key in the header only, title + channel + this video's thumbnail.
   fresh();
-  reply = async () => json({ title: "Rick Astley - Never Gonna Give You Up", author_name: "Rick Astley", thumbnail_url: "https://i.ytimg.com/vi/OTHERIDxxxx/hqdefault.jpg", html: "<iframe>" });
+  reply = async () => json(vl({ title: "Rick Astley - Never Gonna Give You Up", channelTitle: "Rick Astley", thumbnails: { medium: { url: `https://i.ytimg.com/vi/${VID}/mqdefault.jpg` } } }));
   const ym = await getMusicMetadata(yt);
-  check(calls[0]!.url === `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${VID}`)}&format=json`, "youtube endpoint fixed");
+  check(calls[0]!.url === `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${VID}&fields=${encodeURIComponent("items(snippet(title,channelTitle,thumbnails/medium/url))")}`, "videos.list endpoint fixed");
+  check(!calls[0]!.url.includes(KEY) && !calls[0]!.url.includes("key="), "API key never in the URL");
+  check((calls[0]!.init.headers as Record<string, string>)["x-goog-api-key"] === KEY, "API key sent in X-Goog-Api-Key");
+  check(calls[0]!.init.redirect === "error", "redirects refused");
   assert.deepEqual(ym, { status: "ok", title: "Rick Astley - Never Gonna Give You Up", author: "Rick Astley", artworkUrl: `https://i.ytimg.com/vi/${VID}/mqdefault.jpg`, artworkAspect: "wide" });
   n++;
   fresh();
   await getMusicMetadata(ytMusic);
-  check(calls[0]!.url.includes(encodeURIComponent(`https://music.youtube.com/watch?v=${VID}`)), "yt music endpoint");
+  check(calls[0]!.url.includes(`id=${VID}`), "yt music: same videos.list lookup");
   fresh();
-  reply = async () => json({ title: "T", author_name: "C", thumbnail_url: "https://evil.example/x.jpg" });
+  reply = async () => json(vl({ title: "T", channelTitle: "C", thumbnails: { medium: { url: "https://evil.example/x.jpg" } } }));
   const ytOff = await getMusicMetadata(yt);
   check(ytOff?.status === "ok" && ytOff.artworkUrl === null, "youtube foreign thumbnail dropped");
+  fresh();
+  reply = async () => json(vl({ title: "T", channelTitle: "C", thumbnails: { medium: { url: "https://i.ytimg.com/vi/OTHERIDxxxx/mqdefault.jpg" } } }));
+  check((await getMusicMetadata(yt))?.status === "ok" && calls.length === 1 && (await getMusicMetadata(yt) as { artworkUrl: string | null }).artworkUrl === null, "another video's thumbnail dropped");
 
   // Deleted / private / errors / timeouts / junk → never throws.
   const cases: [string, () => Promise<Response>, unknown][] = [
-    ["404 deleted", async () => new Response("Not Found", { status: 404 }), { status: "unavailable" }],
-    ["401 private", async () => new Response("Unauthorized", { status: 401 }), null],
-    ["403", async () => new Response("", { status: 403 }), null],
+    ["deleted or private (no item)", async () => json(vl(null)), { status: "unavailable" }],
+    ["400 bad key", async () => new Response("", { status: 400 }), null],
+    ["403 quota / key restriction", async () => new Response("", { status: 403 }), null],
     ["429", async () => new Response("", { status: 429 }), null],
     ["500", async () => new Response("", { status: 500 }), null],
     ["timeout", async () => Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError")), null],
@@ -196,6 +210,7 @@ async function main() {
     ["bad json", async () => new Response("{nope", { status: 200, headers: { "content-type": "application/json" } }), null],
     ["array", async () => json([1, 2]), null],
     ["empty object", async () => json({}), null],
+    ["item without snippet", async () => json({ items: [{}] }), null],
     ["oversize declared", async () => new Response("{}", { status: 200, headers: { "content-type": "application/json", "content-length": "999999" } }), null],
     ["oversize body", async () => new Response(JSON.stringify({ title: "x".repeat(70_000) }), { status: 200, headers: { "content-type": "application/json" } }), null],
   ];
@@ -223,7 +238,7 @@ async function main() {
 
   // Cache: an answer is reused for an hour; failures retried after 5 minutes; in-flight de-duplicated.
   fresh();
-  reply = async () => json({ title: "Cached", thumbnail_url: null });
+  reply = async () => json(vl({ title: "Cached", channelTitle: "C" }));
   await Promise.all([getMusicMetadata(yt), getMusicMetadata(yt), getMusicMetadata(yt)]);
   check(calls.length === 1, "in-flight dedupe");
   clock += 30 * 60_000;
@@ -235,7 +250,7 @@ async function main() {
 
   // Budget: at most 60 provider calls per minute per process; over budget → null, no call.
   fresh();
-  reply = async () => json({ title: "x", thumbnail_url: null });
+  reply = async () => json(vl({ title: "x", channelTitle: "C" }));
   for (let i = 0; i < 70; i++) await getMusicMetadata({ provider: "youtube", kind: "video", id: `${"A".repeat(9)}${String(i).padStart(2, "0")}` });
   check(calls.length === 60, `budget caps calls (${calls.length})`);
   clock += 61_000;
@@ -249,6 +264,9 @@ async function main() {
   const offCsp = buildContentSecurityPolicy("n", "https://x.supabase.co", { musicArtOrigins: musicArtOrigins() });
   check(!offCsp.includes("ytimg") && !offCsp.includes("scdn"), "CSP unchanged when off");
   process.env.MUSIC_METADATA_YOUTUBE = "1";
+  delete process.env.YOUTUBE_API_KEY;
+  check(musicArtOrigins().length === 0, "no art origins without the API key");
+  process.env.YOUTUBE_API_KEY = KEY;
   const ytCsp = buildContentSecurityPolicy("n", "https://x.supabase.co", { musicArtOrigins: musicArtOrigins() });
   check(/img-src [^;]*https:\/\/i\.ytimg\.com/.test(ytCsp) && !ytCsp.includes("scdn"), "CSP youtube only");
   check(!/frame-src/.test(ytCsp), "no frames added");

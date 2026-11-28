@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
  * countdown config: no globalSetup, `next dev` on its own port.
  *
  *   npx playwright test -c playwright.music.config.ts                 metadata flags off (production default)
- *   MUSIC_META=1 E2E_PORT=3981 npx playwright test -c playwright.music.config.ts   flags on: real oEmbed calls
+ *   MUSIC_META=1 E2E_PORT=3981 npx playwright test -c playwright.music.config.ts   flags on: real videos.list calls (YOUTUBE_API_KEY in .env.local)
  */
 const port = process.env.E2E_PORT ?? "3980";
 const meta = process.env.MUSIC_META === "1" ? "1" : "";

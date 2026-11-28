@@ -126,3 +126,24 @@ the envelope or animations.
 20 checks), `e2e/our-song.spec.ts` (8 tests: invalid links, persist/replace/remove,
 music + photo + video + voice, Preview/checkout, activation, recipient EN/KA, Pixel 7
 Chromium, iPhone 13 WebKit). Emulated devices only — not a physical-device test.
+
+## YouTube metadata (Data API v3) — 2026-11-29
+
+Title, channel and thumbnail for YouTube / YouTube Music links come from the documented
+**YouTube Data API v3 `videos.list`** (`part=snippet`, `fields` mask: title, channelTitle,
+medium thumbnail). The undocumented oEmbed endpoint is no longer used (Developer Policies III.D.7).
+
+- **Key:** `YOUTUBE_API_KEY`, server-only (Render env). Sent only in the `X-Goog-Api-Key` header —
+  never in a URL, log, error or client bundle (`src/lib/music/metadata.ts` is `server-only`).
+  Create it in a Google Cloud project with **API restriction = YouTube Data API v3 only**.
+- **Switch:** metadata is shown only when `MUSIC_METADATA_YOUTUBE=1` **and** the key is set; either
+  missing = the QR STARR record sleeve + "Watch on YouTube" (no provider call, CSP unchanged).
+- **Display:** the thumbnail is YouTube's own 16:9 `mqdefault` for that video, shown as served —
+  no crop, overlay, filter or rounding, only scaled; the provider is named ("YouTube" /
+  "YouTube Music") and playback always opens on YouTube (no embed, no autoplay).
+- **Caching:** in-memory only, 1 h (answers) / 5 min (failures), never persisted — inside the 30-day
+  limit (III.E.4). Deleted/private videos (no item) fall back to the sleeve.
+- **Legal:** Terms link YouTube's Terms of Service and bind users to them; the Privacy Policy names
+  YouTube API Services and links Google's Privacy Policy (III.A.1–2) — live since f1f5198 (KA/EN).
+- **Commercial use:** QR STARR charges for the greeting, not for YouTube content; videos play only
+  on YouTube, and no API data is sold. If in doubt, request a YouTube API Services compliance audit.

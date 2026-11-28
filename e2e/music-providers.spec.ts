@@ -8,7 +8,7 @@ import { createAvailableQr } from "./fixtures";
  * "Our Song" with YouTube / YouTube Music and the provider-metadata card
  * (docs/music/OUR-SONG.md). Run twice (playwright.music.config.ts):
  *  - MUSIC_META unset — production default: link-only card, no provider call.
- *  - MUSIC_META=1     — real oEmbed lookups: provider title / channel / artwork.
+ *  - MUSIC_META=1     — real YouTube Data API v3 lookups (needs YOUTUBE_API_KEY): title / channel / artwork.
  * Covers sender field + preview + payment, recipients on desktop, Android
  * (Pixel 7) and iPhone (WebKit), KA/EN, an existing Spotify greeting, an
  * unavailable video, all seven worlds, Scheduled Reveal and Refund Model C.
@@ -17,7 +17,7 @@ import { createAvailableQr } from "./fixtures";
 const META = process.env.MUSIC_META === "1";
 const SHOTS = process.env.MUSIC_SHOTS ?? "";
 const VID = "dQw4w9WgXcQ"; // public, long-lived
-const GONE = "AAAAAAAAAAA"; // oEmbed 404
+const GONE = "AAAAAAAAAAA"; // videos.list returns no item
 const SPOTIFY_TRACK = "4cOdK2wGLETKBW3PvgPWqT";
 const MESSAGE = "For the drive to Kazbegi — turn it up 9K.";
 const THEMES = ["romantic", "birthday", "celebration", "elegant", "luxury-vintage", "minimal", "wedding"];
