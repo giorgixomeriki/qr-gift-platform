@@ -96,6 +96,7 @@ export default function CinematicInterlude({
   galaxyHoldMs,
   labels,
   maxMs,
+  pressedAt: pressedAtProp,
   galaxy: galaxyWanted = true,
   petalAtlas = { high: "/customer/cinematic/petals-2048.webp", mid: "/customer/cinematic/petals-1024.webp" },
   reveal,
@@ -117,6 +118,8 @@ export default function CinematicInterlude({
    * overlay ends, whatever the frame rate (GSAP's lag smoothing slows timelines on very slow devices).
    */
   maxMs?: number;
+  /** performance.now() of the press (the interlude may mount later on a slow network); defaults to mount. */
+  pressedAt?: number;
   /** Show the memory galaxy (C/C2/C3). Production: only when the greeting has photos. */
   galaxy?: boolean;
   /** C2/C3: the photoreal petal atlas (high, mid). */
@@ -154,7 +157,7 @@ export default function CinematicInterlude({
     const mouthPx = env ? env.width * 0.82 : 240;
 
     /** The press. The timeline's own clock (t0) starts once the WebGL layer is ready (see start()). */
-    const pressedAt = performance.now();
+    const pressedAt = pressedAtProp ?? performance.now();
     let t0 = pressedAt;
     let started = false;
     let fellBack = false;
@@ -279,7 +282,7 @@ export default function CinematicInterlude({
             fellBack = true;
             if (variant !== "B") setLitePetals(film ? [petalAtlas.mid] : petalDataUrls(PETALS_DEFAULT, 96));
             start();
-          }, 1500),
+          }, Math.max(0, 1500 - (performance.now() - pressedAt))),
         );
     }
 

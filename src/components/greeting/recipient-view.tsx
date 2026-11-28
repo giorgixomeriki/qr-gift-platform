@@ -105,7 +105,7 @@ export function RecipientView({
       serverNow={serverNow}
       continuation={arrivedFromLock}
       onContentPlayed={handlePlayed}
-      openingInterlude={({ reveal, done }) => (
+      openingInterlude={({ reveal, done, pressedAt }) => (
         // While the opening's code is still arriving, the envelope's warm light already rises (CSS only).
         <Suspense fallback={<div aria-hidden style={WAIT_LIGHT} />}>
           <CinematicInterlude
@@ -117,6 +117,7 @@ export function RecipientView({
             // The whole automatic opening stays well within 5 s (petals 2.3 s + galaxy 0.9 s + exit 1.1 s ≈ 4.3 s); skip is immediate.
             galaxyHoldMs={900}
             maxMs={4800}
+            pressedAt={pressedAt}
             labels={{
               skip: tg("cinematicSkip"),
               openLetter: tg("cinematicOpenLetter"),

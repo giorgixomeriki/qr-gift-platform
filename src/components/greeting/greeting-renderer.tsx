@@ -151,7 +151,7 @@ export function GreetingRenderer({
    * `reveal` when the letter should start arriving beneath it and `done` when
    * it has gone. Absent (every production caller) = behaviour unchanged.
    */
-  openingInterlude?: (controls: { reveal: () => void; done: () => void }) => React.ReactNode;
+  openingInterlude?: (controls: { reveal: () => void; done: () => void; pressedAt: number }) => React.ReactNode;
 }) {
   const t = useTranslations("greeting");
   const tt = useTranslations("themes");
@@ -187,6 +187,7 @@ export function GreetingRenderer({
   const stageRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<HTMLElement>(null);
   const beatAtRef = useRef(0);
+  const [pressedAt, setPressedAt] = useState(0);
 
   // Full screen, the browser around the greeting takes the room's colour.
   useChromeTint(embedded ? null : template.spec.room.base);
@@ -216,6 +217,8 @@ export function GreetingRenderer({
     tick();
     setPressing(true);
     if (openingInterlude) {
+      // The opening's time limits count from this press, not from when its code-split chunk arrives.
+      setPressedAt(performance.now());
       setInterlude(true);
       return;
     }
@@ -479,7 +482,7 @@ export function GreetingRenderer({
           </div>
         )}
       </footer>
-      {interlude && openingInterlude?.({ reveal: arrive, done: () => setInterlude(false) })}
+      {interlude && openingInterlude?.({ reveal: arrive, done: () => setInterlude(false), pressedAt })}
     </div>
   );
 }
