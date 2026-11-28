@@ -234,9 +234,10 @@ export default function CinematicInterlude({
         if (showsGalaxy) tl.call(() => setShowGalaxy(true), [], 0.3);
         tl.call(() => beginHold(), [], 0.35);
       } else {
-        tl.call(doReveal, [], 0.25);
-        tl.to(root, { opacity: 0, duration: 0.3 }, 0.3);
-        tl.call(() => finish(false), [], 0.62);
+        // Same as production's reduced-motion envelope (ENVELOPE_OPEN_REDUCED_MS = 180).
+        tl.call(doReveal, [], 0.18);
+        tl.to(root, { opacity: 0, duration: 0.25 }, 0.18);
+        tl.call(() => finish(false), [], 0.45);
       }
     } else {
       buildTimeline();
