@@ -38,6 +38,8 @@
       "addPhoto": "ფოტოები",
       "addVideo": "ვიდეო",
       "addVoice": "ხმა",
+      "addMusic": "მუსიკა",
+      "addMusicHint": "Spotify ან YouTube",
       "startError": "მილოცვის შექმნა ვერ დაიწყო. სცადეთ თავიდან.",
       "eyebrow": "ეს ბარათი თქვენს სიტყვებს ელოდება",
       "contentTypesLabel": "მილოცვას შეგიძლიათ დაურთოთ",

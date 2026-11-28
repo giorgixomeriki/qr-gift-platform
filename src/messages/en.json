@@ -38,6 +38,8 @@
       "addPhoto": "Photos",
       "addVideo": "Video",
       "addVoice": "Voice",
+      "addMusic": "Music",
+      "addMusicHint": "Spotify or YouTube",
       "startError": "We couldn't start your greeting. Please try again.",
       "eyebrow": "This card is waiting for your words",
       "contentTypesLabel": "Your greeting can hold",

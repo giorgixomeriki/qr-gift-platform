@@ -1374,9 +1374,9 @@ dialog.sheet[open] .sheet-panel {
 
 /* What the greeting can hold: one strip of heavy card stock lying on the
    table — real paper tooth, a near-square paper corner, a hairline printed
-   frame that makes it one piece, and a light perforation between its four
-   parts (tiny tear notches at the edges). It reads first as one printed
-   strip, second as four sections. The shadow is a drop-shadow on the
+   frame that makes it one piece, and a light perforation between its five
+   parts (message, photos, video, voice, music) (tiny tear notches at the edges). It reads first as one printed
+   strip, second as five sections. The shadow is a drop-shadow on the
    wrapper so it follows the notched outline. Informational: nothing here is
    selectable. */
 .cx-keepsake {
@@ -1386,7 +1386,7 @@ dialog.sheet[open] .sheet-panel {
   --perf: 2.25px;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border-radius: 2px;
   background:
     var(--cx-paper-tooth) 0 0 / 256px 256px,
@@ -1399,12 +1399,14 @@ dialog.sheet[open] .sheet-panel {
     inset -1px -1px 0 rgb(120 90 70 / 0.07);
   /* Tear notches where each perforation meets the top and bottom edges. */
   mask-image:
-    radial-gradient(circle var(--perf) at 25% 0, #0000 96%, #000),
-    radial-gradient(circle var(--perf) at 50% 0, #0000 96%, #000),
-    radial-gradient(circle var(--perf) at 75% 0, #0000 96%, #000),
-    radial-gradient(circle var(--perf) at 25% 100%, #0000 96%, #000),
-    radial-gradient(circle var(--perf) at 50% 100%, #0000 96%, #000),
-    radial-gradient(circle var(--perf) at 75% 100%, #0000 96%, #000);
+    radial-gradient(circle var(--perf) at 20% 0, #0000 96%, #000),
+    radial-gradient(circle var(--perf) at 40% 0, #0000 96%, #000),
+    radial-gradient(circle var(--perf) at 60% 0, #0000 96%, #000),
+    radial-gradient(circle var(--perf) at 80% 0, #0000 96%, #000),
+    radial-gradient(circle var(--perf) at 20% 100%, #0000 96%, #000),
+    radial-gradient(circle var(--perf) at 40% 100%, #0000 96%, #000),
+    radial-gradient(circle var(--perf) at 60% 100%, #0000 96%, #000),
+    radial-gradient(circle var(--perf) at 80% 100%, #0000 96%, #000);
   mask-composite: intersect;
 }
 .cx-keepsake__item {
@@ -1458,15 +1460,22 @@ dialog.sheet[open] .sheet-panel {
   color: var(--cx-wine-900);
   text-shadow: 0 0.75px 0 rgb(255 255 255 / 0.8);
 }
+/* Five sections on a phone: a cell is (viewport − 2rem gutter) / 5, and
+   the longest Georgian word (ფოტოები) needs ~4.93 × its font size. Georgian
+   therefore tracks the viewport (12 px at 360, 12.6 px at 375, 13.2 px at 390)
+   and settles at 0.875rem from ~410 px up; the cells give up half their side
+   padding below 430 px so no label is ever cut. */
 :lang(ka) .cx-keepsake__label {
-  font-size: 0.875rem;
+  font-size: clamp(0.65rem, 4vw - 0.15rem, 0.875rem);
+}
+@media (max-width: 429px) {
+  .cx-keepsake__item {
+    padding-inline: 0.125rem;
+  }
 }
 @media (max-width: 359px) {
   .cx-keepsake__label {
     font-size: 0.875rem;
-  }
-  :lang(ka) .cx-keepsake__label {
-    font-size: 0.78rem;
   }
 }
 

@@ -4,7 +4,7 @@ import { useState, useTransition, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { FlowShell } from "@/components/flow/shell";
 import { EntryEnvelope } from "@/components/customer/entry-envelope";
-import { PhotoIcon, TextIcon, VideoIcon, VoiceIcon } from "@/components/customer/icons";
+import { MusicIcon, PhotoIcon, TextIcon, VideoIcon, VoiceIcon } from "@/components/customer/icons";
 import { PrimaryAction } from "@/components/customer/primary-action";
 import { StarrEmboss } from "@/components/customer/starr-emboss";
 import { Notice } from "@/components/ui/notice";
@@ -60,11 +60,15 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
     });
   }
 
-  const contentTypes = [
+  const contentTypes: { Icon: typeof TextIcon; label: string; hint?: string }[] = [
     { Icon: TextIcon, label: t("addMessage") },
     { Icon: PhotoIcon, label: t("addPhoto") },
     { Icon: VideoIcon, label: t("addVideo") },
     { Icon: VoiceIcon, label: t("addVoice") },
+    // Music is a link to a Spotify or YouTube track; the tile stays a plain
+    // word like the others, and the providers ride along as the accessible
+    // name and a hover hint (the wizard's song field names them visibly).
+    { Icon: MusicIcon, label: t("addMusic"), hint: t("addMusicHint") },
   ];
 
   const facts = priceLabel
@@ -108,13 +112,14 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
                 {t("contentTypesLabel")}
               </p>
               {/* Informational, not a picker: plain list items, nothing to
-                  select here — every greeting can hold all four. */}
+                  select here — every greeting can hold all five. */}
               <div className="cx-keepsake">
                 <ul aria-labelledby="entry-keepsake-label" className="cx-keepsake__sheet" data-testid="content-type-row">
-                  {contentTypes.map(({ Icon, label }) => (
-                    <li key={label} className="cx-keepsake__item">
+                  {contentTypes.map(({ Icon, label, hint }) => (
+                    <li key={label} className="cx-keepsake__item" title={hint}>
                       <Icon size={22} weight="light" className="cx-keepsake__icon" aria-hidden />
                       <span className="cx-keepsake__label">{label}</span>
+                      {hint && <span className="sr-only">{`(${hint})`}</span>}
                     </li>
                   ))}
                 </ul>
