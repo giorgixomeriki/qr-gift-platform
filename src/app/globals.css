@@ -1624,3 +1624,58 @@ dialog.sheet[open] .sheet-panel {
     opacity: 0;
   }
 }
+
+/*
+ * The recipient's photographic envelope on Screen #1's light paper (entry-envelope.tsx) — in globals.css so it is in the first paint (the entry screen is a lazy chunk). Only the room
+ * changes: the variables the envelope reads from the Signature root (.sig) are set here, with a warm,
+ * daylight shadow instead of the dark room's; the artwork, proportions and seal are untouched.
+ */
+.cx-envelope {
+  --sig-settle: var(--qs-ease-settle, cubic-bezier(0.22, 1, 0.36, 1));
+  --sig-shadow-room: 0 1px 2px rgb(60 30 20 / 0.12), 0 26px 44px -22px rgb(60 30 20 / 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.75rem, 2.2dvh, 1.5rem);
+  padding-block: clamp(1rem, 3dvh, 2rem) clamp(1.25rem, 3.5dvh, 2.5rem);
+}
+.cx-envelope__line {
+  margin: 0;
+  max-width: 22ch;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.375rem);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  color: #552731;
+}
+:lang(ka) .cx-envelope__line {
+  font-style: normal;
+  font-weight: 300;
+  font-size: clamp(0.9375rem, 0.85rem + 0.5vw, 1.1875rem);
+  line-height: 1.45;
+}
+.cx-envelope__table {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+/* Phone: the envelope takes the room the text and the action leave (never under 11rem). */
+.cx-envelope .sig-env {
+  width: max(11rem, min(78vw, 21rem, calc((100dvh - 31rem) * 1.42)));
+  cursor: default;
+}
+@media (min-width: 1024px) {
+  .cx-envelope {
+    padding-block: 2rem;
+  }
+  .cx-envelope .sig-env {
+    width: min(34vw, 30rem, calc((100dvh - 12rem) * 1.42));
+  }
+}
+/* Start pressed: the envelope settles a touch, as the page moves on. */
+.cx-envelope[data-leaving] .sig-env {
+  scale: 0.985;
+  transition: scale 300ms var(--sig-settle);
+}

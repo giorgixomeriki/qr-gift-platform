@@ -3,7 +3,7 @@
 import { useState, useTransition, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { FlowShell } from "@/components/flow/shell";
-import { EntryScene } from "@/components/customer/entry-scene";
+import { EntryEnvelope } from "@/components/customer/entry-envelope";
 import { PhotoIcon, TextIcon, VideoIcon, VoiceIcon } from "@/components/customer/icons";
 import { PrimaryAction } from "@/components/customer/primary-action";
 import { StarrEmboss } from "@/components/customer/starr-emboss";
@@ -19,10 +19,9 @@ const delay = (ms: number) => ({ "--cx-delay": `${ms}ms` }) as CSSProperties;
  * gift turns into something personal they're about to write. One job — make
  * the idea click in a few seconds and get one tap on the primary action.
  *
- * The scene is a real photographed card and envelope on a table in window
- * light, with the card's words and the QR Starr seal layered live on top
- * (components/customer/entry-scene.tsx). The page ground takes the table's
- * tone, so the photo dissolves into the page rather than sitting in a box.
+ * The object is the recipient's own photographic envelope with the burgundy
+ * QR STARR seal (components/customer/entry-envelope.tsx), sealed on the page's
+ * paper, with the card's line set live above it.
  *
  * Mobile: the scene runs edge to edge and the headline rises out of its
  * faded lower edge; then what can go inside, then the action with its three
@@ -91,18 +90,9 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
           className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:items-center lg:gap-0"
           data-testid="sender-entry"
         >
-          {/* Mobile: edge to edge (-mx), height = whatever the text and the
-              action leave (~29rem), capped by WIDTH so the photo shrinks whole
-              on short phones; -mb lets the headline rise out of its faded
-              edge. Desktop: right column, bled to the window edge (negative
-              margin = the gutter outside the 64rem container) and pulled left
-              under the text column's edge. */}
-          <div className="-mx-4 -mb-10 flex justify-center sm:-mx-6 [@media(max-height:640px)]:-mb-6 lg:order-2 lg:mx-0 lg:mb-0 lg:-ml-[3vw] lg:mr-[calc((min(100vw,64rem)-100vw)/2-1.5rem)] lg:justify-end">
-            <EntryScene
-              line={t("eyebrow")}
-              leaving={pending}
-              className="w-full max-w-[max(12rem,calc((100dvh-29rem)*1.143))] lg:w-[min(66vw,calc((100dvh-3.5rem)*1.107))] lg:max-w-none lg:shrink-0"
-            />
+          {/* The recipient's photographic envelope, sealed, on the page's paper. Desktop: right column. */}
+          <div className="flex justify-center lg:order-2">
+            <EntryEnvelope line={t("eyebrow")} leaving={pending} className="w-full" />
           </div>
 
           <div className="relative z-10 mx-auto flex w-full max-w-[34rem] flex-1 flex-col lg:order-1 lg:mx-0 lg:max-w-none lg:flex-none lg:py-12">
