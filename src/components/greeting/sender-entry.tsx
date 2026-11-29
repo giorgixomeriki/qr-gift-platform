@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { FlowShell } from "@/components/flow/shell";
 import { EntryEnvelope } from "@/components/customer/entry-envelope";
@@ -25,8 +25,8 @@ const delay = (ms: number) => ({ "--cx-delay": `${ms}ms` }) as CSSProperties;
  *
  * Mobile: the scene runs edge to edge and the headline rises out of its
  * faded lower edge; then what can go inside. The action with its three facts
- * is a sticky bottom action bar (like the recipient's Continue footer), with
- * the content scrolling independently above it.
+ * is a fixed bottom action bar (padded like the recipient's Continue footer),
+ * with the content scrolling above it over a measured bottom reservation.
  * Desktop: the text on the left, the table bleeding off the right edge of
  * the window, its faded edge passing under the text column.
  *
@@ -49,6 +49,19 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
   const t = useTranslations("sender.entry");
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
+  // The fixed action bar's live height, reserved as bottom padding under the
+  // content (<lg) so the last content can always scroll clear of the bar.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const measure = () => setBarHeight(bar.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
 
   function handleStart() {
     setFailed(false);
@@ -99,7 +112,10 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
             <EntryEnvelope line={t("eyebrow")} leaving={pending} className="w-full" />
           </div>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[34rem] flex-1 flex-col lg:order-1 lg:mx-0 lg:max-w-none lg:flex-none lg:py-12">
+          <div
+            className="relative z-10 mx-auto flex w-full max-w-[34rem] flex-1 flex-col pb-[var(--entry-bar-h,calc(9.5rem+var(--safe-bottom)))] lg:order-1 lg:mx-0 lg:max-w-none lg:flex-none lg:py-12"
+            style={barHeight ? ({ "--entry-bar-h": `${barHeight}px` } as CSSProperties) : undefined}
+          >
             <h1 className="cx-rise cx-display text-display text-balance" style={delay(0)}>
               {t("title")}
             </h1>
@@ -127,16 +143,17 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
             </div>
 
             <div
-              // Phones/tablets: a sticky bottom action bar, positioned like the
-              // recipient's Continue footer (bottom padding = home indicator +
-              // 0.75rem, at least 1.25rem; sides clear the safe-area insets).
-              // order-last + mt-auto: it rests on the viewport floor on tall
-              // screens and stays pinned while the content scrolls under it on
-              // short ones; being in flow (sticky, not fixed) it reserves its
-              // own height, so the last content never sits beneath it.
+              ref={barRef}
+              // Phones/tablets: a fixed bottom action bar anchored to the
+              // visible viewport, padded like the recipient's Continue footer
+              // (bottom = home indicator + 0.75rem, at least 1.25rem; sides
+              // clear the safe-area insets). Fixed, not sticky: sticky could
+              // only travel inside this column, which real mobile browsers
+              // with collapsing toolbars left short of the viewport floor.
+              // The column above reserves the bar's measured height.
               // Desktop: back in the left column's flow, unchanged.
               data-testid="entry-action-bar"
-              className="cx-rise sticky bottom-0 z-10 order-last mt-auto ml-[calc(-1*max(1rem,var(--safe-left)))] mr-[calc(-1*max(1rem,var(--safe-right)))] pt-3 pr-[max(1rem,var(--safe-right))] pb-[max(1.25rem,calc(var(--safe-bottom)+0.75rem))] pl-[max(1rem,var(--safe-left))] sm:ml-[calc(-1*max(1.5rem,var(--safe-left)))] sm:mr-[calc(-1*max(1.5rem,var(--safe-right)))] sm:pr-[max(1.5rem,var(--safe-right))] sm:pl-[max(1.5rem,var(--safe-left))] lg:static lg:order-none lg:mx-0 lg:mt-8 lg:max-w-[26rem] lg:p-0"
+              className="cx-rise fixed inset-x-0 bottom-0 z-30 pt-3 pr-[max(1rem,var(--safe-right))] pb-[max(1.25rem,calc(var(--safe-bottom)+0.75rem))] pl-[max(1rem,var(--safe-left))] sm:pr-[max(1.5rem,var(--safe-right))] sm:pl-[max(1.5rem,var(--safe-left))] lg:static lg:z-auto lg:mt-8 lg:max-w-[26rem] lg:p-0"
               style={delay(120)}
             >
               {/* Readability backdrop so content scrolling under the bar
@@ -145,7 +162,7 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
                 aria-hidden
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-paper from-65% to-paper/0 lg:hidden"
               />
-              <div className="relative flex flex-col gap-4">
+              <div className="relative mx-auto flex max-w-[34rem] flex-col gap-4 lg:mx-0 lg:max-w-none">
                 {failed && (
                   <Notice tone="danger">
                     <span data-testid="start-error">{t("startError")}</span>
