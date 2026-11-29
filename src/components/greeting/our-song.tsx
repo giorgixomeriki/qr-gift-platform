@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { SpotifyLogo } from "@phosphor-icons/react/dist/ssr";
 import { Spark } from "@/components/ui/logo";
 import { spotifyEmbedUrl } from "@/lib/music/spotify";
 import { youTubeEmbedUrl } from "@/lib/music/youtube";
@@ -88,6 +89,7 @@ export function OurSong({
   }
   const service = musicService(music);
   const embed = embedAllowed; // the server decides per provider (lib/music/flag.ts musicEmbedEnabled)
+  const spotifyInline = embed && music.provider === "spotify";
   const providerName = t(`provider.${service}`);
   const kindLabel = music.kind === "playlist" ? t("playlist") : t("track");
   const known = meta?.status === "ok" ? meta : null;
@@ -111,7 +113,7 @@ export function OurSong({
       <div className="qs-song__card">
         {showArt ? (
           // YouTube thumbnail exactly as served: no crop, rounding, overlay, filter or animation — only scaled.
-          <span className="qs-song__cover" data-aspect={known!.artworkAspect}>
+          <span className="qs-song__cover" data-aspect={known!.artworkAspect} data-provider={music.provider}>
             {/* eslint-disable-next-line @next/next/no-img-element -- provider CDN image, shown as served; next/image would re-encode it */}
             <img
               ref={imgRef}
@@ -163,18 +165,29 @@ export function OurSong({
             </>
           )}
           <p className="qs-song__source" data-testid="music-source">
-            <span className="qs-song__source-dot" data-service={service} aria-hidden />
+            {music.provider === "spotify" && known ? (
+              // Spotify content is attributed with Spotify's mark (design guidelines); it links back via the actions below.
+              <SpotifyLogo className="qs-song__source-logo" weight="fill" aria-hidden data-testid="music-spotify-logo" />
+            ) : (
+              <span className="qs-song__source-dot" data-service={service} aria-hidden />
+            )}
             {known ? t("fromProvider", { provider: providerName }) : t("onProvider", { provider: providerName })}
           </p>
         </div>
       </div>
 
       <div className="qs-song__actions">
-        <a className="qs-song__listen" href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={pausePageMedia} data-testid="music-listen">
+        {/* Spotify with its official player allowed: playing here is the default; the Spotify link stays as the alternative. */}
+        {spotifyInline && !playerOpen && (
+          <button type="button" className="qs-song__listen" onClick={() => setPlayerOpen(true)} data-testid="music-play-here">
+            {t("playHere")}
+          </button>
+        )}
+        <a className={spotifyInline ? "qs-song__here" : "qs-song__listen"} href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={pausePageMedia} data-testid="music-listen">
           {t(`listen.${service}`)}
           <span className="sr-only"> ({t("opensIn", { provider: providerName })})</span>
         </a>
-        {embed && !playerOpen && (
+        {embed && !spotifyInline && !playerOpen && (
           <button type="button" className="qs-song__here" onClick={() => setPlayerOpen(true)} data-testid="music-play-here">
             {t("playHere")}
           </button>

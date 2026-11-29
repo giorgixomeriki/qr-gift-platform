@@ -23,7 +23,7 @@ import {
 } from "./content";
 import type { CountdownInput, EventCountdown } from "./countdown";
 import type { MusicMeta, MusicParseError, MusicRef } from "@/lib/music/link";
-import { getMusicMetadata } from "@/lib/music/metadata";
+import { getSongMetadata } from "@/lib/music/spotify-metadata";
 import { getEditToken } from "./edit-token-cookie";
 import { editTokenCookieName, EDIT_TOKEN_COOKIE_OPTIONS } from "@/lib/security/edit-token";
 import type { SupportedContentType } from "@/lib/validation/content-types";
@@ -154,7 +154,7 @@ export async function setMusicAction(
     const token = await getEditToken(greetingId);
     const music = await setGreetingMusic(greetingId, token, typeof link === "string" ? link : "");
     // Saved first; the card's title/artwork (only while that provider's metadata flag is on) is best-effort.
-    return { ok: true, data: music, meta: await getMusicMetadata(music) };
+    return { ok: true, data: music, meta: await getSongMetadata(music) };
   } catch (err) {
     if (err instanceof MusicLinkError) return { ok: false, error: err.message, code: err.code };
     return errorResult("setMusicAction", err, { greetingId });

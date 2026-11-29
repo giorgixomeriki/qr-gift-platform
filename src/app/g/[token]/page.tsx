@@ -16,7 +16,7 @@ import { signatureUiEnabled } from "@/components/signature/flag";
 import { getMerchantInfo } from "@/lib/merchant/server";
 import { checkoutSeller } from "@/lib/merchant/info";
 import { parseStoredMusic } from "@/lib/music/link";
-import { getMusicMetadata } from "@/lib/music/metadata";
+import { getSongMetadata } from "@/lib/music/spotify-metadata";
 import { musicEmbedFlags } from "@/lib/music/flag";
 import { BlockedPlaceholder, DraftNoAccessPlaceholder, ExpiredPlaceholder, SuspendedPlaceholder } from "@/components/qr/placeholders";
 
@@ -124,7 +124,7 @@ export default async function QrEntryPage({
           audio: audioRow ? { contentId: audioRow.id, url: audioRow.signedUrl! } : null,
           music,
           // The sender's own draft (edit token checked above). Null while the provider's metadata flag is off or on any failure.
-          musicMeta: await getMusicMetadata(music),
+          musicMeta: await getSongMetadata(music),
           musicEmbed: musicEmbedFlags(),
           priceLabel,
           isTestPayments: env.PAYMENTS_PROVIDER === "TEST",
@@ -167,7 +167,7 @@ export default async function QrEntryPage({
         const music = parseStoredMusic(musicRow?.textValue);
         // Only here — after loadActiveGreetingForRecipient confirmed OPEN and not suspended — is the
         // provider asked about the song: a scheduled or suspended greeting never triggers a lookup.
-        const musicMeta = await getMusicMetadata(music);
+        const musicMeta = await getSongMetadata(music);
 
         return (
           <RecipientView

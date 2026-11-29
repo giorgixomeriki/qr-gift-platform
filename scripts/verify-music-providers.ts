@@ -274,6 +274,35 @@ async function main() {
   const both = buildContentSecurityPolicy("n", "https://x.supabase.co", { musicArtOrigins: musicArtOrigins() });
   check(!both.includes("scdn") && !both.includes("spotifycdn"), "CSP never allows Spotify image hosts");
 
+  // ---- Spotify cover art + title (oEmbed), behind SPOTIFY_METADATA_ENABLED.
+  const { getSpotifyMetadata, getSongMetadata, __spotifyMetaTest } = await import("../src/lib/music/spotify-metadata");
+  const sCalls: string[] = [];
+  let sReply: () => Promise<Response> = async () => json({});
+  __spotifyMetaTest.fetch = async (url) => (sCalls.push(url), sReply());
+  const sp = { provider: "spotify" as const, kind: "track" as const, id: TRACK };
+  const COVER = "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02baf89eb11ec7c657805d2da0";
+  delete process.env.SPOTIFY_METADATA_ENABLED;
+  __spotifyMetaTest.reset(); sCalls.length = 0;
+  check((await getSongMetadata(sp)) === null && sCalls.length === 0, "spotify metadata off by default → no fetch");
+  process.env.SPOTIFY_METADATA_ENABLED = "1";
+  __spotifyMetaTest.reset(); sCalls.length = 0;
+  sReply = async () => json({ title: "Never Gonna Give You Up", thumbnail_url: COVER, html: "<iframe>", iframe_url: "https://evil.example" });
+  assert.deepEqual(await getSongMetadata(sp), { status: "ok", title: "Never Gonna Give You Up", author: null, artworkUrl: COVER, artworkAspect: "square" });
+  n++;
+  check(sCalls[0] === `https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/track/${TRACK}`)}`, "spotify oEmbed endpoint fixed");
+  __spotifyMetaTest.reset();
+  sReply = async () => json({ title: "T", thumbnail_url: "https://evil.example/image/" + "a".repeat(40) });
+  check((await getSpotifyMetadata(sp))?.status === "ok" && ((await getSpotifyMetadata(sp)) as { artworkUrl: string | null }).artworkUrl === null, "foreign cover dropped");
+  __spotifyMetaTest.reset();
+  sReply = async () => new Response("", { status: 404 });
+  assert.deepEqual(await getSpotifyMetadata(sp), { status: "unavailable" }); n++;
+  __spotifyMetaTest.reset();
+  sReply = async () => new Response("", { status: 500 });
+  check((await getSpotifyMetadata(sp)) === null, "spotify 500 → sleeve");
+  check(musicArtOrigins().includes("https://i.scdn.co") && musicArtOrigins().includes("https://*.spotifycdn.com"), "spotify art hosts only while on");
+  delete process.env.SPOTIFY_METADATA_ENABLED;
+  check(!musicArtOrigins().some((o) => o.includes("scdn") || o.includes("spotifycdn")), "spotify art hosts gone when off");
+
   console.log(`verify:music-providers — ${n} checks passed`);
 }
 

@@ -59,9 +59,23 @@ export function musicMetadataEnabled(provider: "spotify" | "youtube"): boolean {
   return provider === "youtube" && process.env.MUSIC_METADATA_YOUTUBE === "1" && !!process.env.YOUTUBE_API_KEY;
 }
 
+/**
+ * Spotify cover art + title on the "Our Song" card from Spotify's documented
+ * oEmbed endpoint (lib/music/spotify-metadata.ts): OFF unless
+ * SPOTIFY_METADATA_ENABLED=1. Same terms question as the embed above (Developer
+ * Policy IV.2, Developer Terms V.5): switch on only once Spotify has confirmed in
+ * writing that cover art and titles may be shown inside a paid greeting.
+ * (The retired MUSIC_METADATA_SPOTIFY name still does nothing.)
+ */
+export function spotifyMetadataEnabled(): boolean {
+  return process.env.SPOTIFY_METADATA_ENABLED === "1";
+}
+
 /** Hosts the card may load artwork from (must match lib/music/metadata.ts); csp.ts adds them only while the flag is on. */
 const YOUTUBE_ART_ORIGINS = ["https://i.ytimg.com"] as const;
+/** Spotify's image CDNs (must match lib/music/spotify-metadata.ts). */
+const SPOTIFY_ART_ORIGINS = ["https://i.scdn.co", "https://*.spotifycdn.com"] as const;
 
 export function musicArtOrigins(): string[] {
-  return musicMetadataEnabled("youtube") ? [...YOUTUBE_ART_ORIGINS] : [];
+  return [...(musicMetadataEnabled("youtube") ? YOUTUBE_ART_ORIGINS : []), ...(spotifyMetadataEnabled() ? SPOTIFY_ART_ORIGINS : [])];
 }

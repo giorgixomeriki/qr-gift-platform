@@ -998,6 +998,10 @@
 .qs-song__cover[data-aspect="square"] {
   aspect-ratio: 1;
 }
+/* Spotify cover art: unaltered, with the 4 px corner Spotify's design guidelines ask for on phones. */
+.qs-song__cover[data-provider="spotify"] {
+  border-radius: 4px;
+}
 .qs-song__cover[data-aspect="wide"] {
   width: 8.5rem;
   aspect-ratio: 16 / 9;
@@ -1050,6 +1054,12 @@
   letter-spacing: 0.01em;
 }
 /* A plain service dot, not a provider logo (official logo assets are a precondition for enabling metadata). */
+.qs-song__source-logo {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  color: #1ed760;
+}
 .qs-song__source-dot {
   width: 0.5rem;
   aspect-ratio: 1;
