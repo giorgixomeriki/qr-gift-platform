@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { FlowShell } from "@/components/flow/shell";
 import { EntryEnvelope } from "@/components/customer/entry-envelope";
@@ -24,9 +24,12 @@ const delay = (ms: number) => ({ "--cx-delay": `${ms}ms` }) as CSSProperties;
  * paper, with the card's line set live above it.
  *
  * Mobile: the scene runs edge to edge and the headline rises out of its
- * faded lower edge; then what can go inside. The action with its three facts
- * is a fixed bottom action bar (padded like the recipient's Continue footer),
- * with the content scrolling above it over a measured bottom reservation.
+ * faded lower edge; then what can go inside, the three facts, and the action
+ * at the foot. Mobile is one screen: a single flex column the height of the
+ * visible viewport (100dvh, safe areas) where the envelope takes whatever
+ * height the text leaves (sized by a container query), so nothing overlaps
+ * and nothing scrolls unless the screen is exceptionally small or the text
+ * is enlarged — then the page simply scrolls.
  * Desktop: the text on the left, the table bleeding off the right edge of
  * the window, its faded edge passing under the text column.
  *
@@ -49,20 +52,6 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
   const t = useTranslations("sender.entry");
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
-  // The fixed action bar's live height, reserved as bottom padding under the
-  // content (<lg) so the last content can always scroll clear of the bar.
-  const barRef = useRef<HTMLDivElement>(null);
-  const [barHeight, setBarHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const measure = () => setBarHeight(bar.offsetHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    return () => observer.disconnect();
-  }, []);
-
   function handleStart() {
     setFailed(false);
     startTransition(async () => {
@@ -108,22 +97,19 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
           data-testid="sender-entry"
         >
           {/* The recipient's photographic envelope, sealed, on the page's paper. Desktop: right column. */}
-          <div className="flex justify-center lg:order-2">
+          <div className="flex min-h-[8.5rem] flex-[1_1_0] justify-center lg:order-2 lg:min-h-0 lg:flex-none">
             <EntryEnvelope line={t("eyebrow")} leaving={pending} className="w-full" />
           </div>
 
-          <div
-            className="relative z-10 mx-auto flex w-full max-w-[34rem] flex-1 flex-col pb-[var(--entry-bar-h,calc(9.5rem+var(--safe-bottom)))] lg:order-1 lg:mx-0 lg:max-w-none lg:flex-none lg:py-12"
-            style={barHeight ? ({ "--entry-bar-h": `${barHeight}px` } as CSSProperties) : undefined}
-          >
+          <div className="relative z-10 mx-auto flex w-full max-w-[34rem] flex-col lg:order-1 lg:mx-0 lg:max-w-none lg:flex-none lg:py-12">
             <h1 className="cx-rise cx-display text-display text-balance" style={delay(0)}>
               {t("title")}
             </h1>
-            <p className="cx-rise cx-lede mt-3 max-w-[30rem] text-body text-pretty lg:max-w-[25rem] lg:mt-5 lg:text-[1.0625rem]" style={delay(40)}>
+            <p className="cx-rise cx-lede mt-[clamp(0.375rem,1.4dvh,0.75rem)] max-w-[30rem] text-body text-pretty lg:max-w-[25rem] lg:mt-5 lg:text-[1.0625rem]" style={delay(40)}>
               {t("subtitle")}
             </p>
 
-            <div className="cx-rise mt-6 max-w-[26rem] [@media(max-height:640px)]:mt-4 lg:mt-8" style={delay(80)}>
+            <div className="cx-rise mt-[clamp(0.75rem,2.6dvh,1.5rem)] max-w-[26rem] lg:mt-8" style={delay(80)}>
               <p id="entry-keepsake-label" className="cx-caption-rule mb-2.5 leading-snug [@media(max-height:640px)]:sr-only">
                 {t("contentTypesLabel")}
               </p>
@@ -143,37 +129,23 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
             </div>
 
             <div
-              ref={barRef}
-              // Phones/tablets: a fixed bottom action bar anchored to the
-              // visible viewport, padded like the recipient's Continue footer
-              // (bottom = home indicator + 0.75rem, at least 1.25rem; sides
-              // clear the safe-area insets). Fixed, not sticky: sticky could
-              // only travel inside this column, which real mobile browsers
-              // with collapsing toolbars left short of the viewport floor.
-              // The column above reserves the bar's measured height.
-              // Desktop: back in the left column's flow, unchanged.
+              // In flow at the foot of the column (no fixed/sticky layer): the
+              // facts, then the action as the last thing on the screen, with
+              // the recipient Continue footer's bottom padding (home
+              // indicator + 0.75rem, at least 1.25rem). Desktop unchanged.
               data-testid="entry-action-bar"
-              className="cx-rise fixed inset-x-0 bottom-0 z-30 pt-3 pr-[max(1rem,var(--safe-right))] pb-[max(1.25rem,calc(var(--safe-bottom)+0.75rem))] pl-[max(1rem,var(--safe-left))] sm:pr-[max(1.5rem,var(--safe-right))] sm:pl-[max(1.5rem,var(--safe-left))] lg:static lg:z-auto lg:mt-8 lg:max-w-[26rem] lg:p-0"
+              className="cx-rise cx-entry-action mt-[clamp(0.75rem,2.2dvh,1.25rem)] pb-[max(1.25rem,calc(var(--safe-bottom)+0.75rem))] lg:mt-8 lg:max-w-[26rem] lg:pb-0"
               style={delay(120)}
             >
-              {/* Readability backdrop so content scrolling under the bar
-                  fades out before it reaches the action. */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-paper from-65% to-paper/0 lg:hidden"
-              />
-              <div className="relative mx-auto flex max-w-[34rem] flex-col gap-4 lg:mx-0 lg:max-w-none">
+              {/* Desktop keeps its order (action, then facts) via lg:order. */}
+              <div className="flex flex-col gap-[clamp(0.625rem,1.8dvh,1rem)] lg:gap-4">
                 {failed && (
                   <Notice tone="danger">
                     <span data-testid="start-error">{t("startError")}</span>
                   </Notice>
                 )}
-                <PrimaryAction onClick={handleStart} loading={pending} disabled={!priceLabel} data-testid="start-greeting-button">
-                  {t("cta")}
-                </PrimaryAction>
-
                 {priceLabel ? (
-                  <ul className="cx-facts" data-testid="activation-price">
+                  <ul className="cx-facts lg:order-2" data-testid="activation-price">
                     {facts.map(({ value, label }) => (
                       <li key={label} className="cx-facts__item">
                         <span className="cx-facts__value">{value}</span>
@@ -182,15 +154,18 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-center text-caption text-danger" data-testid="price-unavailable">
+                  <p className="text-center text-caption text-danger lg:order-2" data-testid="price-unavailable">
                     {t("priceUnavailable")}
                   </p>
                 )}
+                <PrimaryAction onClick={handleStart} loading={pending} disabled={!priceLabel} data-testid="start-greeting-button" className="lg:order-1">
+                  {t("cta")}
+                </PrimaryAction>
               </div>
             </div>
 
             {/* The maker's mark, blind-embossed where a stationer puts it. */}
-            <StarrEmboss className="cx-maker mx-auto mt-6 md:mt-4 lg:mt-12 lg:ml-[calc(13rem-0.875rem)]" />
+            <StarrEmboss className="cx-maker mx-auto lg:mt-12 lg:ml-[calc(13rem-0.875rem)]" />
           </div>
         </div>
       </FlowShell>

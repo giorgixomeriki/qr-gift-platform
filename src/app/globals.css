@@ -1608,9 +1608,8 @@ dialog.sheet[open] .sheet-panel {
   height: 1.75rem;
   flex-shrink: 0;
 }
-/* Short phones: the mark is the one thing below the facts; dropping it lets
-   360×740 fit its viewport (the action stays sticky there regardless). */
-@media (max-width: 1023px) and (max-height: 760px) {
+/* Phones/tablets: the action is the last thing on the single screen. */
+@media (max-width: 1023px) {
   .cx-maker {
     display: none;
   }
@@ -1748,6 +1747,38 @@ dialog.sheet[open] .sheet-panel {
 .cx-envelope .sig-env {
   width: max(11rem, min(78vw, 21rem, calc((100dvh - 31rem) * 1.42)));
   cursor: default;
+}
+/* Phones/tablets (single screen): the envelope block takes the height the text
+   column leaves (flex-1 in sender-entry.tsx); the table is a size container so
+   the envelope — width/1.42 tall, plus its 3° tilt — fits that height. */
+@media (max-width: 1023px) {
+  .cx-envelope {
+    gap: clamp(0.375rem, 1.4dvh, 1.25rem);
+    padding-block: clamp(0.5rem, 2dvh, 1.5rem) clamp(0.75rem, 2.6dvh, 1.75rem);
+  }
+  .cx-envelope__table {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: center;
+    container-type: size;
+  }
+  .cx-envelope .sig-env {
+    width: min(78vw, 21rem, 125cqh);
+  }
+}
+/* Short phones: a half-step smaller headline and lede, so the envelope keeps
+   its presence and the screen still needs no scrolling. */
+@media (max-width: 1023px) and (max-height: 720px) {
+  .cx-display {
+    font-size: 1.875rem;
+  }
+  :lang(ka) .cx-display {
+    font-size: 1.6875rem;
+  }
+  .cx-lede {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
 }
 @media (min-width: 1024px) {
   .cx-envelope {
