@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Spark } from "@/components/ui/logo";
 import { spotifyEmbedUrl } from "@/lib/music/spotify";
+import { youTubeEmbedUrl } from "@/lib/music/youtube";
 import { musicOpenUrl, musicService, type MusicMeta, type MusicRef } from "@/lib/music/link";
 
 /** Pauses every <audio>/<video> on the page — the voice note, the film — so two sources never play at once. */
@@ -86,7 +87,7 @@ export function OurSong({
     return null; // never reached for a server-validated reference; a bad one just shows no card
   }
   const service = musicService(music);
-  const embed = embedAllowed && music.provider === "spotify";
+  const embed = embedAllowed; // the server decides per provider (lib/music/flag.ts musicEmbedEnabled)
   const providerName = t(`provider.${service}`);
   const kindLabel = music.kind === "playlist" ? t("playlist") : t("track");
   const known = meta?.status === "ok" ? meta : null;
@@ -180,10 +181,31 @@ export function OurSong({
         )}
       </div>
 
+      {embed && playerOpen && music.provider === "youtube" && (
+        // Official YouTube player, loaded only on tap: visible, ≥200 px, its own controls,
+        // branding and ads; no autoplay, nothing over it. Our page URL/token never leaves:
+        // `origin` is the site origin and the Referer is trimmed to it.
+        <div className="qs-song__player" data-provider="youtube">
+          <iframe
+            title={t("playerTitle", { provider: providerName })}
+            src={youTubeEmbedUrl(music, window.location.origin)}
+            width="100%"
+            style={{ aspectRatio: "16 / 9", minHeight: 200, border: 0, display: "block" }}
+            allow="encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            data-testid="music-embed"
+          />
+          <button type="button" className="qs-song__here" onClick={() => setPlayerOpen(false)}>
+            {t("closePlayer")}
+          </button>
+        </div>
+      )}
+
       {embed && playerOpen && music.provider === "spotify" && (
         <div className="qs-song__player">
           <iframe
-            title={t("playerTitle")}
+            title={t("playerTitle", { provider: providerName })}
             src={spotifyEmbedUrl(music)}
             width="100%"
             height={music.kind === "playlist" ? 352 : 152}

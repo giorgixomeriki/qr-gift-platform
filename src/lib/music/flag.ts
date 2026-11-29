@@ -16,6 +16,24 @@ export function spotifyEmbedEnabled(): boolean {
 }
 
 /**
+ * YouTube's official embedded player (IFrame player) inline on the "Our Song"
+ * card: OFF unless YOUTUBE_EMBED_ENABLED=1. Enabled in production by the
+ * owner on 2026-11-29, accepting that Developer Policies III.G.1.b (written
+ * approval to sell access to a component) and III.A.2 (privacy-policy
+ * agreement before use) are not confirmed by YouTube. Unset to switch off.
+ */
+export function youtubeEmbedEnabled(): boolean {
+  return process.env.YOUTUBE_EMBED_ENABLED === "1";
+}
+
+/** The official player for this greeting's provider may be offered inline. */
+export function musicEmbedEnabled(provider: "spotify" | "youtube" | undefined): boolean {
+  if (provider === "youtube") return youtubeEmbedEnabled();
+  if (provider === "spotify") return spotifyEmbedEnabled();
+  return false;
+}
+
+/**
  * Title / artist / artwork on the "Our Song" card, fetched per view from the
  * provider's documented API (lib/music/metadata.ts). OFF unless set:
  *

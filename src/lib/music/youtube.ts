@@ -89,6 +89,18 @@ export function youTubeOpenUrl(music: YouTubeMusic): string {
 }
 
 /**
+ * Official embedded player URL (IFrame player). No autoplay, controls on, ads
+ * untouched. `origin` = our site origin only; the page path (/g/<token>) never
+ * reaches YouTube — the iframe's Referer is cut to the origin by
+ * strict-origin-when-cross-origin, which YouTube requires for identification.
+ */
+export function youTubeEmbedUrl(music: YouTubeMusic, origin: string): string {
+  assertValid(music);
+  const params = new URLSearchParams({ origin: new URL(origin).origin, playsinline: "1" });
+  return `https://www.youtube.com/embed/${music.id}?${params}`;
+}
+
+/**
  * The official 16:9 "medium" thumbnail (320×180, no letterbox bars) on
  * YouTube's own image host. Shown only while YouTube metadata is enabled
  * (lib/music/flag.ts) and only alongside YouTube attribution + the link back.

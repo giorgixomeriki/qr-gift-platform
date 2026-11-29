@@ -27,7 +27,7 @@
  */
 export const MAP_TILE_ORIGIN = "https://tiles.openfreemap.org";
 
-export function buildContentSecurityPolicy(nonce: string, supabaseUrl: string, opts: { spotifyEmbed?: boolean; musicArtOrigins?: readonly string[] } = {}): string {
+export function buildContentSecurityPolicy(nonce: string, supabaseUrl: string, opts: { spotifyEmbed?: boolean; youtubeEmbed?: boolean; musicArtOrigins?: readonly string[] } = {}): string {
   // "Our Song" artwork (lib/music/metadata.ts): provider image hosts, only while that provider's metadata flag is on.
   const art = opts.musicArtOrigins?.length ? ` ${opts.musicArtOrigins.join(" ")}` : "";
   return [
@@ -44,7 +44,10 @@ export function buildContentSecurityPolicy(nonce: string, supabaseUrl: string, o
     "form-action 'self'",
     // "Our Song": the official Spotify embed is the only frame ever allowed, and only while
     // SPOTIFY_EMBED_ENABLED=1 (lib/music/flag.ts). Off, frames fall back to default-src 'self'.
-    ...(opts.spotifyEmbed ? ["frame-src https://open.spotify.com"] : []),
+    // YOUTUBE_EMBED_ENABLED (local prototype): the official YouTube player on www.youtube.com only.
+    ...(opts.spotifyEmbed || opts.youtubeEmbed
+      ? [`frame-src${opts.spotifyEmbed ? " https://open.spotify.com" : ""}${opts.youtubeEmbed ? " https://www.youtube.com" : ""}`]
+      : []),
   ].join("; ");
 }
 

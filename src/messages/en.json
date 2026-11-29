@@ -400,7 +400,7 @@
       },
       "playHere": "Play here",
       "closePlayer": "Close player",
-      "playerTitle": "Spotify player",
+      "playerTitle": "{provider} player",
       "note": {
         "spotify": "Opens in Spotify, which may ask you to sign in. If it won't open, it may no longer be available there.",
         "youtube": "Opens in YouTube. If it won't play, it may no longer be available there.",
