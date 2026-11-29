@@ -34,27 +34,43 @@ export const DESIGN_VERSION = 1 as const;
 export const BACKGROUND_KINDS = ["color", "gradient", "texture", "scene", "photo"] as const;
 /** Curated gradients, authored once (CSS lives in GRADIENTS below, never in data). */
 export const GRADIENT_IDS = ["rose-dusk", "midnight-gold", "champagne", "blush-morning", "emerald-night", "sakura-evening", "two-tone"] as const;
-export const TEXTURE_IDS = ["linen", "paper", "parchment", "washi"] as const;
+export const TEXTURE_IDS = ["linen", "paper", "parchment", "washi", "velvet", "satin", "gold-foil"] as const;
 /** Scenic artwork from the eight worlds. */
-export const SCENE_IDS = ["fuji-dusk", "night-sky", "window-leaves", "starlit-room"] as const;
+export const SCENE_IDS = [
+  "fuji-dusk",
+  "night-sky",
+  "window-leaves",
+  "starlit-room",
+  // Added 2026-11-30 (premium studio): realistic photographs, paintings and rendered scenes (studio.css).
+  "vintage-roses",
+  "peonies",
+  "flower-stall",
+  "writing-desk",
+  "painted-bouquet",
+  "candlelight",
+  "moonlit",
+  "studio",
+] as const;
 /** A piece of artwork set into the world (from Romantic, Wedding, Luxury Vintage, Sakura Dream). */
 export const ARTWORK_IDS = ["none", "sakura-bough", "redoute-rose", "olive-branch", "honeysuckle", "vine-frame"] as const;
 
 export const ENVELOPE_SHAPES = ["classic", "deep", "rounded", "straight"] as const;
-export const ENVELOPE_MATERIALS = ["cotton", "linen", "kraft", "pearl", "velvet"] as const;
+export const ENVELOPE_MATERIALS = ["cotton", "linen", "kraft", "pearl", "velvet", "satin", "matte", "embossed"] as const;
 export const ENVELOPE_ORNAMENTS = ["none", "gold-edge", "sakura-sprig", "rose", "olive", "stars"] as const;
 
 export const SEAL_SHAPES = ["round", "scalloped", "flower", "octagon", "heart"] as const;
 export const SEAL_SYMBOLS = ["spark", "heart", "rose", "sakura", "star", "initial"] as const;
+/** How the wax catches the light (optional: designs saved before 2026-11-30 have none = classic). */
+export const SEAL_FINISHES = ["classic", "metallic", "matte"] as const;
 
-export const PAPER_STOCKS = ["ivory", "washi", "parchment", "linen", "vellum", "blush", "midnight"] as const;
+export const PAPER_STOCKS = ["ivory", "washi", "parchment", "linen", "vellum", "blush", "midnight", "cardstock", "floral"] as const;
 export const PAPER_BORDERS = ["none", "hairline", "double-gold", "deckle", "seigaiha", "vine", "dots"] as const;
 
 export const OPENING_EFFECTS = ["roses", "sakura", "butterflies", "hearts", "stars", "gold", "none"] as const;
-export const PHOTO_FRAMES = ["vellum-mount", "deckle-mount", "washi-mount", "cut-paper-slip", "inset-hairline", "full-bleed", "plain"] as const;
+export const PHOTO_FRAMES = ["vellum-mount", "deckle-mount", "washi-mount", "cut-paper-slip", "inset-hairline", "full-bleed", "plain", "white-border", "soft-shadow"] as const;
 export const PHOTO_TRANSITIONS = ["rise", "dissolve", "zoom", "slide"] as const;
-export const MUSIC_SKINS = ["ivory", "noir", "blush", "gold", "sakura"] as const;
-export const CLOSING_ATMOSPHERES = ["candlelight", "starlit", "golden-hour", "moonlit", "rose-dusk"] as const;
+export const MUSIC_SKINS = ["ivory", "noir", "blush", "gold", "sakura", "velvet", "pearl"] as const;
+export const CLOSING_ATMOSPHERES = ["candlelight", "starlit", "golden-hour", "moonlit", "rose-dusk", "soft-fade", "festive"] as const;
 export const CLOSING_ANIMATIONS = ["petals", "rising-lights", "butterflies", "stars", "hearts", "gold", "still"] as const;
 
 /** Type pairs a sender may choose (all eight worlds' voices). */
@@ -94,6 +110,7 @@ export const designSchema = z.strictObject({
     color: hex,
     symbol: z.enum(SEAL_SYMBOLS),
     initial: z.string().refine((s) => s === "" || INITIAL.test(s)),
+    finish: z.enum(SEAL_FINISHES).optional(),
   }),
   letter: z.strictObject({
     paper: z.enum(PAPER_STOCKS),
@@ -202,6 +219,42 @@ export const DESIGN_PRESETS: Record<string, CustomDesign> = {
     music: { skin: "gold" },
     closing: { atmosphere: "moonlit", animation: "gold" },
   },
+  "peony-romance": {
+    ...base,
+    preset: "peony-romance",
+    background: { ...base.background, kind: "scene", scene: "vintage-roses", artwork: "none", dim: 0.15, color: "#2a1c1e", color2: "#e8b4a8", gradient: "rose-dusk" },
+    envelope: { shape: "classic", material: "satin", color: "#f2d3d6", ornament: "none" },
+    seal: { shape: "round", color: "#9b1c2c", symbol: "rose", initial: "", finish: "classic" },
+    letter: { paper: "floral", border: "none", font: "letter-italic", ink: "#5a2432" },
+    opening: { effect: "roses" },
+    photos: { frame: "white-border", transition: "rise" },
+    music: { skin: "blush" },
+    closing: { atmosphere: "candlelight", animation: "petals" },
+  },
+  "candlelit-evening": {
+    ...base,
+    preset: "candlelit-evening",
+    background: { ...base.background, kind: "scene", scene: "candlelight", artwork: "none", dim: 0.05, color: "#1a0e0a", color2: "#c9a45c", gradient: "rose-dusk" },
+    envelope: { shape: "deep", material: "velvet", color: "#5a1428", ornament: "gold-edge" },
+    seal: { shape: "scalloped", color: "#c9a45c", symbol: "spark", initial: "", finish: "metallic" },
+    letter: { paper: "cardstock", border: "double-gold", font: "didone-display", ink: "#1f1a17" },
+    opening: { effect: "gold" },
+    photos: { frame: "soft-shadow", transition: "dissolve" },
+    music: { skin: "velvet" },
+    closing: { atmosphere: "golden-hour", animation: "gold" },
+  },
+  "moonlit-serenity": {
+    ...base,
+    preset: "moonlit-serenity",
+    background: { ...base.background, kind: "scene", scene: "moonlit", artwork: "none", dim: 0.05, color: "#0c1430", color2: "#a9b8e0", gradient: "midnight-gold" },
+    envelope: { shape: "straight", material: "matte", color: "#2a3358", ornament: "stars" },
+    seal: { shape: "round", color: "#a9adb5", symbol: "star", initial: "", finish: "metallic" },
+    letter: { paper: "vellum", border: "hairline", font: "ceremonial-garamond", ink: "#1d2238" },
+    opening: { effect: "stars" },
+    photos: { frame: "inset-hairline", transition: "dissolve" },
+    music: { skin: "pearl" },
+    closing: { atmosphere: "moonlit", animation: "stars" },
+  },
 };
 export const PRESET_IDS = Object.keys(DESIGN_PRESETS);
 export const DEFAULT_DESIGN: CustomDesign = DESIGN_PRESETS["rose-letter"]!;
@@ -275,6 +328,8 @@ export const PAPER_BASE: Record<(typeof PAPER_STOCKS)[number], string> = {
   vellum: "#f6f4ef",
   blush: "#fbe8e8",
   midnight: "#1a2036",
+  cardstock: "#faf7f0",
+  floral: "#fbf3ee",
 };
 
 const DARK_INK = "#231a1d";
@@ -297,7 +352,7 @@ export function groundIsDark(d: CustomDesign): boolean {
   const b = d.background;
   // A photograph is always veiled darker under the words (studio.css), so it reads as a dark ground.
   if (b.kind === "photo") return true;
-  if (b.kind === "scene") return b.scene !== "window-leaves";
+  if (b.kind === "scene") return !LIGHT_SCENES.has(b.scene);
   if (b.kind === "gradient") return b.gradient === "two-tone" ? luminance(mixHex(b.color, b.color2, 0.5)) < 0.3 : GRADIENTS[b.gradient].dark;
   return luminance(b.color) < 0.3;
 }
@@ -313,11 +368,29 @@ export const GRADIENTS: Record<(typeof GRADIENT_IDS)[number], { css: string; bas
   "two-tone": { css: "", base: "", dark: false },
 };
 
+/** Scenes whose ground is light (dark words and chrome on them). */
+const LIGHT_SCENES = new Set<string>(["window-leaves", "studio"]);
+/** The room colour behind each scene (browser chrome, the area outside the picture). */
+const SCENE_ROOM: Record<(typeof SCENE_IDS)[number], string> = {
+  "fuji-dusk": "#151938",
+  "night-sky": "#0b0f22",
+  "window-leaves": "#e9dfd0",
+  "starlit-room": "#0b0f22",
+  "vintage-roses": "#1c1412",
+  peonies: "#2a1c1e",
+  "flower-stall": "#1a1214",
+  "writing-desk": "#1e1915",
+  "painted-bouquet": "#2a2420",
+  candlelight: "#1a0e0a",
+  moonlit: "#0c1430",
+  studio: "#e6ddd0",
+};
+
 /** Background colour of the room (body, browser chrome) for this design. */
 export function roomBase(d: CustomDesign): string {
   const b = d.background;
   if (b.kind === "gradient") return b.gradient === "two-tone" ? mixHex(b.color, b.color2, 0.6) : GRADIENTS[b.gradient].base;
-  if (b.kind === "scene") return b.scene === "fuji-dusk" ? "#151938" : b.scene === "window-leaves" ? "#e9dfd0" : "#0b0f22";
+  if (b.kind === "scene") return SCENE_ROOM[b.scene];
   if (b.kind === "photo") return "#14110f";
   return b.color;
 }
@@ -400,6 +473,7 @@ export function designAttrs(d: CustomDesign, hasBackdrop: boolean): Record<strin
     "data-cy-atmosphere": d.closing.atmosphere,
     "data-cy-transition": d.photos.transition,
     "data-cy-dark": groundIsDark(d) ? "1" : "0",
+    "data-cy-seal-finish": d.seal.finish ?? "classic",
   };
 }
 

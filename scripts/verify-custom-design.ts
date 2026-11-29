@@ -25,11 +25,13 @@ import {
   PHOTO_FRAMES,
   PHOTO_TRANSITIONS,
   SCENE_IDS,
+  SEAL_FINISHES,
   SEAL_SHAPES,
   SEAL_SYMBOLS,
   serializeDesign,
   TEXTURE_IDS,
 } from "../src/lib/designs/custom-design";
+import { BACKGROUND_STYLES, CLOSING_STYLES, ENVELOPE_STYLES, LETTER_STYLES, PHOTO_STYLES, SEAL_STYLES } from "../src/lib/designs/studio-styles";
 
 /**
  * Create Your Own — the design document boundary (lib/designs/custom-design.ts).
@@ -79,9 +81,21 @@ const bad: [string, unknown][] = [
   ["not an object", "rose-letter"],
 ];
 for (const [label, input] of bad) check(parseDesign(input) === null, `rejects ${label}`);
+check(parseDesign({ ...DEFAULT_DESIGN, seal: { ...DEFAULT_DESIGN.seal, finish: "chrome" } }) === null, "rejects an unknown seal finish");
+const legacy = JSON.parse(JSON.stringify(DEFAULT_DESIGN));
+delete legacy.seal.finish;
+check(parseDesign(legacy) !== null, "a design saved before seal finishes (no finish) is still valid");
 check(parseStoredDesign("{not json") === null, "a malformed stored row is dropped, not thrown");
 check(parseStoredDesign("x".repeat(5000)) === null, "an oversized stored row is dropped");
 check(parseDesign({ ...DEFAULT_DESIGN, seal: { ...DEFAULT_DESIGN.seal, symbol: "initial", initial: "ნ" } }) !== null, "a Georgian initial is accepted");
+
+console.log("2b. Ready-made styles");
+const STYLE_SETS = { background: BACKGROUND_STYLES, envelope: ENVELOPE_STYLES, seal: SEAL_STYLES, letter: LETTER_STYLES, photos: PHOTO_STYLES, closing: CLOSING_STYLES } as const;
+for (const [section, styles] of Object.entries(STYLE_SETS)) {
+  const bad = styles.filter((st) => parseDesign({ ...DEFAULT_DESIGN, [section]: { ...(DEFAULT_DESIGN as unknown as Record<string, object>)[section], ...st.patch } }) === null);
+  check(bad.length === 0, `${section}: all ${styles.length} ready-made styles produce valid designs${bad.length ? ` (bad: ${bad.map((b) => b.id).join(", ")})` : ""}`);
+  check(new Set(styles.map((st) => st.id)).size === styles.length, `${section}: style ids unique`);
+}
 
 console.log("3. CSS values");
 const SAFE = /^(#[0-9a-f]{6}|-?\d+(\.\d+)?%?|rgb\(\d{1,3} \d{1,3} \d{1,3} \/ 0\.\d+\)|(radial|linear)-gradient\([#0-9a-z%(),.\s/-]+\)|"QS [A-Za-z ]+",[" A-Za-z,-]+|\d{1,3} \d{1,3} \d{1,3})$/i;
@@ -120,11 +134,20 @@ const groups: Record<string, readonly string[]> = {
   atmosphere: CLOSING_ATMOSPHERES,
   animation: CLOSING_ANIMATIONS,
   presets: Object.keys(DESIGN_PRESETS),
+  presetMoods: Object.keys(DESIGN_PRESETS),
+  finish: SEAL_FINISHES,
+  effectMoods: OPENING_EFFECTS,
+  subtitles: ["inspiration", "background", "envelope", "seal", "letter", "opening", "photos", "music", "closing"],
+  tabs: ["inspiration", "background", "envelope", "seal", "letter", "opening", "photos", "music", "closing"],
 };
+const styleGroups = Object.fromEntries(Object.entries(STYLE_SETS).map(([k, v]) => [k, v.map((st) => st.id)]));
 for (const locale of ["en", "ka"]) {
   const m = JSON.parse(readFileSync(path.join(__dirname, "..", "src", "messages", `${locale}.json`), "utf8")).wizard.design as Record<string, Record<string, string>>;
   const missing = Object.entries(groups).flatMap(([g, ids]) => ids.filter((id) => !m[g]?.[id]?.trim()).map((id) => `${g}.${id}`));
   check(missing.length === 0, `${locale}: every option has a label${missing.length ? ` (missing ${missing.join(", ")})` : ""}`);
+  const styles = (m as unknown as { styles: Record<string, Record<string, string>> }).styles ?? {};
+  const missingStyles = Object.entries(styleGroups).flatMap(([g, ids]) => ids.filter((id) => !styles[g]?.[id]?.trim()).map((id) => `${g}.${id}`));
+  check(missingStyles.length === 0, `${locale}: every ready-made style has a name${missingStyles.length ? ` (missing ${missingStyles.join(", ")})` : ""}`);
 }
 
 if (failures) {

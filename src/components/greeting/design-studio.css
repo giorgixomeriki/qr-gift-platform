@@ -35,13 +35,14 @@
 
 /* ---- Live preview -------------------------------------------------------- */
 .cy-preview {
+  --cy-preview-h: clamp(12rem, 34dvh, 22rem);
   position: sticky;
   top: max(0.25rem, var(--safe-top, 0px));
   z-index: 5;
   isolation: isolate;
   display: grid;
   place-items: center;
-  height: clamp(15rem, 42dvh, 26rem);
+  height: var(--cy-preview-h);
   margin: 0.75rem calc(-1 * var(--page-gutter, 1rem)) 0;
   overflow: hidden;
   border-radius: 0 0 18px 18px;
@@ -59,7 +60,7 @@
 .cy-preview__world {
   position: relative;
   z-index: 1;
-  width: min(68%, calc((clamp(15rem, 42dvh, 26rem) - 1.5rem) * 0.8));
+  width: min(68%, calc((var(--cy-preview-h) - 1.5rem) * 0.8));
 }
 .cy-preview__world .tw {
   border-radius: 6px;
@@ -117,54 +118,6 @@
   color: var(--sig-ink);
 }
 
-/* ---- Tabs ---------------------------------------------------------------- */
-.cy-tabs {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  margin-top: 0.75rem;
-}
-.cy-tabs__list {
-  position: sticky;
-  top: calc(clamp(15rem, 42dvh, 26rem) + max(0.25rem, var(--safe-top, 0px)));
-  z-index: 4;
-  display: flex;
-  gap: 0.25rem;
-  margin-inline: calc(-1 * var(--page-gutter, 1rem));
-  padding: 0.375rem var(--page-gutter, 1rem);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  background: var(--sig-paper);
-  box-shadow: 0 1px 0 var(--sig-line);
-}
-.cy-tabs__list::-webkit-scrollbar {
-  display: none;
-}
-.cy-tabs__tab {
-  display: grid;
-  flex: none;
-  justify-items: center;
-  gap: 0.15rem;
-  min-width: 4.25rem;
-  min-height: 3.25rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: 12px;
-  color: var(--sig-ink-2);
-  font: 500 0.6875rem/1.15 var(--sig-ui);
-  scroll-snap-align: start;
-  touch-action: manipulation;
-}
-.cy-tabs__tab[data-state="active"] {
-  background: var(--sig-card);
-  color: var(--sig-wine);
-  box-shadow: inset 0 0 0 1.5px var(--sig-wine);
-}
-.cy-tabs__tab:focus-visible {
-  outline: 2px solid var(--sig-wine-2);
-  outline-offset: 2px;
-}
 .cy-panel {
   display: grid;
   gap: 1.125rem;
@@ -874,7 +827,516 @@
 }
 
 /* Controls scrolled into view (keyboard focus, find, assistive tech) land between the sticky preview + tabs and the dock. */
-html:has(.cy-studio) {
-  scroll-padding-top: calc(clamp(15rem, 42dvh, 26rem) + 4.75rem);
+html:has(.cy-studio[data-view="category"]) {
+  scroll-padding-top: calc(clamp(12rem, 34dvh, 22rem) + 1rem);
   scroll-padding-bottom: calc(6.5rem + var(--safe-bottom, 0px));
+}
+
+/* ===========================================================================
+ * Premium studio (2026-11-30): a home of nine categories, galleries of ready-made styles.
+ * ======================================================================== */
+.cy-studio[data-view="home"] .cy-preview {
+  position: relative;
+  top: auto;
+  --cy-preview-h: clamp(10.5rem, calc(100dvh - 37rem), 22rem);
+  margin-top: 0.5rem;
+}
+:lang(ka) .cy-studio[data-view="home"] .cy-preview {
+  /* Georgian subtitles take two lines: the preview gives up that height so the nine still fit. */
+  --cy-preview-h: clamp(9.5rem, calc(100dvh - 41.5rem), 22rem);
+}
+.cy-studio[data-view="home"] .sig-sub {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+.cy-crumb {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.cy-crumb__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-self: start;
+  min-height: 2.25rem;
+  margin-left: -0.25rem;
+  padding: 0 0.25rem;
+  color: var(--sig-wine-2);
+  font: 500 0.8125rem/1 var(--sig-ui);
+}
+.cy-crumb__title {
+  font: 500 1.625rem/1.15 var(--sig-serif);
+  color: var(--sig-ink);
+  outline: none;
+}
+
+/* The nine categories: 3 × 3. */
+.cy-cats {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+  padding-bottom: calc(6rem + var(--safe-bottom, 0px));
+}
+.cy-cats__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.cy-cat {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.3rem 0.3rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background:
+    linear-gradient(var(--sig-card), var(--sig-card)) padding-box,
+    linear-gradient(150deg, rgb(201 164 92 / 0.55), rgb(226 214 197 / 0.9) 40%, rgb(176 122 138 / 0.4)) border-box;
+  box-shadow: 0 10px 22px -18px rgb(70 15 32 / 0.55);
+  text-align: left;
+  touch-action: manipulation;
+  transition: transform 90ms ease-out, box-shadow 160ms ease-out;
+}
+.cy-cat:active {
+  transform: scale(0.97);
+}
+.cy-cat:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .cy-cat:hover {
+    box-shadow: 0 14px 26px -16px rgb(70 15 32 / 0.6);
+  }
+}
+.cy-cat__thumb {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: 3.25rem;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--sig-paper-2);
+}
+.cy-cat__thumb .cy-room {
+  z-index: -1;
+}
+.cy-cat__text {
+  display: grid;
+  gap: 0.1rem;
+  padding-inline: 0.2rem;
+  min-width: 0;
+}
+.cy-cat__title {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: 600 0.8125rem/1.2 var(--sig-ui);
+  color: var(--sig-ink);
+}
+.cy-cat__title svg {
+  flex: none;
+  color: #9a7a3a;
+}
+.cy-cat__sub {
+  font: 400 0.6875rem/1.25 var(--sig-ui);
+  color: var(--sig-ink-3);
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+.cy-cats__hint {
+  margin: 0.25rem 0 0;
+  font: 400 0.75rem/1.4 var(--sig-ui);
+  color: var(--sig-ink-3);
+  text-align: center;
+}
+@media (max-width: 360px) {
+  .cy-cats__grid {
+    gap: 0.375rem;
+  }
+  .cy-cat__thumb {
+    height: 3rem;
+  }
+  .cy-cat__title {
+    font-size: 0.75rem;
+  }
+  .cy-cat__title svg {
+    display: none;
+  }
+  .cy-cat__sub {
+    font-size: 0.625rem;
+  }
+}
+/* Live thumbnails. */
+.cy-thumb__world {
+  width: 52%;
+}
+.cy-thumb__world .tw {
+  border-radius: 3px;
+}
+.cy-thumb__env {
+  display: block;
+  width: 72%;
+}
+.cy-thumb__env .sig-env {
+  width: 100%;
+}
+.cy-thumb__seal {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.cy-thumb__paper {
+  display: grid;
+  width: 58%;
+  height: 78%;
+  place-items: center;
+  font-size: 1.05rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  rotate: -3deg;
+}
+.cy-thumb__photo {
+  display: block;
+  width: 38%;
+}
+.cy-thumb__photo .reveal__mount {
+  --pad: 0.2rem;
+  padding: 0.2rem 0.2rem 0.5rem;
+  margin: 0;
+}
+.cy-cat__thumb .cy-sw--skin,
+.cy-cat__thumb .cy-sw--atmo {
+  position: absolute;
+  inset: 0;
+}
+
+/* The open category. */
+.cy-panel__lede {
+  margin: 0;
+  font: 400 0.875rem/1.45 var(--sig-ui);
+  color: var(--sig-ink-2);
+}
+.cy-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+.cy-gallery[data-cols="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.cy-card {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.3rem 0.3rem 0.5rem;
+  border-radius: 14px;
+  background: rgb(251 247 240 / 0.6);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  text-align: left;
+  touch-action: manipulation;
+  transition: transform 90ms ease-out;
+}
+.cy-card:active {
+  transform: scale(0.97);
+}
+.cy-card[data-on] {
+  background: var(--sig-card);
+  box-shadow:
+    inset 0 0 0 1.5px var(--sig-wine),
+    0 10px 22px -14px rgb(70 15 32 / 0.6);
+}
+.cy-card:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+}
+.cy-card__pic {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  aspect-ratio: 4 / 5;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--sig-paper-2);
+}
+.cy-gallery[data-cols="3"] .cy-card__pic {
+  aspect-ratio: 1;
+}
+.cy-card[data-tall] .cy-card__pic {
+  aspect-ratio: 3 / 4;
+}
+.cy-card__pic .cy-room {
+  z-index: -1;
+}
+.cy-card[data-on] .cy-choice__check {
+  opacity: 1;
+  scale: 1;
+}
+.cy-card__name {
+  padding-inline: 0.2rem;
+  font: 600 0.8125rem/1.2 var(--sig-ui);
+  color: var(--sig-ink);
+  text-wrap: balance;
+  word-break: keep-all;
+}
+.cy-gallery[data-cols="3"] .cy-card__name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+.cy-card__note {
+  padding-inline: 0.2rem;
+  font: 400 0.75rem/1.3 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.cy-card[data-on] .cy-card__name {
+  color: var(--sig-wine);
+}
+.cy-card__world {
+  width: 66%;
+}
+.cy-card__world .tw {
+  border-radius: 4px;
+  box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.6);
+}
+.cy-card__env {
+  display: block;
+  width: 86%;
+}
+.cy-card__env .sig-env {
+  width: 100%;
+}
+.cy-card__pic:has(.cy-card__env),
+.cy-card__pic:has(.cy-card__seal) {
+  background:
+    radial-gradient(70% 60% at 50% 40%, rgb(255 255 255 / 0.65), transparent 70%),
+    linear-gradient(160deg, #efe6d8, #ddd0bd);
+}
+.cy-card__seal {
+  width: 66%;
+  height: 66%;
+}
+.cy-card__letter {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(160deg, #e9dfd0, #d8c8b2);
+}
+.cy-card__tw {
+  position: absolute;
+  left: -30%;
+  top: -42%;
+  width: 160%;
+}
+.cy-card__tw .tw__ground,
+.cy-card__tw .cy__art,
+.cy-card__tw .tw__opening,
+.cy-card__tw .cy__photo,
+.cy-card__tw .cy__veil {
+  display: none;
+}
+.cy-card__photo {
+  display: block;
+  width: 58%;
+}
+.cy-card__pic:has(.cy-card__photo) {
+  background: linear-gradient(160deg, #3a2a30, #1e161a);
+}
+.cy-card__photo .reveal__mount {
+  margin: 0;
+}
+.cy-card__photo .reveal__mount[data-frame] {
+  --pad: 0.35rem;
+}
+.cy-card__song {
+  display: block;
+  width: 200%;
+  transform: scale(0.5);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.cy-card__pic:has(.cy-card__song) {
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(160deg, #2a1d24, #120c10);
+}
+.cy-card__fx {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: stretch;
+  background: radial-gradient(80% 70% at 50% 70%, #5a2c3c, #1a0f14 80%);
+}
+.cy-card__fx--over {
+  background: none;
+}
+.cy-card__fx .cy-sw--sprite {
+  background: none;
+}
+.cy-card__pic .cy__atmo.cy-card__atmo {
+  position: absolute;
+  inset: 0;
+  opacity: 0.85 !important;
+}
+.cy-sw--sprite[data-large] i {
+  width: 40%;
+}
+.cy-sw--room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.cy-sw--room .cy-room {
+  z-index: -1;
+}
+
+/* Refine details: the fine controls, folded away. */
+.cy-refine {
+  border-top: 1px solid var(--sig-line);
+  padding-top: 0.5rem;
+}
+.cy-refine > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+  font: 600 0.875rem/1 var(--sig-ui);
+  color: var(--sig-ink);
+}
+.cy-refine > summary::-webkit-details-marker {
+  display: none;
+}
+.cy-refine > summary:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.cy-refine[open] .cy-refine__caret {
+  rotate: 180deg;
+}
+.cy-refine__body {
+  display: grid;
+  gap: 1.125rem;
+  padding: 0.5rem 0 0.25rem;
+}
+
+/* Letter miniature: the studio world's own card rules at card size. */
+.cy-card__letter .cy-letter {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  background: linear-gradient(160deg, #e9dfd0, #d6c6af);
+}
+.cy-card__letter .cy-letter .tw__card {
+  left: 12%;
+  top: 9%;
+  width: 76%;
+  height: 86%;
+  rotate: -1.5deg;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 8px 14px -8px rgb(0 0 0 / 0.55);
+}
+.cy-card__letter .cy-letter .tw__message {
+  left: 0;
+  right: 0;
+  top: 22%;
+  font-size: 12cqw;
+  line-height: 1.2;
+}
+.cy-card__letter .cy-letter .cy__seal {
+  right: 8%;
+  bottom: 7%;
+  width: 20%;
+}
+.cy-card__letter .cy-letter .cy__border {
+  inset: 6%;
+}
+/* Music miniature. */
+.cy-mm.cy-sw--skin {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  background: var(--qs-cream);
+}
+.cy-mm__disc {
+  position: absolute;
+  left: 34%;
+  top: 14%;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--qs-gold) 0 9%, #111 10% 13%, transparent 14%),
+    repeating-radial-gradient(circle, #1a1a1a 0 2px, #262626 2px 3px);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
+}
+.cy-mm__sleeve {
+  position: absolute;
+  left: 10%;
+  top: 10%;
+  display: grid;
+  width: 46%;
+  aspect-ratio: 1;
+  place-items: center;
+  background: var(--qs-wine);
+  box-shadow:
+    inset 0 0 0 3px var(--qs-wine),
+    inset 0 0 0 4px var(--qs-gold),
+    0 4px 10px rgb(0 0 0 / 0.35);
+}
+.cy-mm__sleeve svg {
+  width: 32%;
+  fill: var(--qs-gold);
+}
+.cy-mm__lines {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 10%;
+  display: grid;
+  gap: 5px;
+}
+.cy-mm__lines i {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--qs-ink);
+  opacity: 0.55;
+}
+.cy-mm__lines i + i {
+  width: 60%;
+  opacity: 0.3;
+}
+.cy-sw--skin[data-cy-music="velvet"] {
+  --qs-cream: #4a1424;
+  --qs-ink: #f6e6d0;
+  --qs-wine: #2e0b16;
+  --qs-gold: #e6cc8c;
+}
+.cy-sw--skin[data-cy-music="pearl"] {
+  --qs-cream: #f4f1f3;
+  --qs-ink: #2a2633;
+  --qs-wine: #6c6a86;
+  --qs-gold: #d9d3e6;
+}
+.cy-mm[data-cy-music="velvet"] {
+  background: var(--cy-velvet) center / cover no-repeat, var(--qs-cream);
+  background-blend-mode: overlay, normal;
+}
+.cy-mm[data-cy-music="pearl"] {
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.7), rgb(225 230 255 / 0.25) 35%, rgb(255 228 240 / 0.45) 60%, rgb(255 255 255 / 0.2)), var(--qs-cream);
+}
+.cy-card__pic:has(.cy-mm) {
+  aspect-ratio: 4 / 3;
+}
+.cy-card__fx .cy-sw--none {
+  background: radial-gradient(45% 32% at 50% 62%, rgb(255 228 190 / 0.45), transparent 70%);
 }

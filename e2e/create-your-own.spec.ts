@@ -63,28 +63,41 @@ test.describe("Create Your Own", () => {
 
     const studio = page.getByTestId("design-studio");
     await expect(studio).toBeVisible();
+    // The nine parts, as a 3 × 3 grid of cards.
+    await expect(page.locator(".cy-cat")).toHaveCount(9);
+    const refine = async () => page.getByTestId("design-refine").locator("summary").click();
+    const back = async () => page.getByTestId("design-back").click();
+
+    await page.getByTestId("design-tab-inspiration").click();
     await page.getByTestId("design-preset-midnight-gold").click();
     await expect(page.getByTestId("design-save-status")).toHaveText(/Saved/, { timeout: 10_000 });
+    await back();
 
     // Seal: a heart in a colour of the sender's own.
     await page.getByTestId("design-tab-seal").click();
     await page.getByTestId("design-seal-symbol").locator('[data-value="heart"]').click();
+    await refine();
     await page.getByTestId("design-seal-color-custom").click();
     await page.getByRole("dialog").getByRole("textbox").fill("b03a5b");
     await page.getByRole("dialog").getByRole("button", { name: "Apply" }).click();
+    await back();
 
     // Letter: pale ink on pale paper is corrected for contrast.
     await page.getByTestId("design-tab-letter").click();
+    await refine();
     await page.getByTestId("design-letter-paper").locator('[data-value="ivory"]').click();
     await page.getByTestId("design-letter-ink").locator('[aria-label="#f3e6c4"]').click();
     await expect(page.getByTestId("design-contrast-note")).toBeVisible();
+    await back();
 
     // Background: the sender's own photograph (private media), then the film of butterflies.
     await page.getByTestId("design-tab-background").click();
+    await refine();
     await page.getByTestId("design-bg-kind").locator('[data-value="photo"]').click();
     await page.getByTestId("design-photo-input").setInputFiles(PRINT);
     await expect(page.getByTestId("design-photo-adjust")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(".cy-preview .cy-room__photo")).toHaveAttribute("src", /\/storage\/v1\/object\/sign\//);
+    await back();
     await page.getByTestId("design-tab-opening").click();
     await page.getByTestId("design-opening-effect").locator('[data-value="butterflies"]').click();
     await expect(page.getByTestId("design-save-status")).toHaveText(/Saved/, { timeout: 10_000 });
@@ -95,6 +108,7 @@ test.describe("Create Your Own", () => {
     await expect(page.locator(".cy-studio")).toHaveAttribute("data-cy-bg", "photo");
     await page.getByTestId("design-tab-opening").click();
     await expect(page.getByTestId("design-opening-effect").locator('[data-value="butterflies"]')).toHaveAttribute("aria-checked", "true");
+    await back();
 
     await page.getByTestId("design-continue").click();
     await expect(page.getByTestId("create-step")).toHaveAttribute("data-composition", "studio");

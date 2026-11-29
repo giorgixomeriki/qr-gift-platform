@@ -352,8 +352,8 @@
       "pastWarning": "This moment has already passed — the greeting will open as soon as it's activated."
     },
     "design": {
-      "title": "Design it your way",
-      "lede": "Every change appears instantly. Your design is saved as you go.",
+      "title": "Design your greeting",
+      "lede": "Start from a ready-made design, then refine any part.",
       "tileName": "Create your own",
       "tileHint": "Design every detail",
       "customize": "Open the Design Studio",
@@ -409,7 +409,8 @@
         "transition": "Transition",
         "skin": "Music card",
         "atmosphere": "Atmosphere",
-        "animation": "Animation"
+        "animation": "Animation",
+        "finish": "Finish"
       },
       "presets": {
         "rose-letter": "Rose letter",
@@ -418,7 +419,10 @@
         "champagne-garden": "Champagne garden",
         "blush-party": "Blush party",
         "vintage-keepsake": "Vintage keepsake",
-        "emerald-evening": "Emerald evening"
+        "emerald-evening": "Emerald evening",
+        "peony-romance": "Peony romance",
+        "candlelit-evening": "Candlelit evening",
+        "moonlit-serenity": "Moonlit serenity"
       },
       "kind": {
         "color": "Colour",
@@ -440,13 +444,24 @@
         "linen": "Linen",
         "paper": "Cotton paper",
         "parchment": "Parchment",
-        "washi": "Washi"
+        "washi": "Washi",
+        "velvet": "Velvet",
+        "satin": "Satin",
+        "gold-foil": "Gold leaf"
       },
       "scene": {
         "fuji-dusk": "Fuji at dusk",
         "night-sky": "Night sky",
         "window-leaves": "Window light",
-        "starlit-room": "Starlit room"
+        "starlit-room": "Starlit room",
+        "vintage-roses": "Vintage roses",
+        "peonies": "Peonies",
+        "flower-stall": "Flowers at dusk",
+        "writing-desk": "Writing desk",
+        "painted-bouquet": "Painted bouquet",
+        "candlelight": "Candlelight",
+        "moonlit": "Moonlit sky",
+        "studio": "Studio backdrop"
       },
       "artwork": {
         "none": "None",
@@ -479,7 +494,10 @@
         "linen": "Linen",
         "kraft": "Kraft",
         "pearl": "Pearl",
-        "velvet": "Velvet"
+        "velvet": "Velvet",
+        "satin": "Satin",
+        "matte": "Matte",
+        "embossed": "Embossed"
       },
       "ornament": {
         "none": "None",
@@ -512,7 +530,9 @@
         "linen": "Linen",
         "vellum": "Vellum",
         "blush": "Blush",
-        "midnight": "Midnight"
+        "midnight": "Midnight",
+        "cardstock": "Card stock",
+        "floral": "Floral"
       },
       "border": {
         "none": "None",
@@ -549,7 +569,9 @@
         "cut-paper-slip": "Cut paper",
         "inset-hairline": "Gallery hairline",
         "full-bleed": "Full bleed",
-        "plain": "Plain"
+        "plain": "Plain",
+        "white-border": "White border",
+        "soft-shadow": "Soft shadow"
       },
       "transition": {
         "rise": "Rise",
@@ -562,14 +584,18 @@
         "noir": "Noir",
         "blush": "Blush",
         "gold": "Gold",
-        "sakura": "Sakura"
+        "sakura": "Sakura",
+        "velvet": "Velvet",
+        "pearl": "Pearl"
       },
       "atmosphere": {
         "candlelight": "Candlelight",
         "starlit": "Starlit",
         "golden-hour": "Golden hour",
         "moonlit": "Moonlit",
-        "rose-dusk": "Rose dusk"
+        "rose-dusk": "Rose dusk",
+        "soft-fade": "Soft fade",
+        "festive": "Festive glow"
       },
       "animation": {
         "petals": "Falling petals",
@@ -580,7 +606,133 @@
         "gold": "Golden particles",
         "still": "Still"
       },
-      "contrastNote": "We adjusted the ink so your words stay easy to read."
+      "contrastNote": "We adjusted the ink so your words stay easy to read.",
+      "allCategories": "All parts",
+      "startHint": "Tip: start with Ideas, then refine any part.",
+      "readyMade": "Ready-made",
+      "refine": "Refine details",
+      "doneCategory": "Done",
+      "letterSample": "With love",
+      "subtitles": {
+        "inspiration": "Complete designs",
+        "background": "Scenes & textures",
+        "envelope": "Paper & finish",
+        "seal": "Wax & symbol",
+        "letter": "Stationery",
+        "opening": "As it opens",
+        "photos": "Print styles",
+        "music": "Song card",
+        "closing": "Final moment"
+      },
+      "presetMoods": {
+        "rose-letter": "Warm and romantic",
+        "midnight-gold": "Starry and elegant",
+        "sakura-garden": "Soft and poetic",
+        "champagne-garden": "Light and graceful",
+        "blush-party": "Sweet and playful",
+        "vintage-keepsake": "Timeless and nostalgic",
+        "emerald-evening": "Rich and calm",
+        "peony-romance": "Lush and tender",
+        "candlelit-evening": "Intimate and glowing",
+        "moonlit-serenity": "Quiet and dreamy"
+      },
+      "effectMoods": {
+        "roses": "Velvet petals drift up",
+        "sakura": "Cherry blossom in the air",
+        "butterflies": "A flutter of wings",
+        "hearts": "Soft hearts rise",
+        "stars": "Starlight sparkles",
+        "gold": "A shimmer of gold",
+        "none": "A calm, elegant reveal"
+      },
+      "bgGroups": {
+        "floral": "Flowers",
+        "painted": "Painted",
+        "glow": "Warm glow",
+        "night": "Night",
+        "interior": "Romantic interiors",
+        "fabric": "Velvet & satin",
+        "paper": "Luxury paper",
+        "neutral": "Studio & colour"
+      },
+      "styles": {
+        "background": {
+          "vintage-roses": "Vintage roses",
+          "peonies": "Peonies",
+          "painted-bouquet": "Painted bouquet",
+          "fuji-dusk": "Painted dusk",
+          "candlelight": "Candlelight",
+          "flower-stall": "Flowers at dusk",
+          "moonlit": "Moonlit sky",
+          "night-sky": "Starry night",
+          "writing-desk": "Writing desk",
+          "window-light": "Window light",
+          "burgundy-velvet": "Burgundy velvet",
+          "navy-velvet": "Navy velvet",
+          "champagne-satin": "Champagne satin",
+          "blush-satin": "Blush satin",
+          "cotton-paper": "Cotton paper",
+          "aged-parchment": "Aged parchment",
+          "gold-leaf": "Gold leaf",
+          "studio": "Studio backdrop",
+          "rose-dusk": "Rose dusk",
+          "emerald-night": "Emerald night"
+        },
+        "envelope": {
+          "ivory-paper": "Ivory paper",
+          "embossed-classic": "Embossed classic",
+          "kraft": "Kraft",
+          "burgundy-velvet": "Burgundy velvet",
+          "navy-velvet": "Navy velvet",
+          "blush-satin": "Blush satin",
+          "champagne-satin": "Champagne satin",
+          "matte-charcoal": "Matte charcoal",
+          "pearl": "Pearl"
+        },
+        "seal": {
+          "classic-burgundy": "Classic burgundy",
+          "deep-red": "Deep red",
+          "gold-metallic": "Gold metallic",
+          "silver-metallic": "Silver metallic",
+          "ivory-matte": "Ivory matte",
+          "forest-green": "Forest green",
+          "navy": "Navy",
+          "rose-matte": "Rose matte",
+          "black-cherry": "Black cherry"
+        },
+        "letter": {
+          "ivory-sheet": "Elegant ivory",
+          "textured-cotton": "Textured cotton",
+          "aged-parchment": "Aged parchment",
+          "formal": "Formal bordered",
+          "romantic-floral": "Romantic floral",
+          "card-stock": "Classic card stock",
+          "washi": "Washi",
+          "midnight": "Midnight",
+          "blush-note": "Blush note"
+        },
+        "photos": {
+          "printed": "Luxury print",
+          "white-border": "Classic white border",
+          "soft-shadow": "Soft shadow",
+          "fine-art": "Fine-art print",
+          "modern-card": "Minimal modern",
+          "cinematic": "Cinematic"
+        },
+        "closing": {
+          "romantic-glow": "Romantic glow",
+          "dreamy-floral": "Dreamy floral",
+          "moonlit-serenity": "Moonlit serenity",
+          "gold-sparkle": "Gold sparkle",
+          "elegant-fade": "Elegant fade",
+          "celebration": "Celebratory glow"
+        }
+      },
+      "finish": {
+        "classic": "Classic wax",
+        "metallic": "Metallic",
+        "matte": "Matte"
+      }
     }
   },
   "greeting": {

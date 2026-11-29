@@ -2,7 +2,7 @@
 
 import { useId, type CSSProperties } from "react";
 import { SPARK_PATH } from "@/components/ui/logo";
-import type { CustomDesign } from "@/lib/designs/custom-design";
+import { designAttrs, type CustomDesign } from "@/lib/designs/custom-design";
 import { useDesign } from "./design-context";
 
 /**
@@ -95,6 +95,7 @@ function SealShape({ shape, fill, filter }: { shape: CustomDesign["seal"]["shape
 export function DesignSeal({ className = "", seal }: { className?: string; seal?: CustomDesign["seal"] }) {
   const ctx = useDesign();
   const s = seal ?? ctx.design.seal;
+  const finish = s.finish ?? "classic";
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const wax = `cyw${id}`;
   const rough = `cyr${id}`;
@@ -108,10 +109,22 @@ export function DesignSeal({ className = "", seal }: { className?: string; seal?
   return (
     <svg viewBox="0 0 100 100" overflow="visible" className={`cy-seal ${className}`} data-shape={s.shape} aria-hidden focusable="false">
       <defs>
-        <radialGradient id={wax} cx="36%" cy="30%" r="75%">
-          <stop offset="0%" style={{ stopColor: "var(--cx-seal-hi)" }} />
-          <stop offset="48%" style={{ stopColor: "var(--cx-seal-mid)" }} />
-          <stop offset="100%" style={{ stopColor: "var(--cx-seal-lo)" }} />
+        <radialGradient id={wax} cx="36%" cy="30%" r={finish === "matte" ? "95%" : "75%"}>
+          {finish === "metallic" ? (
+            <>
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+              <stop offset="14%" style={{ stopColor: "var(--cx-seal-hi)" }} />
+              <stop offset="52%" style={{ stopColor: "var(--cx-seal-mid)" }} />
+              <stop offset="80%" style={{ stopColor: "var(--cx-seal-lo)" }} />
+              <stop offset="100%" style={{ stopColor: "var(--cx-seal-mid)" }} />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" style={{ stopColor: finish === "matte" ? "var(--cx-seal-mid)" : "var(--cx-seal-hi)" }} />
+              <stop offset="48%" style={{ stopColor: "var(--cx-seal-mid)" }} />
+              <stop offset="100%" style={{ stopColor: "var(--cx-seal-lo)" }} />
+            </>
+          )}
         </radialGradient>
         <filter id={rough} x="-20%" y="-20%" width="140%" height="140%">
           <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="11" />
@@ -148,7 +161,9 @@ export function DesignSeal({ className = "", seal }: { className?: string; seal?
           </>
         )}
       </g>
-      <ellipse cx="36" cy="30" rx="11" ry="6.5" fill="#fff" opacity="0.18" transform="rotate(-28 36 30)" filter={`url(#${soft})`} />
+      {finish !== "matte" && (
+        <ellipse cx="36" cy="30" rx={finish === "metallic" ? 13 : 11} ry={finish === "metallic" ? 5 : 6.5} fill="#fff" opacity={finish === "metallic" ? 0.42 : 0.18} transform="rotate(-28 36 30)" filter={`url(#${soft})`} />
+      )}
     </svg>
   );
 }
@@ -277,8 +292,9 @@ export function StudioFinale() {
 export function StudioRoom() {
   const { design, backdropUrl } = useDesign();
   const photo = design.background.kind === "photo" && backdropUrl && /^(https?:|blob:)/.test(backdropUrl) ? backdropUrl : null;
+  // Its own copy of the design's ids, so the room's ground rules (studio.css `.cy-room[data-cy-*]`) apply wherever it is placed.
   return (
-    <div className="cy-room" aria-hidden>
+    <div className="cy-room" {...designAttrs(design, !!photo)} aria-hidden>
       <span className="cy-room__ground" />
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from the private media bucket

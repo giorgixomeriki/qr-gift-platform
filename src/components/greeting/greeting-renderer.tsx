@@ -405,13 +405,13 @@ export function GreetingRenderer({
         )}
 
         {beat.kind === "photo" && content.photos[beat.index] && (
-          <MediaFrame key={`photo-${beat.index}`} frame={world.mediaFrame} index={beat.index} testId="greeting-photo-beat">
+          <MediaFrame key={`photo-${beat.index}`} frame={studio ? design.photos.frame : world.mediaFrame} index={beat.index} testId="greeting-photo-beat">
             <Photo url={content.photos[beat.index]!.url} alt={t("photoAlt", { n: beat.index + 1, total: content.photos.length })} />
           </MediaFrame>
         )}
 
         {beat.kind === "video" && content.video && (
-          <MediaFrame key="video" frame={world.mediaFrame} index={0} testId="greeting-video-beat" still>
+          <MediaFrame key="video" frame={studio ? design.photos.frame : world.mediaFrame} index={0} testId="greeting-video-beat" still>
             <Video url={content.video.url} label={t("videoLabel")} onPlay={() => notifyPlayed("video")} />
           </MediaFrame>
         )}

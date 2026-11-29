@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import * as Tabs from "@radix-ui/react-tabs";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Slider from "@radix-ui/react-slider";
 import { HexColorInput, HexColorPicker } from "react-colorful";
@@ -18,6 +17,8 @@ import { Images } from "@phosphor-icons/react/dist/csr/Images";
 import { MusicNotes } from "@phosphor-icons/react/dist/csr/MusicNotes";
 import { MoonStars } from "@phosphor-icons/react/dist/csr/MoonStars";
 import { ArrowCounterClockwise } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
+import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown";
 import { Play } from "@phosphor-icons/react/dist/csr/Play";
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
 import { Crop } from "@phosphor-icons/react/dist/csr/Crop";
@@ -26,7 +27,8 @@ import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { SealedEnvelope } from "@/components/signature/chrome";
-import { DesignProvider } from "@/components/themes/design-context";
+import { DesignProvider, useStudioProps } from "@/components/themes/design-context";
+import { SPARK_PATH } from "@/components/ui/logo";
 import { DesignDrift, DesignSeal, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
 import { ThemeWorld } from "@/components/themes/theme-world";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
@@ -60,12 +62,14 @@ import {
   PRESET_IDS,
   resetSection,
   SCENE_IDS,
+  SEAL_FINISHES,
   SEAL_SHAPES,
   SEAL_SYMBOLS,
   TEXTURE_IDS,
   type CustomDesign,
   type DesignSection,
 } from "@/lib/designs/custom-design";
+import { BACKGROUND_STYLES, CLOSING_STYLES, ENVELOPE_STYLES, LETTER_STYLES, PHOTO_STYLES, SEAL_STYLES, styleMatches, type StudioStyle } from "@/lib/designs/studio-styles";
 import { GreetingRenderer, type GreetingRenderContent } from "./greeting-renderer";
 import { OurSong } from "./our-song";
 import type { MusicRef } from "@/lib/music/link";
@@ -74,14 +78,14 @@ import "./design-studio.css";
 /**
  * The Design Studio — "Create Your Own" (docs/design/CREATE-YOUR-OWN.md).
  *
- * A live preview of the sender's world above, the design's parts below as
- * tabs of visual choice cards (never dropdowns): curated combinations,
- * background, envelope, seal, letter, opening, photos, music and closing.
- * Every change shows at once (the preview renders the same components the
- * recipient's greeting does, through the same DesignProvider) and is saved
- * automatically once edits settle (`save`; kept on the device meanwhile).
- * "Watch it open" plays the real renderer full screen — exactly what the
- * recipient receives.
+ * A curated studio, not a configuration panel: the live preview of the
+ * sender's world, then the design's nine parts as a 3 × 3 grid of category
+ * cards (each with a live thumbnail of its current choice). A category opens
+ * as a gallery of ready-made, realistic styles — one tap sets a complete,
+ * coherent look — with the fine controls folded away under "Refine details".
+ * Every change shows at once (the preview renders the recipient's own
+ * components through the same DesignProvider) and is saved automatically
+ * once edits settle. "Watch it open" plays the real renderer full screen.
  *
  * Persistence is injected (`save`, `uploadBackdrop`, `removeBackdrop`) so the
  * same Studio runs in the sender flow (server actions, private media) and in
@@ -92,7 +96,7 @@ const SAVE_MS = 700;
 type SaveState = "idle" | "saving" | "saved" | "error";
 export type Backdrop = { contentId: string | null; url: string } | null;
 
-const TABS = [
+const CATEGORIES = [
   { id: "inspiration", Icon: Sparkle },
   { id: "background", Icon: ImageIcon },
   { id: "envelope", Icon: Envelope },
@@ -103,22 +107,27 @@ const TABS = [
   { id: "music", Icon: MusicNotes },
   { id: "closing", Icon: MoonStars },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
+type TabId = (typeof CATEGORIES)[number]["id"];
+const SECTION_OF: Record<TabId, DesignSection | null> = {
+  inspiration: null,
+  background: "background",
+  envelope: "envelope",
+  seal: "seal",
+  letter: "letter",
+  opening: "opening",
+  photos: "photos",
+  music: "music",
+  closing: "closing",
+};
 
 const PALETTES = {
-  ground: ["#3a1424", "#0d1226", "#0f2a24", "#2a2a5c", "#1b1b1f", "#efe6d6", "#f7d9d9", "#e9dcc3"],
+  ground: ["#3a1424", "#5a1428", "#1a2550", "#0f2a24", "#1b1b1f", "#efe6d6", "#f0c8cc", "#e8d6b4"],
   ground2: ["#a5506a", "#c9a45c", "#f3c9d3", "#6a7fd0", "#2f5a4c", "#f2b5c2", "#ddc9a3", "#ffffff"],
-  envelope: ["#efe3d2", "#f6e9ee", "#f4efe4", "#eadcc4", "#f3c7cf", "#d8c3a5", "#1b2340", "#163a31"],
-  seal: ["#7a1f35", "#6a2639", "#c4607f", "#d6455d", "#c9a45c", "#8c7a4a", "#1b2340", "#2f5a4c"],
+  envelope: ["#f3ead9", "#efe5d3", "#c9a27a", "#f2d3d6", "#ecdcc0", "#5a1428", "#1b2340", "#3a3a3e"],
+  seal: ["#7a1f35", "#9b1c2c", "#c9a45c", "#a9adb5", "#e9e0cf", "#2f5a4c", "#1b2340", "#3a0f1a"],
   ink: ["#3a1f28", "#43232c", "#2b2541", "#2f2a1f", "#1d2a26", "#4a1f2b", "#1a1a1a", "#f3e6c4"],
 };
 
-const SCENE_THUMB: Record<(typeof SCENE_IDS)[number], string> = {
-  "fuji-dusk": "/customer/sakura/dusk-720.webp",
-  "night-sky": "/customer/scenes/celebration-sky-rest.webp",
-  "window-leaves": "/customer/scenes/romantic-leaves-rest.webp",
-  "starlit-room": "/customer/scenes/celebration-room.webp",
-};
 const ART_THUMB: Partial<Record<(typeof ARTWORK_IDS)[number], { src: string; mask?: boolean }>> = {
   "sakura-bough": { src: "/customer/sakura/sprig-520.webp" },
   "redoute-rose": { src: "/customer/vintage/redoute-rose-720.webp" },
@@ -135,6 +144,9 @@ const FX_ATLAS: Record<string, string> = {
   stars: "/customer/cinematic/fx-stars-1024.webp",
   gold: "/customer/cinematic/fx-gold-1024.webp",
 };
+/** A real photograph to show the photo styles on before the sender has added their own (Unsplash License). */
+const SAMPLE_PHOTO = "/site/photos/bouquet-garden-480.webp";
+const BG_GROUPS = ["floral", "painted", "glow", "night", "interior", "fabric", "paper", "neutral"] as const;
 
 /** Initial letters a seal accepts (mirrors custom-design.ts INITIAL). */
 const INITIAL = /^[A-Za-z0-9ა-ჺ]$/u;
@@ -163,13 +175,17 @@ export function DesignStudio({
 }) {
   const t = useTranslations("wizard.design");
   const tt = useTranslations("themes");
-  const [tab, setTab] = useState<TabId>("inspiration");
+  /** null = the category grid; otherwise the open category. */
+  const [tab, setTab] = useState<TabId | null>(null);
   const [status, setStatus] = useState<SaveState>("idle");
   const [watching, setWatching] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const timerRef = useRef(0);
   const pendingRef = useRef<CustomDesign | null>(null);
   const firstRef = useRef(true);
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const lastTabRef = useRef<TabId | null>(null);
 
   const runSave = useCallback(
     async (d: CustomDesign) => {
@@ -195,6 +211,17 @@ export function DesignStudio({
     return () => window.clearTimeout(timerRef.current);
   }, [design, runSave]);
 
+  // Opening a category moves focus to its title; closing it returns focus to its card in the grid.
+  useEffect(() => {
+    if (tab) {
+      lastTabRef.current = tab;
+      headRef.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    } else if (lastTabRef.current) {
+      gridRef.current?.querySelector<HTMLButtonElement>(`[data-category="${lastTabRef.current}"]`)?.focus({ preventScroll: true });
+    }
+  }, [tab]);
+
   async function handleContinue() {
     window.clearTimeout(timerRef.current);
     if (pendingRef.current) await runSave(pendingRef.current);
@@ -213,15 +240,29 @@ export function DesignStudio({
   const attrs = useMemo(() => designAttrs(design, !!backdrop), [design, backdrop]);
   const inkAdjusted = legibleInk(design.letter.ink, PAPER_BASE[design.letter.paper]) !== design.letter.ink;
   const sample = content.message?.trim() || tt(`${CUSTOM_TEMPLATE_ID}.sample`);
+  const section = tab ? SECTION_OF[tab] : null;
+  const photoSrc = content.photos[0]?.url ?? SAMPLE_PHOTO;
 
   return (
     <DesignProvider design={design} backdropUrl={backdrop?.url ?? null}>
-      <div className="cy-studio" style={vars} {...attrs} data-composition="studio" data-testid="design-studio">
+      <div className="cy-studio" style={vars} {...attrs} data-composition="studio" data-view={tab ? "category" : "home"} data-testid="design-studio">
         <div className="cy-studio__head">
-          <div>
-            <h1 className="sig-title">{t("title")}</h1>
-            <p className="sig-sub">{t("lede")}</p>
-          </div>
+          {tab ? (
+            <div className="cy-crumb">
+              <button type="button" className="cy-crumb__back" onClick={() => setTab(null)} data-testid="design-back">
+                <CaretLeft size={16} weight="bold" aria-hidden />
+                {t("allCategories")}
+              </button>
+              <h1 ref={headRef} tabIndex={-1} className="cy-crumb__title" data-testid="design-category-title">
+                {t(`tabs.${tab}`)}
+              </h1>
+            </div>
+          ) : (
+            <div>
+              <h1 className="sig-title">{t("title")}</h1>
+              <p className="sig-sub">{t("lede")}</p>
+            </div>
+          )}
           <p className="cy-status" data-state={status} role="status" aria-live="polite" data-testid="design-save-status">
             {status === "saving" ? t("saving") : status === "saved" ? (
               <>
@@ -234,363 +275,467 @@ export function DesignStudio({
         {/* Live preview: the same pieces the recipient's greeting is made of. */}
         <section className="cy-preview" style={vars} {...attrs} data-composition="studio" data-view={previewFor(tab)} aria-label={t("preview")} data-testid="design-preview">
           <StudioRoom />
-          <PreviewStage tab={tab} design={design} sample={sample} opening={tt(`${CUSTOM_TEMPLATE_ID}.opening`)} ending={tt(`${CUSTOM_TEMPLATE_ID}.ending`)} content={content} />
+          <PreviewStage tab={tab} design={design} sample={sample} opening={tt(`${CUSTOM_TEMPLATE_ID}.opening`)} ending={tt(`${CUSTOM_TEMPLATE_ID}.ending`)} content={content} photoSrc={photoSrc} />
           <button type="button" className="cy-preview__watch" onClick={() => setWatching(true)} data-testid="design-watch">
             <Play size={14} weight="fill" aria-hidden />
             {t("watch")}
           </button>
         </section>
 
-        <Tabs.Root value={tab} onValueChange={(v) => setTab(v as TabId)} className="cy-tabs">
-          <Tabs.List className="cy-tabs__list" aria-label={t("sectionNav")}>
-            {TABS.map(({ id, Icon }) => (
-              <Tabs.Trigger key={id} value={id} className="cy-tabs__tab" data-testid={`design-tab-${id}`}>
-                <Icon size={20} weight={tab === id ? "fill" : "regular"} aria-hidden />
-                <span>{t(`tabs.${id}`)}</span>
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
+        {!tab ? (
+          <nav className="cy-cats" aria-label={t("sectionNav")}>
+            <div ref={gridRef} className="cy-cats__grid">
+              {CATEGORIES.map(({ id, Icon }) => (
+                <button key={id} type="button" className="cy-cat" onClick={() => setTab(id)} data-category={id} data-testid={`design-tab-${id}`}>
+                  <span className="cy-cat__thumb" aria-hidden>
+                    <CategoryThumb id={id} design={design} photoSrc={photoSrc} />
+                  </span>
+                  <span className="cy-cat__text">
+                    <span className="cy-cat__title">
+                      <Icon size={14} weight="duotone" aria-hidden />
+                      {t(`tabs.${id}`)}
+                    </span>
+                    <span className="cy-cat__sub">{t(`subtitles.${id}`)}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="cy-cats__hint">{t("startHint")}</p>
+          </nav>
+        ) : (
+          <section className="cy-panel" aria-labelledby="design-category-title" data-testid={`design-panel-${tab}`}>
+            <p className="cy-panel__lede">{t(`subtitles.${tab}`)}</p>
 
-          <Tabs.Content value="inspiration" className="cy-panel">
-            <Group label={t("groups.presets")}>
-              <div className="cy-presets" role="radiogroup" aria-label={t("groups.presets")}>
-                {PRESET_IDS.map((id) => {
-                  const p = DESIGN_PRESETS[id]!;
-                  const on = design.preset === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className="cy-preset"
-                      data-on={on || undefined}
-                      onClick={() => {
-                        tick();
-                        onChange(structuredClone(p));
-                      }}
-                      data-testid={`design-preset-${id}`}
-                    >
-                      <DesignProvider design={p} backdropUrl={null}>
-                        <span className="cy-preset__world" style={designVars(p) as CSSProperties} {...designAttrs(p, false)} data-composition="studio">
+            {tab === "inspiration" && (
+              <>
+                <Gallery label={t("groups.presets")} testId="design-presets" columns={2}>
+                  {PRESET_IDS.map((id) => {
+                    const p = DESIGN_PRESETS[id]!;
+                    return (
+                      <StyleCard
+                        key={id}
+                        id={id}
+                        testId={`design-preset-${id}`}
+                        on={design.preset === id}
+                        name={t(`presets.${id}`)}
+                        note={t(`presetMoods.${id}`)}
+                        design={p}
+                        backdropUrl={null}
+                        tall
+                        onPick={() => {
+                          tick();
+                          onChange(structuredClone(p));
+                        }}
+                      >
+                        <StudioRoom />
+                        <span className="cy-card__world">
                           <ThemeWorld themeKey={CUSTOM_TEMPLATE_ID} opening="" message="" near={false} />
                         </span>
-                      </DesignProvider>
-                      <span className="cy-preset__name">{t(`presets.${id}`)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Group>
-            <div className="cy-panel__foot">
-              <button type="button" className="cy-link" onClick={() => setConfirmReset(true)} data-testid="design-reset-all">
-                <ArrowCounterClockwise size={16} aria-hidden />
-                {t("resetAll")}
-              </button>
-            </div>
-          </Tabs.Content>
+                      </StyleCard>
+                    );
+                  })}
+                </Gallery>
+                <div className="cy-panel__foot">
+                  <button type="button" className="cy-link" onClick={() => setConfirmReset(true)} data-testid="design-reset-all">
+                    <ArrowCounterClockwise size={16} aria-hidden />
+                    {t("resetAll")}
+                  </button>
+                </div>
+              </>
+            )}
 
-          <Tabs.Content value="background" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "background"))} />
-            <Choices
-              label={t("groups.kind")}
-              value={design.background.kind}
-              options={BACKGROUND_KINDS}
-              name={(id) => t(`kind.${id}`)}
-              onPick={(kind) => set("background", { kind })}
-              swatch={(id) => <span className="cy-sw cy-sw--kind" data-kind={id} style={id === "photo" && backdrop ? { backgroundImage: `url(${JSON.stringify(backdrop.url)})` } : undefined} />}
-              testId="design-bg-kind"
-            />
-            {design.background.kind === "color" && <ColorField label={t("color")} value={design.background.color} palette={PALETTES.ground} onPick={(color) => set("background", { color })} testId="design-bg-color" />}
-            {design.background.kind === "gradient" && (
+            {tab === "background" && (
               <>
-                <Choices
-                  label={t("groups.gradient")}
-                  value={design.background.gradient}
-                  options={GRADIENT_IDS}
-                  name={(id) => t(`gradient.${id}`)}
-                  onPick={(gradient) => set("background", { gradient })}
-                  swatch={(id) => (
-                    <span
-                      className="cy-sw"
-                      style={{ background: id === "two-tone" ? `linear-gradient(170deg, ${design.background.color}, ${design.background.color2})` : GRADIENTS[id].css }}
+                {BG_GROUPS.map((g) => (
+                  <Styles
+                  design={design}
+                  backdropUrl={backdrop?.url ?? null}
+                  onApply={set}
+                    key={g}
+                    sectionKey="background"
+                    styles={BACKGROUND_STYLES.filter((s) => s.group === g)}
+                    label={t(`bgGroups.${g}`)}
+                    testId={`design-bg-styles-${g}`}
+                    render={() => <StudioRoom />}
+                  />
+                ))}
+                <Refine>
+                  <Choices
+                    label={t("groups.kind")}
+                    value={design.background.kind}
+                    options={BACKGROUND_KINDS}
+                    name={(id) => t(`kind.${id}`)}
+                    onPick={(kind) => set("background", { kind })}
+                    swatch={(id) => <span className="cy-sw cy-sw--kind" data-kind={id} style={id === "photo" && backdrop ? { backgroundImage: `url(${JSON.stringify(backdrop.url)})` } : undefined} />}
+                    testId="design-bg-kind"
+                  />
+                  {design.background.kind === "color" && <ColorField label={t("color")} value={design.background.color} palette={PALETTES.ground} onPick={(color) => set("background", { color })} testId="design-bg-color" />}
+                  {design.background.kind === "gradient" && (
+                    <>
+                      <Choices
+                        label={t("groups.gradient")}
+                        value={design.background.gradient}
+                        options={GRADIENT_IDS}
+                        name={(id) => t(`gradient.${id}`)}
+                        onPick={(gradient) => set("background", { gradient })}
+                        swatch={(id) => <span className="cy-sw" style={{ background: id === "two-tone" ? `linear-gradient(170deg, ${design.background.color}, ${design.background.color2})` : GRADIENTS[id].css }} />}
+                        testId="design-bg-gradient"
+                      />
+                      {design.background.gradient === "two-tone" && (
+                        <>
+                          <ColorField label={t("color")} value={design.background.color} palette={PALETTES.ground} onPick={(color) => set("background", { color })} />
+                          <ColorField label={t("color2")} value={design.background.color2} palette={PALETTES.ground2} onPick={(color2) => set("background", { color2 })} />
+                        </>
+                      )}
+                    </>
+                  )}
+                  {design.background.kind === "texture" && (
+                    <>
+                      <Choices
+                        label={t("groups.texture")}
+                        value={design.background.texture}
+                        options={TEXTURE_IDS}
+                        name={(id) => t(`texture.${id}`)}
+                        onPick={(texture) => set("background", { texture })}
+                        swatch={(id) => <MiniRoom design={{ ...design, background: { ...design.background, kind: "texture", texture: id } }} />}
+                      />
+                      <ColorField label={t("color")} value={design.background.color} palette={PALETTES.ground} onPick={(color) => set("background", { color })} />
+                    </>
+                  )}
+                  {design.background.kind === "scene" && (
+                    <Choices
+                      label={t("groups.scene")}
+                      value={design.background.scene}
+                      options={SCENE_IDS}
+                      name={(id) => t(`scene.${id}`)}
+                      onPick={(scene) => set("background", { scene })}
+                      swatch={(id) => <MiniRoom design={{ ...design, background: { ...design.background, kind: "scene", scene: id } }} />}
+                      testId="design-bg-scene"
                     />
                   )}
-                  testId="design-bg-gradient"
-                />
-                {design.background.gradient === "two-tone" && (
-                  <>
-                    <ColorField label={t("color")} value={design.background.color} palette={PALETTES.ground} onPick={(color) => set("background", { color })} />
-                    <ColorField label={t("color2")} value={design.background.color2} palette={PALETTES.ground2} onPick={(color2) => set("background", { color2 })} />
-                  </>
-                )}
+                  {design.background.kind === "photo" && (
+                    <PhotoField design={design} backdrop={backdrop} onBackdropChange={onBackdropChange} upload={uploadBackdrop} remove={removeBackdrop} onFrame={(photo) => set("background", { photo })} />
+                  )}
+                  <Choices
+                    label={t("groups.artwork")}
+                    value={design.background.artwork}
+                    options={ARTWORK_IDS}
+                    name={(id) => t(`artwork.${id}`)}
+                    onPick={(artwork) => set("background", { artwork })}
+                    swatch={(id) => {
+                      const a = ART_THUMB[id];
+                      if (!a) return <span className="cy-sw cy-sw--none" />;
+                      return a.mask ? (
+                        <span className="cy-sw cy-sw--mask" style={{ WebkitMaskImage: `url(${a.src})`, maskImage: `url(${a.src})` }} />
+                      ) : (
+                        <span className="cy-sw cy-sw--image cy-sw--contain" style={{ backgroundImage: `url(${a.src})` }} />
+                      );
+                    }}
+                    testId="design-bg-artwork"
+                  />
+                  <SliderField label={t("groups.dim")} value={design.background.dim} min={0} max={0.7} step={0.05} onChange={(dim) => onChange({ ...design, background: { ...design.background, dim } })} />
+                </Refine>
               </>
             )}
-            {design.background.kind === "texture" && (
+
+            {tab === "envelope" && (
               <>
-                <Choices
-                  label={t("groups.texture")}
-                  value={design.background.texture}
-                  options={TEXTURE_IDS}
-                  name={(id) => t(`texture.${id}`)}
-                  onPick={(texture) => set("background", { texture })}
-                  swatch={(id) => <span className="cy-sw cy-sw--texture" data-cy-texture={id} />}
+                <Styles
+                  design={design}
+                  backdropUrl={backdrop?.url ?? null}
+                  onApply={set}
+                  sectionKey="envelope"
+                  styles={ENVELOPE_STYLES}
+                  label={t("readyMade")}
+                  testId="design-env-styles"
+                  columns={3}
+                  render={() => (
+                    <span className="cy-card__env">
+                      <SealedEnvelope small seal={<DesignSeal className="sig-env__wax" />} ornament={<EnvelopeOrnament />} />
+                    </span>
+                  )}
                 />
-                <ColorField label={t("color")} value={design.background.color} palette={PALETTES.ground} onPick={(color) => set("background", { color })} />
+                <Refine>
+                  <ColorField label={t("color")} value={design.envelope.color} palette={PALETTES.envelope} onPick={(color) => set("envelope", { color })} testId="design-env-color" />
+                  <Choices label={t("groups.shape")} value={design.envelope.shape} options={ENVELOPE_SHAPES} name={(id) => t(`shape.${id}`)} onPick={(shape) => set("envelope", { shape })} swatch={(id) => <MiniEnvelope shape={id} />} testId="design-env-shape" />
+                  <Choices
+                    label={t("groups.material")}
+                    value={design.envelope.material}
+                    options={ENVELOPE_MATERIALS}
+                    name={(id) => t(`material.${id}`)}
+                    onPick={(material) => set("envelope", { material })}
+                    swatch={(id) => <span className="cy-sw cy-sw--material" data-cy-env-material={id} />}
+                    testId="design-env-material"
+                  />
+                  <Choices
+                    label={t("groups.ornament")}
+                    value={design.envelope.ornament}
+                    options={ENVELOPE_ORNAMENTS}
+                    name={(id) => t(`ornament.${id}`)}
+                    onPick={(ornament) => set("envelope", { ornament })}
+                    swatch={(id) => <span className="cy-sw cy-sw--ornament" data-ornament={id} />}
+                    testId="design-env-ornament"
+                  />
+                </Refine>
               </>
             )}
-            {design.background.kind === "scene" && (
-              <Choices
-                label={t("groups.scene")}
-                value={design.background.scene}
-                options={SCENE_IDS}
-                name={(id) => t(`scene.${id}`)}
-                onPick={(scene) => set("background", { scene })}
-                swatch={(id) => <span className="cy-sw cy-sw--image" style={{ backgroundImage: `url(${SCENE_THUMB[id]})` }} />}
-                testId="design-bg-scene"
-              />
-            )}
-            {design.background.kind === "photo" && (
-              <PhotoField
-                design={design}
-                backdrop={backdrop}
-                onBackdropChange={onBackdropChange}
-                upload={uploadBackdrop}
-                remove={removeBackdrop}
-                onFrame={(photo) => set("background", { photo })}
-              />
-            )}
-            <Choices
-              label={t("groups.artwork")}
-              value={design.background.artwork}
-              options={ARTWORK_IDS}
-              name={(id) => t(`artwork.${id}`)}
-              onPick={(artwork) => set("background", { artwork })}
-              swatch={(id) => {
-                const a = ART_THUMB[id];
-                if (!a) return <span className="cy-sw cy-sw--none" />;
-                return a.mask ? (
-                  <span className="cy-sw cy-sw--mask" style={{ WebkitMaskImage: `url(${a.src})`, maskImage: `url(${a.src})` }} />
-                ) : (
-                  <span className="cy-sw cy-sw--image cy-sw--contain" style={{ backgroundImage: `url(${a.src})` }} />
-                );
-              }}
-              testId="design-bg-artwork"
-            />
-            <SliderField label={t("groups.dim")} value={design.background.dim} min={0} max={0.7} step={0.05} onChange={(dim) => onChange({ ...design, background: { ...design.background, dim } })} />
-          </Tabs.Content>
 
-          <Tabs.Content value="envelope" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "envelope"))} />
-            <ColorField label={t("color")} value={design.envelope.color} palette={PALETTES.envelope} onPick={(color) => set("envelope", { color })} testId="design-env-color" />
-            <Choices
-              label={t("groups.shape")}
-              value={design.envelope.shape}
-              options={ENVELOPE_SHAPES}
-              name={(id) => t(`shape.${id}`)}
-              onPick={(shape) => set("envelope", { shape })}
-              swatch={(id) => <MiniEnvelope shape={id} />}
-              testId="design-env-shape"
-            />
-            <Choices
-              label={t("groups.material")}
-              value={design.envelope.material}
-              options={ENVELOPE_MATERIALS}
-              name={(id) => t(`material.${id}`)}
-              onPick={(material) => set("envelope", { material })}
-              swatch={(id) => <span className="cy-sw cy-sw--material" data-cy-env-material={id} />}
-              testId="design-env-material"
-            />
-            <Choices
-              label={t("groups.ornament")}
-              value={design.envelope.ornament}
-              options={ENVELOPE_ORNAMENTS}
-              name={(id) => t(`ornament.${id}`)}
-              onPick={(ornament) => set("envelope", { ornament })}
-              swatch={(id) => <span className="cy-sw cy-sw--ornament" data-ornament={id} />}
-              testId="design-env-ornament"
-            />
-          </Tabs.Content>
-
-          <Tabs.Content value="seal" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "seal"))} />
-            <ColorField label={t("color")} value={design.seal.color} palette={PALETTES.seal} onPick={(color) => set("seal", { color })} testId="design-seal-color" />
-            <Choices
-              label={t("groups.shape")}
-              value={design.seal.shape}
-              options={SEAL_SHAPES}
-              name={(id) => t(`sealShape.${id}`)}
-              onPick={(shape) => set("seal", { shape })}
-              swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, shape: id }} />}
-              testId="design-seal-shape"
-            />
-            <Choices
-              label={t("groups.symbol")}
-              value={design.seal.symbol}
-              options={SEAL_SYMBOLS}
-              name={(id) => t(`symbol.${id}`)}
-              onPick={(symbol) => set("seal", { symbol, ...(symbol === "initial" && !design.seal.initial && { initial: "A" }) })}
-              swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, symbol: id, initial: design.seal.initial || "A" }} />}
-              testId="design-seal-symbol"
-            />
-            {design.seal.symbol === "initial" && (
-              <label className="cy-field">
-                <span className="cy-group__label">{t("groups.initial")}</span>
-                <input
-                  className="cy-input cy-input--initial"
-                  value={design.seal.initial}
-                  maxLength={2}
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  aria-describedby="cy-initial-hint"
-                  onChange={(e) => {
-                    const ch = [...e.target.value.trim()].pop() ?? "";
-                    if (ch === "" || INITIAL.test(ch)) set("seal", { initial: ch.toUpperCase() });
-                  }}
-                  data-testid="design-seal-initial"
+            {tab === "seal" && (
+              <>
+                <Styles design={design} backdropUrl={backdrop?.url ?? null} onApply={set} sectionKey="seal" styles={SEAL_STYLES} label={t("readyMade")} testId="design-seal-styles" columns={3} render={(d) => <DesignSeal className="cy-card__seal" seal={d.seal} />} />
+                <Choices
+                  label={t("groups.symbol")}
+                  value={design.seal.symbol}
+                  options={SEAL_SYMBOLS}
+                  name={(id) => t(`symbol.${id}`)}
+                  onPick={(symbol) => set("seal", { symbol, ...(symbol === "initial" && !design.seal.initial && { initial: "A" }) })}
+                  swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, symbol: id, initial: design.seal.initial || "A" }} />}
+                  testId="design-seal-symbol"
                 />
-                <span id="cy-initial-hint" className="cy-hint">
-                  {t("initialHint")}
-                </span>
-              </label>
+                {design.seal.symbol === "initial" && (
+                  <label className="cy-field">
+                    <span className="cy-group__label">{t("groups.initial")}</span>
+                    <input
+                      className="cy-input cy-input--initial"
+                      value={design.seal.initial}
+                      maxLength={2}
+                      inputMode="text"
+                      autoCapitalize="characters"
+                      aria-describedby="cy-initial-hint"
+                      onChange={(e) => {
+                        const ch = [...e.target.value.trim()].pop() ?? "";
+                        if (ch === "" || INITIAL.test(ch)) set("seal", { initial: ch.toUpperCase() });
+                      }}
+                      data-testid="design-seal-initial"
+                    />
+                    <span id="cy-initial-hint" className="cy-hint">
+                      {t("initialHint")}
+                    </span>
+                  </label>
+                )}
+                <Refine>
+                  <ColorField label={t("color")} value={design.seal.color} palette={PALETTES.seal} onPick={(color) => set("seal", { color })} testId="design-seal-color" />
+                  <Choices
+                    label={t("groups.finish")}
+                    value={design.seal.finish ?? "classic"}
+                    options={SEAL_FINISHES}
+                    name={(id) => t(`finish.${id}`)}
+                    onPick={(finish) => set("seal", { finish })}
+                    swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, finish: id }} />}
+                    testId="design-seal-finish"
+                  />
+                  <Choices
+                    label={t("groups.shape")}
+                    value={design.seal.shape}
+                    options={SEAL_SHAPES}
+                    name={(id) => t(`sealShape.${id}`)}
+                    onPick={(shape) => set("seal", { shape })}
+                    swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, shape: id }} />}
+                    testId="design-seal-shape"
+                  />
+                </Refine>
+              </>
             )}
-          </Tabs.Content>
 
-          <Tabs.Content value="letter" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "letter"))} />
-            <Choices
-              label={t("groups.paper")}
-              value={design.letter.paper}
-              options={PAPER_STOCKS}
-              name={(id) => t(`paper.${id}`)}
-              onPick={(paper) => set("letter", { paper })}
-              swatch={(id) => <span className="cy-sw cy-sw--paper" data-cy-paper={id} style={{ backgroundColor: PAPER_BASE[id] }} />}
-              testId="design-letter-paper"
-            />
-            <Choices
-              label={t("groups.border")}
-              value={design.letter.border}
-              options={PAPER_BORDERS}
-              name={(id) => t(`border.${id}`)}
-              onPick={(border) => set("letter", { border })}
-              swatch={(id) => (
-                <span className="cy-sw cy-sw--border" data-cy-border={id}>
-                  <span className="tw__card">
-                    <span className="cy__border" />
-                  </span>
-                </span>
-              )}
-              testId="design-letter-border"
-            />
-            <Choices
-              label={t("groups.font")}
-              value={design.letter.font}
-              options={DESIGN_FONTS}
-              name={(id) => t(`font.${id}`)}
-              onPick={(font) => set("letter", { font })}
-              swatch={(id) => (
-                <span className="cy-sw cy-sw--font" style={{ fontFamily: TYPE_PAIRS[id].display }}>
-                  Aa ა
-                </span>
-              )}
-              testId="design-letter-font"
-            />
-            <ColorField label={t("groups.ink")} value={design.letter.ink} palette={PALETTES.ink} onPick={(ink) => set("letter", { ink })} testId="design-letter-ink" />
-            {inkAdjusted && (
-              <p className="cy-hint" role="note" data-testid="design-contrast-note">
-                {t("contrastNote")}
-              </p>
+            {tab === "letter" && (
+              <>
+                <Styles
+                  design={design}
+                  backdropUrl={backdrop?.url ?? null}
+                  onApply={set}
+                  sectionKey="letter"
+                  styles={LETTER_STYLES}
+                  label={t("readyMade")}
+                  testId="design-letter-styles"
+                  columns={3}
+                  render={() => <LetterMini text={t("letterSample")} />}
+                />
+                {inkAdjusted && (
+                  <p className="cy-hint" role="note" data-testid="design-contrast-note">
+                    {t("contrastNote")}
+                  </p>
+                )}
+                <Refine>
+                  <Choices
+                    label={t("groups.paper")}
+                    value={design.letter.paper}
+                    options={PAPER_STOCKS}
+                    name={(id) => t(`paper.${id}`)}
+                    onPick={(paper) => set("letter", { paper })}
+                    swatch={(id) => <span className="cy-sw cy-sw--paper" data-cy-paper={id} style={{ backgroundColor: PAPER_BASE[id] }} />}
+                    testId="design-letter-paper"
+                  />
+                  <Choices
+                    label={t("groups.border")}
+                    value={design.letter.border}
+                    options={PAPER_BORDERS}
+                    name={(id) => t(`border.${id}`)}
+                    onPick={(border) => set("letter", { border })}
+                    swatch={(id) => (
+                      <span className="cy-sw cy-sw--border" data-cy-border={id}>
+                        <span className="tw__card">
+                          <span className="cy__border" />
+                        </span>
+                      </span>
+                    )}
+                    testId="design-letter-border"
+                  />
+                  <Choices
+                    label={t("groups.font")}
+                    value={design.letter.font}
+                    options={DESIGN_FONTS}
+                    name={(id) => t(`font.${id}`)}
+                    onPick={(font) => set("letter", { font })}
+                    swatch={(id) => (
+                      <span className="cy-sw cy-sw--font" style={{ fontFamily: TYPE_PAIRS[id].display }}>
+                        Aa ა
+                      </span>
+                    )}
+                    testId="design-letter-font"
+                  />
+                  <ColorField label={t("groups.ink")} value={design.letter.ink} palette={PALETTES.ink} onPick={(ink) => set("letter", { ink })} testId="design-letter-ink" />
+                </Refine>
+              </>
             )}
-          </Tabs.Content>
 
-          <Tabs.Content value="opening" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "opening"))} />
-            <Choices
-              label={t("groups.effect")}
-              value={design.opening.effect}
-              options={OPENING_EFFECTS}
-              name={(id) => t(`effect.${id}`)}
-              onPick={(effect) => set("opening", { effect })}
-              swatch={(id) => <Sprite kind={id} />}
-              testId="design-opening-effect"
-            />
-          </Tabs.Content>
+            {tab === "opening" && (
+              <Gallery label={t("groups.effect")} testId="design-opening-effect" columns={2} radio>
+                {OPENING_EFFECTS.map((id) => (
+                  <StyleCard key={id} id={id} on={design.opening.effect === id} name={t(`effect.${id}`)} note={t(`effectMoods.${id}`)} design={design} backdropUrl={null} onPick={() => set("opening", { effect: id })} plain>
+                    <span className="cy-card__fx">
+                      <Sprite kind={id} large />
+                    </span>
+                  </StyleCard>
+                ))}
+              </Gallery>
+            )}
 
-          <Tabs.Content value="photos" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "photos"))} />
-            <Choices
-              label={t("groups.frame")}
-              value={design.photos.frame}
-              options={PHOTO_FRAMES}
-              name={(id) => t(`frame.${id}`)}
-              onPick={(frame) => set("photos", { frame })}
-              swatch={(id) => (
-                <span className="cy-sw cy-sw--frame" data-frame={id}>
-                  <i />
-                </span>
-              )}
-              testId="design-photos-frame"
-            />
-            <Choices
-              label={t("groups.transition")}
-              value={design.photos.transition}
-              options={PHOTO_TRANSITIONS}
-              name={(id) => t(`transition.${id}`)}
-              onPick={(transition) => set("photos", { transition })}
-              swatch={(id) => (
-                <span className="cy-sw cy-sw--transition" data-transition={id}>
-                  <i />
-                </span>
-              )}
-              testId="design-photos-transition"
-            />
-          </Tabs.Content>
+            {tab === "photos" && (
+              <>
+                <Styles
+                  design={design}
+                  backdropUrl={backdrop?.url ?? null}
+                  onApply={set}
+                  sectionKey="photos"
+                  styles={PHOTO_STYLES}
+                  label={t("readyMade")}
+                  testId="design-photo-styles"
+                  columns={3}
+                  render={(d) => (
+                    <span className="cy-card__photo">
+                      <figure className="reveal__mount" data-frame={d.photos.frame} data-side="l">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- the sender's own signed photo, or a sample */}
+                        <img src={photoSrc} alt="" className="reveal__photo" data-loaded />
+                      </figure>
+                    </span>
+                  )}
+                />
+                <Refine>
+                  <Choices
+                    label={t("groups.frame")}
+                    value={design.photos.frame}
+                    options={PHOTO_FRAMES}
+                    name={(id) => t(`frame.${id}`)}
+                    onPick={(frame) => set("photos", { frame })}
+                    swatch={(id) => (
+                      <span className="cy-sw cy-sw--frame" data-frame={id}>
+                        <i />
+                      </span>
+                    )}
+                    testId="design-photos-frame"
+                  />
+                  <Choices
+                    label={t("groups.transition")}
+                    value={design.photos.transition}
+                    options={PHOTO_TRANSITIONS}
+                    name={(id) => t(`transition.${id}`)}
+                    onPick={(transition) => set("photos", { transition })}
+                    swatch={(id) => (
+                      <span className="cy-sw cy-sw--transition" data-transition={id}>
+                        <i />
+                      </span>
+                    )}
+                    testId="design-photos-transition"
+                  />
+                </Refine>
+              </>
+            )}
 
-          <Tabs.Content value="music" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "music"))} />
-            <Choices
-              label={t("groups.skin")}
-              value={design.music.skin}
-              options={MUSIC_SKINS}
-              name={(id) => t(`skin.${id}`)}
-              onPick={(skin) => set("music", { skin })}
-              swatch={(id) => (
-                <span className="cy-sw cy-sw--skin" data-cy-music={id}>
-                  <i />
-                  <b />
-                </span>
-              )}
-              testId="design-music-skin"
-            />
-          </Tabs.Content>
+            {tab === "music" && (
+              <Gallery label={t("groups.skin")} testId="design-music-skin" columns={2} radio>
+                {MUSIC_SKINS.map((id) => (
+                  <StyleCard key={id} id={id} on={design.music.skin === id} name={t(`skin.${id}`)} design={{ ...design, music: { skin: id } }} backdropUrl={null} onPick={() => set("music", { skin: id })} plain>
+                    <MusicMini skin={id} />
+                  </StyleCard>
+                ))}
+              </Gallery>
+            )}
 
-          <Tabs.Content value="closing" className="cy-panel">
-            <SectionReset onReset={() => onChange(resetSection(design, "closing"))} />
-            <Choices
-              label={t("groups.atmosphere")}
-              value={design.closing.atmosphere}
-              options={CLOSING_ATMOSPHERES}
-              name={(id) => t(`atmosphere.${id}`)}
-              onPick={(atmosphere) => set("closing", { atmosphere })}
-              swatch={(id) => <span className="cy-sw cy-sw--atmo" data-atmosphere={id} />}
-              testId="design-closing-atmosphere"
-            />
-            <Choices
-              label={t("groups.animation")}
-              value={design.closing.animation}
-              options={CLOSING_ANIMATIONS}
-              name={(id) => t(`animation.${id}`)}
-              onPick={(animation) => set("closing", { animation })}
-              swatch={(id) => <Sprite kind={id} />}
-              testId="design-closing-animation"
-            />
-          </Tabs.Content>
-        </Tabs.Root>
+            {tab === "closing" && (
+              <>
+                <Styles
+                  design={design}
+                  backdropUrl={backdrop?.url ?? null}
+                  onApply={set}
+                  sectionKey="closing"
+                  styles={CLOSING_STYLES}
+                  label={t("readyMade")}
+                  testId="design-closing-styles"
+                  columns={2}
+                  render={(d) => (
+                    <>
+                      <StudioRoom />
+                      <span className="cy__atmo cy-card__atmo" data-atmosphere={d.closing.atmosphere} />
+                      <span className="cy-card__fx cy-card__fx--over">
+                        <Sprite kind={d.closing.animation} />
+                      </span>
+                    </>
+                  )}
+                />
+                <Refine>
+                  <Choices
+                    label={t("groups.atmosphere")}
+                    value={design.closing.atmosphere}
+                    options={CLOSING_ATMOSPHERES}
+                    name={(id) => t(`atmosphere.${id}`)}
+                    onPick={(atmosphere) => set("closing", { atmosphere })}
+                    swatch={(id) => <span className="cy-sw cy-sw--atmo" data-atmosphere={id} />}
+                    testId="design-closing-atmosphere"
+                  />
+                  <Choices
+                    label={t("groups.animation")}
+                    value={design.closing.animation}
+                    options={CLOSING_ANIMATIONS}
+                    name={(id) => t(`animation.${id}`)}
+                    onPick={(animation) => set("closing", { animation })}
+                    swatch={(id) => <Sprite kind={id} />}
+                    testId="design-closing-animation"
+                  />
+                </Refine>
+              </>
+            )}
+
+            {section && (
+              <div className="cy-panel__foot">
+                <button type="button" className="cy-link" onClick={() => onChange(resetSection(design, section))} data-testid="design-reset-section">
+                  <ArrowCounterClockwise size={15} aria-hidden />
+                  {t("reset")}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
 
         <div className="sig-dock cy-dock">
-          <button type="button" className="sig-cta" onClick={() => void handleContinue()} data-testid="design-continue">
-            {t("done")}
-          </button>
+          {tab ? (
+            <button type="button" className="sig-cta" onClick={() => setTab(null)} data-testid="design-done-category">
+              {t("doneCategory")}
+            </button>
+          ) : (
+            <button type="button" className="sig-cta" onClick={() => void handleContinue()} data-testid="design-continue">
+              {t("done")}
+            </button>
+          )}
         </div>
 
         <ConfirmDialog
@@ -607,7 +752,7 @@ export function DesignStudio({
   );
 }
 
-function previewFor(tab: TabId): "world" | "envelope" | "closing" | "photo" | "music" {
+function previewFor(tab: TabId | null): "world" | "envelope" | "closing" | "photo" | "music" {
   if (tab === "envelope" || tab === "seal" || tab === "opening") return "envelope";
   if (tab === "closing") return "closing";
   if (tab === "photos") return "photo";
@@ -616,7 +761,7 @@ function previewFor(tab: TabId): "world" | "envelope" | "closing" | "photo" | "m
 }
 
 /** What the preview shows for the part being designed — always the recipient's own components. */
-function PreviewStage({ tab, design, sample, opening, ending, content }: { tab: TabId; design: CustomDesign; sample: string; opening: string; ending: string; content: GreetingRenderContent }) {
+function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc }: { tab: TabId | null; design: CustomDesign; sample: string; opening: string; ending: string; content: GreetingRenderContent; photoSrc: string }) {
   const view = previewFor(tab);
   if (view === "envelope")
     return (
@@ -633,12 +778,8 @@ function PreviewStage({ tab, design, sample, opening, ending, content }: { tab: 
     return (
       <div className="cy-preview__media">
         <figure key={`${design.photos.frame}-${design.photos.transition}`} className="reveal__mount" data-frame={design.photos.frame} data-side="l">
-          {content.photos[0] ? (
-            // eslint-disable-next-line @next/next/no-img-element -- the sender's own signed photo URL
-            <img src={content.photos[0].url} alt="" className="reveal__photo" data-loaded />
-          ) : (
-            <span className="cy-preview__photo-sample reveal__photo" data-loaded />
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element -- the sender's own signed photo URL, or a sample */}
+          <img src={photoSrc} alt="" className="reveal__photo" data-loaded />
         </figure>
       </div>
     );
@@ -664,8 +805,219 @@ function PreviewStage({ tab, design, sample, opening, ending, content }: { tab: 
   );
 }
 
+/** A small live picture of a category's current choice, for its card in the grid. */
+function CategoryThumb({ id, design, photoSrc }: { id: TabId; design: CustomDesign; photoSrc: string }) {
+  switch (id) {
+    case "inspiration":
+      return (
+        <>
+          <StudioRoom />
+          <span className="cy-thumb__world">
+            <ThemeWorld themeKey={CUSTOM_TEMPLATE_ID} opening="" message="" near={false} />
+          </span>
+        </>
+      );
+    case "background":
+      return <StudioRoom />;
+    case "envelope":
+      return (
+        <span className="cy-thumb__env">
+          <SealedEnvelope small seal={<DesignSeal className="sig-env__wax" />} ornament={<EnvelopeOrnament />} />
+        </span>
+      );
+    case "seal":
+      return <DesignSeal className="cy-thumb__seal" />;
+    case "letter":
+      return (
+        <span className="cy-thumb__paper" data-cy-paper={design.letter.paper} style={{ backgroundColor: PAPER_BASE[design.letter.paper], color: "var(--cy-ink)", fontFamily: TYPE_PAIRS[design.letter.font].display }}>
+          Aa ა
+        </span>
+      );
+    case "opening":
+      return <Sprite kind={design.opening.effect} />;
+    case "photos":
+      return (
+        <span className="cy-thumb__photo">
+          <figure className="reveal__mount" data-frame={design.photos.frame} data-side="l">
+            {/* eslint-disable-next-line @next/next/no-img-element -- sample or the sender's own photo */}
+            <img src={photoSrc} alt="" className="reveal__photo" data-loaded />
+          </figure>
+        </span>
+      );
+    case "music":
+      return (
+        <span className="cy-sw cy-sw--skin" data-cy-music={design.music.skin}>
+          <i />
+          <b />
+        </span>
+      );
+    case "closing":
+      return (
+        <>
+          <span className="cy-sw cy-sw--atmo" data-atmosphere={design.closing.atmosphere} />
+          <span className="cy-card__fx cy-card__fx--over">
+            <Sprite kind={design.closing.animation} />
+          </span>
+        </>
+      );
+  }
+}
+
+/** A gallery of ready-made styles for one section of the design (one tap applies the whole look). */
+function Styles<K extends DesignSection>({
+  sectionKey,
+  styles,
+  label,
+  render,
+  testId,
+  columns = 2,
+  design,
+  backdropUrl,
+  onApply,
+}: {
+  sectionKey: K;
+  styles: StudioStyle<K>[];
+  label: string;
+  render: (d: CustomDesign) => ReactNode;
+  testId: string;
+  columns?: 2 | 3;
+  design: CustomDesign;
+  backdropUrl: string | null;
+  onApply: (section: K, patch: Partial<CustomDesign[K]>) => void;
+}) {
+  const t = useTranslations("wizard.design");
+  return (
+    <Gallery label={label} testId={testId} columns={columns}>
+      {styles.map((s) => {
+        const preview: CustomDesign = { ...design, [sectionKey]: { ...design[sectionKey], ...s.patch } };
+        return (
+          <StyleCard key={s.id} id={s.id} on={styleMatches(design[sectionKey], s)} name={t(`styles.${String(sectionKey)}.${s.id}` as "title")} design={preview} backdropUrl={backdropUrl} onPick={() => onApply(sectionKey, s.patch)}>
+            {render(preview)}
+          </StyleCard>
+        );
+      })}
+    </Gallery>
+  );
+}
+
+/** A labelled gallery of large visual cards (a radio group). */
+function Gallery({ label, testId, columns, radio = true, children }: { label: string; testId: string; columns: 2 | 3; radio?: boolean; children: ReactNode }) {
+  return (
+    <section className="cy-group">
+      <h3 className="cy-group__label">{label}</h3>
+      <div className="cy-gallery" data-cols={columns} role={radio ? "radiogroup" : undefined} aria-label={label} data-testid={testId}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** One ready-made style: its own picture (rendered in the style's design), a name, an optional mood line. */
+function StyleCard({
+  id,
+  on,
+  name,
+  note,
+  design,
+  backdropUrl,
+  onPick,
+  tall = false,
+  plain = false,
+  testId,
+  children,
+}: {
+  id: string;
+  on: boolean;
+  name: string;
+  note?: string;
+  design: CustomDesign;
+  backdropUrl: string | null;
+  onPick: () => void;
+  tall?: boolean;
+  plain?: boolean;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" role="radio" aria-checked={on} className="cy-card" data-on={on || undefined} data-tall={tall || undefined} onClick={onPick} data-value={id} data-testid={testId}>
+      <DesignProvider design={design} backdropUrl={backdropUrl}>
+        <span className="cy-card__pic" style={designVars(design) as CSSProperties} {...designAttrs(design, !!backdropUrl)} data-composition="studio" data-plain={plain || undefined} aria-hidden>
+          {children}
+          <span className="cy-choice__check">
+            <Check size={11} weight="bold" />
+          </span>
+        </span>
+      </DesignProvider>
+      <span className="cy-card__name">{name}</span>
+      {note && <span className="cy-card__note">{note}</span>}
+    </button>
+  );
+}
+
+/** The fine controls of a category, folded away: presets first, details only if wanted. */
+function Refine({ children }: { children: ReactNode }) {
+  const t = useTranslations("wizard.design");
+  return (
+    <details className="cy-refine" data-testid="design-refine">
+      <summary>
+        <span>{t("refine")}</span>
+        <CaretDown size={16} aria-hidden className="cy-refine__caret" />
+      </summary>
+      <div className="cy-refine__body">{children}</div>
+    </details>
+  );
+}
+
+/** A choice card's swatch showing a whole room (texture/scene) in a given design. */
+function MiniRoom({ design }: { design: CustomDesign }) {
+  return (
+    <DesignProvider design={design} backdropUrl={null}>
+      <span className="cy-sw cy-sw--room" style={designVars(design) as CSSProperties} {...designAttrs(design, false)}>
+        <StudioRoom />
+      </span>
+    </DesignProvider>
+  );
+}
+
+/** A sheet of the chosen stationery: the world's own paper, border, type and ink rules (studio.css), at card size. */
+function LetterMini({ text }: { text: string }) {
+  const studio = useStudioProps(true);
+  return (
+    <span className="cy-card__letter" aria-hidden>
+      <span className="tw tw--studio cy-letter" data-near="" style={studio.style} {...studio.attrs}>
+        <span className="tw__card">
+          <span className="cy__border" />
+          <span className="tw__message">{text}</span>
+          <span className="cy__seal">
+            <DesignSeal />
+          </span>
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** The song card in a skin: a sleeve with the record half out, on the card's own stock. */
+function MusicMini({ skin }: { skin: CustomDesign["music"]["skin"] }) {
+  return (
+    <span className="cy-mm cy-sw--skin" data-cy-music={skin} aria-hidden>
+      <span className="cy-mm__disc" />
+      <span className="cy-mm__sleeve">
+        <svg viewBox="0 0 24 24">
+          <path d={SPARK_PATH} />
+        </svg>
+      </span>
+      <span className="cy-mm__lines">
+        <i />
+        <i />
+      </span>
+    </span>
+  );
+}
+
 /** A stand-in song so the card's design can be seen before a song is added (shown inert: it opens nothing). */
 const SAMPLE_SONG: MusicRef = { provider: "youtube", kind: "video", id: "qrstarr0000" } as MusicRef;
+
 
 /* ---- Controls --------------------------------------------------------------- */
 
@@ -675,18 +1027,6 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
       <h3 className="cy-group__label">{label}</h3>
       {children}
     </section>
-  );
-}
-
-function SectionReset({ onReset }: { onReset: () => void }) {
-  const t = useTranslations("wizard.design");
-  return (
-    <div className="cy-panel__reset">
-      <button type="button" className="cy-link" onClick={onReset} data-testid="design-reset-section">
-        <ArrowCounterClockwise size={15} aria-hidden />
-        {t("reset")}
-      </button>
-    </div>
   );
 }
 
@@ -1002,12 +1342,12 @@ function WatchDialog({ content, onClose }: { content: GreetingRenderContent; onC
 }
 
 /** A particle from the opening/closing atlases (or a light / "none"). */
-function Sprite({ kind }: { kind: string }) {
+function Sprite({ kind, large = false }: { kind: string; large?: boolean }) {
   if (kind === "none" || kind === "still") return <span className="cy-sw cy-sw--none" />;
   if (kind === "rising-lights") return <span className="cy-sw cy-sw--lights" />;
   const src = FX_ATLAS[kind];
   return (
-    <span className="cy-sw cy-sw--sprite">
+    <span className="cy-sw cy-sw--sprite" data-large={large || undefined}>
       {[0, 1, 2].map((i) => (
         <i key={i} style={{ backgroundImage: `url(${src})`, backgroundPosition: `${((i * 3 + 1) % 8) * (100 / 7)}% ${(i % 4) * (100 / 3)}%` }} />
       ))}

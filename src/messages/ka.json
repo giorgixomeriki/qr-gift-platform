@@ -352,8 +352,8 @@
       "pastWarning": "ეს დრო უკვე გავიდა — მილოცვა გააქტიურებისთანავე გაიხსნება."
     },
     "design": {
-      "title": "შექმენით თქვენებურად",
-      "lede": "ყველა ცვლილება მაშინვე ჩანს. დიზაინი ავტომატურად ინახება.",
+      "title": "შექმენით თქვენი მილოცვა",
+      "lede": "დაიწყეთ მზა დიზაინით, შემდეგ დახვეწეთ ნებისმიერი ნაწილი.",
       "tileName": "შექმენი თავად",
       "tileHint": "ყველა დეტალი თქვენი",
       "customize": "დიზაინის სტუდიის გახსნა",
@@ -409,7 +409,8 @@
         "transition": "გადასვლა",
         "skin": "მუსიკის ბარათი",
         "atmosphere": "ატმოსფერო",
-        "animation": "ანიმაცია"
+        "animation": "ანიმაცია",
+        "finish": "ზედაპირი"
       },
       "presets": {
         "rose-letter": "ვარდისფერი წერილი",
@@ -418,7 +419,10 @@
         "champagne-garden": "შამპანურის ბაღი",
         "blush-party": "ვარდისფერი ზეიმი",
         "vintage-keepsake": "ვინტაჟური სამახსოვრო",
-        "emerald-evening": "ზურმუხტის საღამო"
+        "emerald-evening": "ზურმუხტის საღამო",
+        "peony-romance": "პეონების რომანტიკა",
+        "candlelit-evening": "სანთლის შუქზე",
+        "moonlit-serenity": "მთვარის სიმშვიდე"
       },
       "kind": {
         "color": "ფერი",
@@ -440,13 +444,24 @@
         "linen": "სელი",
         "paper": "ბამბის ქაღალდი",
         "parchment": "პერგამენტი",
-        "washi": "ვაში"
+        "washi": "ვაში",
+        "velvet": "ხავერდი",
+        "satin": "ატლასი",
+        "gold-foil": "ოქროს ფურცელი"
       },
       "scene": {
         "fuji-dusk": "ფუძი მწუხრზე",
         "night-sky": "ღამის ცა",
         "window-leaves": "ფანჯრის შუქი",
-        "starlit-room": "ვარსკვლავიანი ოთახი"
+        "starlit-room": "ვარსკვლავიანი ოთახი",
+        "vintage-roses": "ვინტაჟური ვარდები",
+        "peonies": "პეონები",
+        "flower-stall": "ყვავილები მწუხრზე",
+        "writing-desk": "საწერი მაგიდა",
+        "painted-bouquet": "ნახატი თაიგული",
+        "candlelight": "სანთლის შუქი",
+        "moonlit": "მთვარიანი ცა",
+        "studio": "სტუდიის ფონი"
       },
       "artwork": {
         "none": "არცერთი",
@@ -479,7 +494,10 @@
         "linen": "სელი",
         "kraft": "კრაფტი",
         "pearl": "მარგალიტი",
-        "velvet": "ხავერდი"
+        "velvet": "ხავერდი",
+        "satin": "ატლასი",
+        "matte": "მქრქალი",
+        "embossed": "რელიეფური"
       },
       "ornament": {
         "none": "არცერთი",
@@ -512,7 +530,9 @@
         "linen": "სელი",
         "vellum": "ველუმი",
         "blush": "ვარდისფერი",
-        "midnight": "შუაღამე"
+        "midnight": "შუაღამე",
+        "cardstock": "მუყაო",
+        "floral": "ყვავილებიანი"
       },
       "border": {
         "none": "არცერთი",
@@ -549,7 +569,9 @@
         "cut-paper-slip": "ქაღალდის ნაჭერი",
         "inset-hairline": "გალერეის ხაზი",
         "full-bleed": "მთელ ეკრანზე",
-        "plain": "უბრალო"
+        "plain": "უბრალო",
+        "white-border": "თეთრი კიდე",
+        "soft-shadow": "რბილი ჩრდილი"
       },
       "transition": {
         "rise": "ამოსვლა",
@@ -562,14 +584,18 @@
         "noir": "შავი",
         "blush": "ვარდისფერი",
         "gold": "ოქრო",
-        "sakura": "საკურა"
+        "sakura": "საკურა",
+        "velvet": "ხავერდი",
+        "pearl": "მარგალიტი"
       },
       "atmosphere": {
         "candlelight": "სანთლის შუქი",
         "starlit": "ვარსკვლავიანი",
         "golden-hour": "ოქროს საათი",
         "moonlit": "მთვარის შუქი",
-        "rose-dusk": "ვარდისფერი მწუხრი"
+        "rose-dusk": "ვარდისფერი მწუხრი",
+        "soft-fade": "რბილი მილევა",
+        "festive": "საზეიმო ნათება"
       },
       "animation": {
         "petals": "ცვივა ფურცლები",
@@ -580,7 +606,133 @@
         "gold": "ოქროს ნაწილაკები",
         "still": "უძრავი"
       },
-      "contrastNote": "მელნის ფერი ოდნავ შევცვალეთ, რომ ტექსტი ადვილად იკითხებოდეს."
+      "contrastNote": "მელნის ფერი ოდნავ შევცვალეთ, რომ ტექსტი ადვილად იკითხებოდეს.",
+      "allCategories": "ყველა ნაწილი",
+      "startHint": "რჩევა: დაიწყეთ „იდეებით“, შემდეგ კი სურვილისამებრ შეცვალეთ ნებისმიერი ნაწილი.",
+      "readyMade": "მზა ვარიანტები",
+      "refine": "დეტალების დახვეწა",
+      "doneCategory": "მზადაა",
+      "letterSample": "სიყვარულით",
+      "subtitles": {
+        "inspiration": "სრული დიზაინები",
+        "background": "სცენები და ტექსტურები",
+        "envelope": "ქაღალდი და მასალა",
+        "seal": "ცვილი და სიმბოლო",
+        "letter": "საწერი ქაღალდი",
+        "opening": "გახსნის წამი",
+        "photos": "ფოტოს სტილი",
+        "music": "სიმღერის ბარათი",
+        "closing": "ბოლო წამი"
+      },
+      "presetMoods": {
+        "rose-letter": "თბილი და რომანტიკული",
+        "midnight-gold": "ვარსკვლავიანი და ელეგანტური",
+        "sakura-garden": "ნაზი და პოეტური",
+        "champagne-garden": "მსუბუქი და დახვეწილი",
+        "blush-party": "ტკბილი და მხიარული",
+        "vintage-keepsake": "მარადიული და ნოსტალგიური",
+        "emerald-evening": "მდიდრული და მშვიდი",
+        "peony-romance": "ხასხასა და ნაზი",
+        "candlelit-evening": "ინტიმური და თბილი",
+        "moonlit-serenity": "მშვიდი და ოცნებით სავსე"
+      },
+      "effectMoods": {
+        "roses": "ხავერდოვანი ფურცლები",
+        "sakura": "ალუბლის ყვავილი ჰაერში",
+        "butterflies": "პეპლების ფრთხიალი",
+        "hearts": "ნაზი გულები",
+        "stars": "ვარსკვლავების ციმციმი",
+        "gold": "ოქროს ბრწყინვალება",
+        "none": "მშვიდი, ელეგანტური გახსნა"
+      },
+      "bgGroups": {
+        "floral": "ყვავილები",
+        "painted": "ნახატები",
+        "glow": "თბილი შუქი",
+        "night": "ღამე",
+        "interior": "რომანტიკული ინტერიერი",
+        "fabric": "ხავერდი და ატლასი",
+        "paper": "ძვირფასი ქაღალდი",
+        "neutral": "სტუდია და ფერი"
+      },
+      "styles": {
+        "background": {
+          "vintage-roses": "ვინტაჟური ვარდები",
+          "peonies": "პეონები",
+          "painted-bouquet": "ნახატი თაიგული",
+          "fuji-dusk": "ნახატი მწუხრი",
+          "candlelight": "სანთლის შუქი",
+          "flower-stall": "ყვავილები მწუხრზე",
+          "moonlit": "მთვარიანი ცა",
+          "night-sky": "ვარსკვლავიანი ღამე",
+          "writing-desk": "საწერი მაგიდა",
+          "window-light": "ფანჯრის შუქი",
+          "burgundy-velvet": "ბორდოსფერი ხავერდი",
+          "navy-velvet": "მუქი ლურჯი ხავერდი",
+          "champagne-satin": "შამპანურისფერი ატლასი",
+          "blush-satin": "ვარდისფერი ატლასი",
+          "cotton-paper": "ბამბის ქაღალდი",
+          "aged-parchment": "ძველი პერგამენტი",
+          "gold-leaf": "ოქროს ფურცელი",
+          "studio": "სტუდიის ფონი",
+          "rose-dusk": "ვარდისფერი მწუხრი",
+          "emerald-night": "ზურმუხტის ღამე"
+        },
+        "envelope": {
+          "ivory-paper": "სპილოს ძვლისფერი ქაღალდი",
+          "embossed-classic": "კლასიკური რელიეფი",
+          "kraft": "კრაფტი",
+          "burgundy-velvet": "ბორდოსფერი ხავერდი",
+          "navy-velvet": "მუქი ლურჯი ხავერდი",
+          "blush-satin": "ვარდისფერი ატლასი",
+          "champagne-satin": "შამპანურისფერი ატლასი",
+          "matte-charcoal": "მქრქალი ნახშირისფერი",
+          "pearl": "მარგალიტი"
+        },
+        "seal": {
+          "classic-burgundy": "კლასიკური ბორდო",
+          "deep-red": "მუქი წითელი",
+          "gold-metallic": "ოქროსფერი მეტალიკი",
+          "silver-metallic": "ვერცხლისფერი მეტალიკი",
+          "ivory-matte": "მქრქალი სპილოს ძვალი",
+          "forest-green": "ტყის მწვანე",
+          "navy": "მუქი ლურჯი",
+          "rose-matte": "მქრქალი ვარდისფერი",
+          "black-cherry": "შავი ალუბალი"
+        },
+        "letter": {
+          "ivory-sheet": "ელეგანტური სპილოს ძვალი",
+          "textured-cotton": "ტექსტურიანი ბამბა",
+          "aged-parchment": "ძველი პერგამენტი",
+          "formal": "ოფიციალური ჩარჩოთი",
+          "romantic-floral": "რომანტიკული ყვავილებით",
+          "card-stock": "კლასიკური მუყაო",
+          "washi": "ვაში",
+          "midnight": "შუაღამე",
+          "blush-note": "ვარდისფერი ბარათი"
+        },
+        "photos": {
+          "printed": "ძვირფასი ბეჭდვა",
+          "white-border": "კლასიკური თეთრი კიდე",
+          "soft-shadow": "რბილი ჩრდილი",
+          "fine-art": "სამხატვრო ბეჭდვა",
+          "modern-card": "მინიმალისტური",
+          "cinematic": "კინემატოგრაფიული"
+        },
+        "closing": {
+          "romantic-glow": "რომანტიკული ნათება",
+          "dreamy-floral": "ოცნებით სავსე ყვავილები",
+          "moonlit-serenity": "მთვარის სიმშვიდე",
+          "gold-sparkle": "ოქროს ბრწყინვა",
+          "elegant-fade": "ელეგანტური მილევა",
+          "celebration": "საზეიმო ნათება"
+        }
+      },
+      "finish": {
+        "classic": "კლასიკური ცვილი",
+        "metallic": "მეტალიკი",
+        "matte": "მქრქალი"
+      }
     }
   },
   "greeting": {
