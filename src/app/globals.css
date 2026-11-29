@@ -785,6 +785,80 @@ dialog.sheet[open] .sheet-panel {
 }
 
 /* ===========================================================================
+ * Language switcher (components/greeting/locale-switcher.tsx) — one premium
+ * pill used on every surface: thin muted-gold rim, burgundy active segment
+ * with ivory label, transparent inactive segment in warm brown. Brand values:
+ * burgundy = logo #6d1f33, ivory = logo #f3e7d8, gold = Signature #b8955a.
+ * ======================================================================== */
+:root {
+  --lang-gold: #b8955a;
+  --lang-burgundy: #6d1f33;
+  --lang-ivory: #f3e7d8;
+  --lang-brown: #6b4a3a;
+}
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid color-mix(in oklab, var(--lang-gold) 70%, transparent);
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  transition: opacity 180ms ease;
+}
+.lang-switch[aria-busy="true"] {
+  opacity: 0.6;
+}
+.lang-switch__opt {
+  position: relative;
+  min-width: 2.75rem;
+  padding: 0.4375rem 0.75rem;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--lang-brown);
+  letter-spacing: 0.02em;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+/* Invisible 44px-tall hit area; the visible pill stays ~30px. */
+.lang-switch__opt::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
+.lang-switch__opt:hover:not([aria-pressed="true"]) {
+  color: var(--lang-burgundy);
+}
+.lang-switch__opt[aria-pressed="true"] {
+  background: var(--lang-burgundy);
+  color: var(--lang-ivory);
+}
+.lang-switch__opt:focus-visible {
+  z-index: 1;
+}
+/* On dark/photo chrome. */
+.lang-switch--inverse .lang-switch__opt {
+  color: var(--lang-ivory);
+}
+.lang-switch--inverse .lang-switch__opt[aria-pressed="true"] {
+  background: var(--lang-ivory);
+  color: var(--lang-burgundy);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-switch,
+  .lang-switch__opt {
+    transition: none;
+  }
+}
+
+/* ===========================================================================
  * Customer design language — seed (Screen #1: available-card entry).
  *
  * Opt-in only: nothing here applies unless an element uses a cx-* class, so
