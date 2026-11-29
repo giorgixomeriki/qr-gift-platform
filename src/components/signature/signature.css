@@ -1566,6 +1566,74 @@ button.sigf-add__btn:focus-visible {
   }
 }
 
+/* Nine choices (2026-11-30): an exact 3 x 3 grid of identical cells, "Create your own" in the ninth.
+   Overrides the wide-row rules above for the 7th, 8th and 9th tiles (they stay for an 8-world picker). */
+.sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) {
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+.sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile:nth-child(n) {
+  grid-column: auto;
+  grid-template-columns: none;
+  align-items: stretch;
+  align-content: start;
+  column-gap: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.3rem 0.4rem;
+}
+.sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile:nth-child(n) .sigf-tile__swatch {
+  height: 2.75rem;
+}
+.sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile:nth-child(n) .sigf-tile__name {
+  display: block;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) .sigf-tile__icon,
+.sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) .sigf-tile__name small {
+  display: none;
+}
+/* The ninth keeps its gold edge so it still reads as "design it yourself". */
+.sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile--custom:nth-child(n) {
+  border: 1px solid transparent;
+}
+.sigf-picker:has(.sigf-tile.sigf-tile--custom:nth-child(n)) .sigf-hero {
+  --hero-h: clamp(8.5rem, calc(100dvh - 36rem), 30rem);
+}
+@media (max-height: 680px) {
+  .sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile:nth-child(n) .sigf-tile__swatch {
+    height: 2.125rem;
+  }
+  .sigf-picker:has(.sigf-tile.sigf-tile--custom:nth-child(n)) .sigf-hero {
+    --hero-h: clamp(6rem, calc(100dvh - 32rem), 30rem);
+  }
+}
+/* 320 px phones: still 3 x 3 (never 2 columns); names may take two lines and never break inside a word. */
+@media (max-width: 350px) {
+  .sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  .sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile:nth-child(n) {
+    grid-template-columns: none;
+    padding: 0.25rem 0.2rem 0.35rem;
+  }
+  .sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile:nth-child(n) .sigf-tile__swatch {
+    height: 2rem;
+  }
+  .sigf-worlds.sigf-worlds:has(> .sigf-tile.sigf-tile--custom) > .sigf-tile.sigf-tile:nth-child(n) .sigf-tile__name {
+    font-size: 0.625rem;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+}
+@media (min-width: 1024px) {
+  .sigf-picker:has(.sigf-tile.sigf-tile--custom:nth-child(n)) > .sigf-hero {
+    --hero-h: clamp(24rem, calc(100dvh - 15rem), 36rem);
+  }
+}
+
 /* ============================================================ 4 · create — our song (Spotify link) */
 .sigf-music {
   margin-top: 1.5rem;
