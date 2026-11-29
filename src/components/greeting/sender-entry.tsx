@@ -24,9 +24,9 @@ const delay = (ms: number) => ({ "--cx-delay": `${ms}ms` }) as CSSProperties;
  * paper, with the card's line set live above it.
  *
  * Mobile: the scene runs edge to edge and the headline rises out of its
- * faded lower edge; then what can go inside, then the action with its three
- * facts. The action sits in the flow — not pinned to the bottom of a tall
- * screen — and only sticks on phones too short to show everything at once.
+ * faded lower edge; then what can go inside. The action with its three facts
+ * is a sticky bottom action bar (like the recipient's Continue footer), with
+ * the content scrolling independently above it.
  * Desktop: the text on the left, the table bleeding off the right edge of
  * the window, its faded edge passing under the text column.
  *
@@ -127,15 +127,23 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
             </div>
 
             <div
-              className="cx-rise sticky bottom-0 z-10 -mx-4 mt-7 px-4 [@media(max-height:640px)]:mt-4 pt-3 pb-[max(1rem,var(--safe-bottom))] sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:max-w-[26rem] lg:p-0"
+              // Phones/tablets: a sticky bottom action bar, positioned like the
+              // recipient's Continue footer (bottom padding = home indicator +
+              // 0.75rem, at least 1.25rem; sides clear the safe-area insets).
+              // order-last + mt-auto: it rests on the viewport floor on tall
+              // screens and stays pinned while the content scrolls under it on
+              // short ones; being in flow (sticky, not fixed) it reserves its
+              // own height, so the last content never sits beneath it.
+              // Desktop: back in the left column's flow, unchanged.
+              data-testid="entry-action-bar"
+              className="cx-rise sticky bottom-0 z-10 order-last mt-auto ml-[calc(-1*max(1rem,var(--safe-left)))] mr-[calc(-1*max(1rem,var(--safe-right)))] pt-3 pr-[max(1rem,var(--safe-right))] pb-[max(1.25rem,calc(var(--safe-bottom)+0.75rem))] pl-[max(1rem,var(--safe-left))] sm:ml-[calc(-1*max(1.5rem,var(--safe-left)))] sm:mr-[calc(-1*max(1.5rem,var(--safe-right)))] sm:pr-[max(1.5rem,var(--safe-right))] sm:pl-[max(1.5rem,var(--safe-left))] lg:static lg:order-none lg:mx-0 lg:mt-8 lg:max-w-[26rem] lg:p-0"
               style={delay(120)}
             >
-              {/* Readability backdrop for when the action is actually stuck
-                  over scrolled content — only on phones short enough for that
-                  to happen, so tall screens keep the page atmosphere intact. */}
+              {/* Readability backdrop so content scrolling under the bar
+                  fades out before it reaches the action. */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-paper from-65% to-paper/0 [@media(max-height:760px)]:block lg:!hidden"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-paper from-65% to-paper/0 lg:hidden"
               />
               <div className="relative flex flex-col gap-4">
                 {failed && (
