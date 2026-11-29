@@ -1,5 +1,5 @@
 import path from "node:path";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { createAvailableQr } from "./fixtures";
 
 /**
@@ -21,6 +21,21 @@ function trackScripts(page: Page) {
   });
   return seen;
 }
+
+/**
+ * The site defaults to Georgian (f635cad); these assertions read the English copy, so every context
+ * asks for English the way a visitor would (the NEXT_LOCALE cookie the language switch sets).
+ */
+async function enPage(browser: Browser, opts: BrowserContextOptions = {}) {
+  const context = await browser.newContext({ locale: "en-US", ...opts });
+  await context.addCookies([{ name: "NEXT_LOCALE", value: "en", url: test.info().project.use.baseURL! }]);
+  return context.newPage();
+}
+
+test.use({ locale: "en-US" });
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL! }]);
+});
 
 test.describe.configure({ mode: "serial" });
 
@@ -66,7 +81,7 @@ test.describe("Luxury Vintage", () => {
 
   test("recipient (phone): the vintage envelope, the keepsake letter and its finale", async ({ browser }) => {
     test.setTimeout(60_000);
-    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+    const page = await enPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await page.goto(`/g/${token}`);
     const reveal = page.getByTestId("greeting-renderer");
     await expect(reveal).toHaveAttribute("data-composition", "keepsake");
@@ -92,7 +107,7 @@ test.describe("Luxury Vintage", () => {
   test("recipient: the keepsakes are third-party components, keyboard-operable and loaded for this world only", async ({ browser }) => {
     // Two greetings are opened end to end (one made through the UI): generous for a loaded machine.
     test.setTimeout(150_000);
-    const page = await (await browser.newContext()).newPage();
+    const page = await enPage(browser);
     const scripts = trackScripts(page);
     await page.goto(`/g/${token}`);
     await page.getByTestId("greeting-tap-to-open").click();
@@ -122,7 +137,7 @@ test.describe("Luxury Vintage", () => {
     // Another world's recipient never downloads the vintage keepsake chunks.
     const other = await createAvailableQr();
     try {
-      const sender = await (await browser.newContext()).newPage();
+      const sender = await enPage(browser);
       await sender.goto(`/g/${other.publicToken}`);
       await sender.getByTestId("start-greeting-button").click();
       await sender.getByTestId("theme-option-romantic").click();
@@ -135,7 +150,7 @@ test.describe("Luxury Vintage", () => {
       await sender.getByTestId("checkout-pay").click();
       await expect(sender.getByTestId("sender-success-banner")).toBeVisible({ timeout: 20_000 });
 
-      const romantic = await (await browser.newContext()).newPage();
+      const romantic = await enPage(browser);
       const romanticScripts = trackScripts(romantic);
       await romantic.goto(`/g/${other.publicToken}`);
       await romantic.getByTestId("greeting-tap-to-open").click();
@@ -150,7 +165,7 @@ test.describe("Luxury Vintage", () => {
   });
 
   test("recipient, reduced motion: the postmark rests unrotated", async ({ browser }) => {
-    const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+    const page = await enPage(browser, { reducedMotion: "reduce" });
     await page.goto(`/g/${token}`);
     await page.getByTestId("greeting-tap-to-open").click();
     for (let i = 0; i < 3; i++) await page.getByTestId("greeting-continue").click();
@@ -162,7 +177,7 @@ test.describe("Luxury Vintage", () => {
   });
 
   test("320 px: the picker shows all seven worlds above the action, and the reveal never scrolls sideways", async ({ browser }) => {
-    const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
+    const page = await enPage(browser, { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
     await page.goto(`/g/${token}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await page.getByTestId("greeting-tap-to-open").tap();
@@ -171,7 +186,7 @@ test.describe("Luxury Vintage", () => {
 
     const qr = await createAvailableQr();
     try {
-      const picker = await (await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
+      const picker = await enPage(browser, { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
       await picker.goto(`/g/${qr.publicToken}`);
       await picker.getByTestId("start-greeting-button").tap();
       await expect(picker.getByTestId("theme-step")).toBeVisible();
