@@ -1,5 +1,6 @@
 "use client";
 
+import type { MusicEmbedFlags } from "@/lib/music/flag";
 import type { EventCountdown } from "@/lib/greetings/countdown";
 import type { MusicMeta, MusicRef } from "@/lib/music/link";
 import { useState, useCallback, useEffect, useRef } from "react";
@@ -44,7 +45,7 @@ export type WizardInitialState = {
   /** Provider title/artwork for it (null while the provider's metadata flag is off, or on any failure). */
   musicMeta?: MusicMeta | null;
   /** SPOTIFY_EMBED_ENABLED (server-side); off unless Spotify has approved embedded playback. */
-  spotifyEmbed?: boolean;
+  musicEmbed?: MusicEmbedFlags;
   priceLabel: string | null;
   /** Whether the configured PaymentProvider is TEST — decided server-side (env.PAYMENTS_PROVIDER), never client-guessable. Gates the dev-only simulate-payment controls in CheckoutStep. */
   isTestPayments: boolean;

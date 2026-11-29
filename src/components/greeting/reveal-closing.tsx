@@ -1,5 +1,6 @@
 "use client";
 
+import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { forwardRef, lazy, Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { WaxSeal } from "@/components/customer/wax-seal";
@@ -7,6 +8,8 @@ import { Spark } from "@/components/ui/logo";
 import type { GreetingRenderContent } from "./greeting-renderer";
 import { VoicePlayer } from "./voice-player";
 import { OurSong } from "./our-song";
+
+const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
 
 // Luxury Vintage only: its keepsake components (and `motion`, `canvas-confetti`) load with this world alone.
 const VintagePrints = lazy(() => import("./vintage-keepsake").then((m) => ({ default: m.VintagePrints })));
@@ -32,9 +35,9 @@ export const RevealClosing = forwardRef<
     /** The Luxury Vintage world (composition `keepsake`): parchment letter, print stack, postmarked seal. */
     vintage?: boolean;
     /** The official Spotify embed may be offered (SPOTIFY_EMBED_ENABLED); otherwise link only. */
-    spotifyEmbed?: boolean;
+    musicEmbed?: MusicEmbedFlags;
   }
->(function RevealClosing({ content, signOff, onPlayed, vintage = false, spotifyEmbed = false }, ref) {
+>(function RevealClosing({ content, signOff, onPlayed, vintage = false, musicEmbed = NO_EMBED }, ref) {
   const t = useTranslations("greeting");
   let n = 0;
   const num = () => String(++n).padStart(2, "0");
@@ -96,7 +99,7 @@ export const RevealClosing = forwardRef<
               </p>
             </div>
           )}
-          {content.music && <OurSong music={content.music} meta={content.musicMeta} embedAllowed={spotifyEmbed} variant="keepsake" num={num()} />}
+          {content.music && <OurSong music={content.music} meta={content.musicMeta} embedAllowed={!!content.music && musicEmbed[content.music.provider]} variant="keepsake" num={num()} />}
         </div>
       )}
 

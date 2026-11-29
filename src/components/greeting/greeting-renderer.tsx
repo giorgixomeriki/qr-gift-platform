@@ -1,5 +1,6 @@
 "use client";
 
+import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { preload } from "react-dom";
 import { ChevronDown, ChevronLeft, RotateCcw } from "lucide-react";
@@ -23,6 +24,8 @@ import { EventCountdownCard } from "@/components/countdown/event-countdown";
 import "./reveal.css";
 import "./reveal-signature.css";
 import "./envelope-luxe.css";
+
+const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
 
 export type GreetingRenderContent = {
   message: string | null;
@@ -111,7 +114,7 @@ export function GreetingRenderer({
   onBeatChange,
   onContentPlayed,
   onEndingSettled,
-  spotifyEmbed = false,
+  musicEmbed = NO_EMBED,
   serverNow,
   continuation = false,
   openingInterlude,
@@ -140,7 +143,7 @@ export function GreetingRenderer({
   /** True once the ending's finale has come to rest (the greeting is complete); false on any other beat. */
   onEndingSettled?: (settled: boolean) => void;
   /** SPOTIFY_EMBED_ENABLED, decided server-side; off by default (see lib/music/flag.ts). */
-  spotifyEmbed?: boolean;
+  musicEmbed?: MusicEmbedFlags;
   /** The server's clock when the page rendered (recipient): the countdown beat counts from it, not the device clock. */
   serverNow?: number;
   /** Arrived from the Scheduled Reveal lock screen: the envelope is already in place, so it does not set down again. */
@@ -399,7 +402,7 @@ export function GreetingRenderer({
 
         {beat.kind === "music" && content.music && (
           <div key="music" className="reveal__music reveal-enter">
-            <OurSong music={content.music} meta={content.musicMeta} embedAllowed={spotifyEmbed} variant="beat" />
+            <OurSong music={content.music} meta={content.musicMeta} embedAllowed={!!content.music && musicEmbed[content.music.provider]} variant="beat" />
           </div>
         )}
 
@@ -437,7 +440,7 @@ export function GreetingRenderer({
                 )}
               </div>
             </div>
-            {endingRest && <RevealClosing ref={closingRef} content={content} signOff={endingLine} onPlayed={notifyPlayed} vintage={world.composition === "keepsake"} spotifyEmbed={spotifyEmbed} />}
+            {endingRest && <RevealClosing ref={closingRef} content={content} signOff={endingLine} onPlayed={notifyPlayed} vintage={world.composition === "keepsake"} musicEmbed={musicEmbed} />}
           </>
         )}
       </div>

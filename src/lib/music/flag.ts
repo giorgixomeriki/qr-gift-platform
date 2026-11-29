@@ -26,11 +26,15 @@ export function youtubeEmbedEnabled(): boolean {
   return process.env.YOUTUBE_EMBED_ENABLED === "1";
 }
 
-/** The official player for this greeting's provider may be offered inline. */
-export function musicEmbedEnabled(provider: "spotify" | "youtube" | undefined): boolean {
-  if (provider === "youtube") return youtubeEmbedEnabled();
-  if (provider === "spotify") return spotifyEmbedEnabled();
-  return false;
+/**
+ * Per-provider "official player may open inline" flags, decided on the server and
+ * handed to the client whole — the card picks by its own provider, so a song the
+ * sender adds or changes after the page loaded still gets the right answer.
+ */
+export type MusicEmbedFlags = { spotify: boolean; youtube: boolean };
+
+export function musicEmbedFlags(): MusicEmbedFlags {
+  return { spotify: spotifyEmbedEnabled(), youtube: youtubeEmbedEnabled() };
 }
 
 /**

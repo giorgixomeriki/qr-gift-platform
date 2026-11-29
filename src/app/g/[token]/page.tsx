@@ -17,7 +17,7 @@ import { getMerchantInfo } from "@/lib/merchant/server";
 import { checkoutSeller } from "@/lib/merchant/info";
 import { parseStoredMusic } from "@/lib/music/link";
 import { getMusicMetadata } from "@/lib/music/metadata";
-import { musicEmbedEnabled } from "@/lib/music/flag";
+import { musicEmbedFlags } from "@/lib/music/flag";
 import { BlockedPlaceholder, DraftNoAccessPlaceholder, ExpiredPlaceholder, SuspendedPlaceholder } from "@/components/qr/placeholders";
 
 /**
@@ -125,7 +125,7 @@ export default async function QrEntryPage({
           music,
           // The sender's own draft (edit token checked above). Null while the provider's metadata flag is off or on any failure.
           musicMeta: await getMusicMetadata(music),
-          spotifyEmbed: musicEmbedEnabled(music?.provider),
+          musicEmbed: musicEmbedFlags(),
           priceLabel,
           isTestPayments: env.PAYMENTS_PROVIDER === "TEST",
           merchantSeller: checkoutSeller(getMerchantInfo(), locale === "en" ? "en" : "ka"),
@@ -186,7 +186,7 @@ export default async function QrEntryPage({
             }}
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}
-            spotifyEmbed={musicEmbedEnabled(music?.provider)}
+            musicEmbed={musicEmbedFlags()}
           />
         );
       } catch (err) {

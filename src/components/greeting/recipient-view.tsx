@@ -1,5 +1,6 @@
 "use client";
 
+import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { ConfirmationLink } from "./confirmation-link";
@@ -15,13 +16,15 @@ import {
 } from "@/lib/greetings/recipient-actions";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
 
+const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
+
 export function RecipientView({
   greetingId,
   themeKey,
   themeVersion,
   content,
   isOriginalSender,
-  spotifyEmbed = false,
+  musicEmbed = NO_EMBED,
   serverNow,
   arrivedFromLock = false,
 }: {
@@ -31,7 +34,7 @@ export function RecipientView({
   themeVersion?: number;
   content: GreetingRenderContent;
   isOriginalSender: boolean;
-  spotifyEmbed?: boolean;
+  musicEmbed?: MusicEmbedFlags;
   /** The database clock when the page rendered (the countdown beat counts from it). */
   serverNow?: number;
   /** Came from the Scheduled Reveal lock screen at its moment (?from=lock). */
@@ -67,7 +70,7 @@ export function RecipientView({
       themeVersion={themeVersion}
       content={withRefresh}
       mode="recipient"
-      spotifyEmbed={spotifyEmbed}
+      musicEmbed={musicEmbed}
       serverNow={serverNow}
       continuation={arrivedFromLock}
       onContentPlayed={handlePlayed}

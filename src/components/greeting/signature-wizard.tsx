@@ -1,5 +1,6 @@
 "use client";
 
+import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -191,7 +192,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
         themeKey={themeKey}
         content={content}
         priceLabel={initial.priceLabel}
-        spotifyEmbed={initial.spotifyEmbed}
+        musicEmbed={initial.musicEmbed}
         onClose={() => goToStep("preview")}
         onEdit={() => goToStep("create")}
         onCheckout={() => goToStep("checkout")}
@@ -387,7 +388,7 @@ function SignatureWatch({
   themeKey,
   content,
   priceLabel,
-  spotifyEmbed,
+  musicEmbed,
   onClose,
   onEdit,
   onCheckout,
@@ -395,7 +396,7 @@ function SignatureWatch({
   themeKey: ThemeKey;
   content: GreetingRenderContent;
   priceLabel: string | null;
-  spotifyEmbed?: boolean;
+  musicEmbed?: MusicEmbedFlags;
   onClose: () => void;
   onEdit: () => void;
   onCheckout: () => void;
@@ -409,7 +410,7 @@ function SignatureWatch({
       themeKey={themeKey}
       content={content}
       mode="preview"
-      spotifyEmbed={spotifyEmbed}
+      musicEmbed={musicEmbed}
       openingInterlude={opening}
       chrome={
         <button type="button" onClick={onClose} aria-label={tc("backToPreview")} className="reveal__ghost reveal__ghost--chip" data-testid="preview-close">

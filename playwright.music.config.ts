@@ -26,6 +26,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: true,
     timeout: 180_000,
-    env: { PAYMENTS_PROVIDER: "TEST", ALLOW_TEST_PAYMENTS: "true", MUSIC_METADATA_YOUTUBE: meta },
+    env: { PAYMENTS_PROVIDER: "TEST", ALLOW_TEST_PAYMENTS: "true", MUSIC_METADATA_YOUTUBE: meta, YOUTUBE_EMBED_ENABLED: process.env.YOUTUBE_EMBED === "1" ? "1" : "" },
   },
 });
