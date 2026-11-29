@@ -228,6 +228,21 @@ The opening film's cherry petals (`public/customer/cinematic/petals-sakura-{2048
 rose atlas's layout) are original too (`washi_petals.py`). Type: Shippori Mincho, Latin subset
 (`public/fonts/themes/shippori-mincho-latin.woff2`, SIL OFL 1.1, `public/fonts/themes/OFL-shipporimincho.txt`; from Google Fonts).
 
+## cinematic/fx-* (Create Your Own, the ninth world — added 2026-11-29)
+
+| | |
+|---|---|
+| Files | `cinematic/fx-{butterflies,hearts,stars,gold}-{2048,1024}.webp` — the opening film's particles for a sender's own design (8 shapes × 4 colour grades, the rose atlas's layout) |
+| Source | Original, QR Starr (2026-11-29), procedurally drawn: `docs/design/create-your-own/build/fx_atlases.py` (Python, Pillow) |
+| Licence | QR Starr's own; no attribution required |
+| Where used | The C3 opening film (`src/components/cinematic/prefetch.ts`), the closing particles and the Design Studio's cards (`src/components/themes/studio-art.tsx`, `src/components/greeting/design-studio.tsx`) |
+
+Create Your Own otherwise reuses, unmodified, the eight worlds' artwork listed above (sakura dusk/bough/sprig/washi/seigaiha,
+the Redouté rose, the Linotype vine, the olive and honeysuckle engravings, the parchment fibre, linen and paper tooth, the
+celebration and romantic stills, the photographic envelope). The sender's own seal shapes and symbols are inline SVG drawn in
+`studio-art.tsx` (original). UI libraries added (all MIT): `@radix-ui/react-tabs`, `@radix-ui/react-dialog`,
+`@radix-ui/react-slider`, `react-colorful`, `react-easy-crop`.
+
 ## Reuse on the public home page (2026-10-21, design/public-site-redesign)
 
 No new external assets. These listed assets are also used, unmodified, by `src/components/site/home/home.css` on `/`:

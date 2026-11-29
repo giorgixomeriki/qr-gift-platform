@@ -136,6 +136,17 @@ const lanternNight: SceneFn = (ctx, tl) => {
   });
 };
 
+/** Create Your Own — the sender's closing: their atmosphere gathers over the world, the closing words are inked, their seal is pressed onto the letter. (The particles are CSS: studio.css .cy-drift.) */
+const studioClose: SceneFn = (ctx, tl) => {
+  const opening = q(ctx, ".tw__opening");
+  if (opening?.textContent) inkLines(ctx, tl, 0.3, [opening], { stagger: 0.2, duration: 1.3 });
+  settleIntoFinale(ctx, tl, 0.2, [q(ctx, ".cy__atmo")], ["opacity"], { duration: 2.4 });
+  tl.from(q(ctx, ".cy-drift"), { opacity: 0, duration: 1.6, ease: "power1.out" }, 0.6);
+  const seal = q(ctx, ".cy__seal");
+  if (seal)
+    tl.fromTo(seal, { scale: 1.5, opacity: 0 }, { scale: 0.9, opacity: 1, duration: 0.45, ease: "power2.in" }, 1.9).to(seal, { scale: 1, duration: 0.45, ease: "back.out(3)", clearProps: "scale,opacity" }, 2.35);
+};
+
 export const FINALE_SCENES: Record<FinaleId, SceneFn> = {
   "evening-falls": eveningFalls,
   "paper-encore": paperEncore,
@@ -145,4 +156,5 @@ export const FINALE_SCENES: Record<FinaleId, SceneFn> = {
   "full-stop": fullStop,
   "keepsake-seal": keepsakeSeal,
   "lantern-night": lanternNight,
+  "studio-close": studioClose,
 };

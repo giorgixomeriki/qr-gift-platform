@@ -8,7 +8,14 @@ import { formatMoment } from "@/lib/greetings/moment-format";
 import { BackIcon, EditIcon, ErrorIcon, PhotoIcon, PlayIcon } from "@/components/customer/icons";
 import { BackButton, Brand, Dock, Mast, SealedEnvelope, SigAction, SigRoot, Steps } from "@/components/signature/chrome";
 import { ThemeWorld } from "@/components/themes/theme-world";
-import { updateMessageAction, viewPreviewAction } from "@/lib/greetings/actions";
+import { deleteContentAction, finalizeUploadAction, requestUploadAction, setDesignAction, updateMessageAction, viewPreviewAction } from "@/lib/greetings/actions";
+import { CUSTOM_TEMPLATE_ID } from "@/lib/templates/catalog";
+import { DEFAULT_DESIGN, designAttrs, designVars, groundIsDark, openingFilmKey, parseDesign, type CustomDesign } from "@/lib/designs/custom-design";
+import { DesignProvider } from "@/components/themes/design-context";
+import { DesignSeal, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
+import { normalisePhoto } from "@/lib/client/normalise-photo";
+import { uploadToSignedUrl } from "@/lib/client/upload-to-signed-url";
+import { DesignStudio, type Backdrop } from "./design-studio";
 import { getTemplate } from "@/lib/templates/catalog";
 import { roomVars } from "@/lib/templates/room";
 import type { ThemeKey } from "@/lib/themes/registry";
@@ -31,9 +38,28 @@ import { useMediaUploads } from "./use-media-uploads";
  * the server's own redirect (?step=message when a message is missing) and
  * history entries made by the old wizard all still land there.
  */
-const STEPS = ["theme", "create", "message", "media", "preview", "checkout"] as const;
+const STEPS = ["theme", "design", "create", "message", "media", "preview", "checkout"] as const;
 type Step = (typeof STEPS)[number];
 const CREATE_ALIASES: readonly Step[] = ["create", "message", "media"];
+
+/** The design is kept on the device until the server has it (Create Your Own autosave). */
+const designBackupKey = (greetingId: string) => `qrs:design:${greetingId}`;
+function readDesignBackup(greetingId: string): CustomDesign | null {
+  try {
+    const raw = window.localStorage.getItem(designBackupKey(greetingId));
+    return raw ? parseDesign(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+function writeDesignBackup(greetingId: string, d: CustomDesign | null) {
+  try {
+    if (d) window.localStorage.setItem(designBackupKey(greetingId), JSON.stringify(d));
+    else window.localStorage.removeItem(designBackupKey(greetingId));
+  } catch {
+    /* private mode / storage full: the server copy is the record */
+  }
+}
 
 /** Typing settles for this long before the draft's message is saved (only a valid, changed message is sent). */
 const AUTOSAVE_MS = 1500;
@@ -72,6 +98,53 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
   const [musicMeta, setMusicMeta] = useState(initial.musicMeta ?? null);
   const [schedule, setSchedule] = useState(initial.schedule ?? null);
   const [countdown, setCountdown] = useState(initial.countdown ?? null);
+  // Create Your Own: the sender's design (server copy; a newer unsaved copy on this device wins) and its background photo.
+  const [design, setDesignState] = useState<CustomDesign>(initial.design ?? DEFAULT_DESIGN);
+  const [backdrop, setBackdrop] = useState<Backdrop>(initial.backdrop ?? null);
+  useEffect(() => {
+    const local = readDesignBackup(initial.greetingId);
+    if (local && JSON.stringify(local) !== JSON.stringify(initial.design)) setDesignState(local);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const setDesign = useCallback(
+    (d: CustomDesign) => {
+      setDesignState(d);
+      writeDesignBackup(initial.greetingId, d);
+    },
+    [initial.greetingId],
+  );
+  const saveDesign = useCallback(
+    async (d: CustomDesign) => {
+      const result = await setDesignAction(initial.greetingId, d).catch(() => null);
+      if (!result?.ok) {
+        if (result) logActionError("setDesign", result.error);
+        return false;
+      }
+      const local = readDesignBackup(initial.greetingId);
+      if (local && JSON.stringify(local) === JSON.stringify(d)) writeDesignBackup(initial.greetingId, null);
+      return true;
+    },
+    [initial.greetingId],
+  );
+  const uploadBackdrop = useCallback(
+    async (file: File, onProgress: (f: number) => void): Promise<Backdrop> => {
+      const body = await normalisePhoto(file);
+      const req = await requestUploadAction(initial.greetingId, { type: "backdrop", slot: 0, mimeType: body.type || file.type, sizeBytes: body.size });
+      if (!req.ok) throw new Error(req.error);
+      await uploadToSignedUrl(req.data.uploadUrl, body, onProgress);
+      const fin = await finalizeUploadAction(initial.greetingId, req.data.contentId);
+      if (!fin.ok) throw new Error(fin.error);
+      return { contentId: req.data.contentId, url: fin.data.signedUrl };
+    },
+    [initial.greetingId],
+  );
+  const removeBackdrop = useCallback(
+    async (b: NonNullable<Backdrop>) => {
+      if (b.contentId) await deleteContentAction(initial.greetingId, b.contentId).catch(() => null);
+    },
+    [initial.greetingId],
+  );
+  const isCustom = themeKey === CUSTOM_TEMPLATE_ID;
   /** Desktop studio: the live world beside the letter (never mounted on phones). */
   const wide = useMediaQuery("(min-width: 1024px)");
 
@@ -163,10 +236,44 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
     [media, goToStep],
   );
 
-  const content: GreetingRenderContent = { message: message.trim() || null, ...media.content, music, musicMeta, countdown };
+  const content: GreetingRenderContent = {
+    message: message.trim() || null,
+    ...media.content,
+    music,
+    musicMeta,
+    countdown,
+    ...(isCustom && { design, backdrop: backdrop ? { url: backdrop.url } : null }),
+  };
+
+  const withDesign = (node: React.ReactNode) => (
+    <DesignProvider design={design} backdropUrl={backdrop?.url ?? null}>
+      {node}
+    </DesignProvider>
+  );
+
+  if (step === "design") {
+    return withDesign(
+      <SigRoot>
+        <main className="sig-page cy-page">
+          <Mast start={<BackButton onClick={() => goToStep("theme")} />} />
+          <DesignStudio
+            design={design}
+            onChange={setDesign}
+            backdrop={backdrop}
+            onBackdropChange={setBackdrop}
+            content={content}
+            save={saveDesign}
+            uploadBackdrop={uploadBackdrop}
+            removeBackdrop={removeBackdrop}
+            onContinue={() => goToStep("create")}
+          />
+        </main>
+      </SigRoot>,
+    );
+  }
 
   if (step === "checkout") {
-    return (
+    return withDesign(
       <SigRoot>
         <main className="sig-page">
           <Mast start={<BackButton onClick={() => goToStep("preview")} testId="checkout-back-to-preview" />} />
@@ -181,13 +288,13 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
             onEdit={() => goToStep("create")}
           />
         </main>
-      </SigRoot>
+      </SigRoot>,
     );
   }
 
   if (watching) {
     // "See it as the recipient": the real renderer, exactly what they'll receive; its own Activate waits at the ending.
-    return (
+    return withDesign(
       <SignatureWatch
         themeKey={themeKey}
         content={content}
@@ -196,18 +303,24 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
         onClose={() => goToStep("preview")}
         onEdit={() => goToStep("create")}
         onCheckout={() => goToStep("checkout")}
-      />
+      />,
     );
   }
 
-  return (
+  return withDesign(
     <SigRoot>
       <main className="sig-page" data-studio={(step !== "theme" && step !== "preview") || undefined}>
         {step === "theme" ? (
           <>
             <Mast start={<Brand />} />
             <StepRow step="theme" />
-            <SignatureThemePicker greetingId={initial.greetingId} selected={themeKey} onSelect={setThemeKey} onContinue={() => goToStep("create")} />
+            <SignatureThemePicker
+              greetingId={initial.greetingId}
+              selected={themeKey}
+              onSelect={setThemeKey}
+              onContinue={() => goToStep("create")}
+              onCustomize={() => goToStep("design")}
+            />
           </>
         ) : step === "preview" ? (
           <>
@@ -221,13 +334,13 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
               priceLabel={initial.priceLabel}
               onWatch={() => goToStep("preview", { view: "recipient" })}
               onEditText={() => goToStep("create")}
-              onEditDesign={() => goToStep("theme")}
+              onEditDesign={() => goToStep(isCustom ? "design" : "theme")}
               onCheckout={() => goToStep("checkout")}
             />
           </>
         ) : (
           <>
-            <Mast start={<BackButton onClick={() => leaveCreate("theme")} />} />
+            <Mast start={<BackButton onClick={() => leaveCreate(isCustom ? "design" : "theme")} />} />
             <StepRow step="create" />
             <div className="sig-studio">
               <div className="sig-studio__main">
@@ -259,7 +372,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
           </>
         )}
       </main>
-    </SigRoot>
+    </SigRoot>,
   );
 }
 
@@ -309,7 +422,8 @@ function SignaturePreview({
   }, [greetingId]);
 
   const template = getTemplate(themeKey)!;
-  const roomStyle = { ...roomVars(template.spec.room), ...worldVars(getThemeWorld(themeKey)) } as CSSProperties;
+  const studio = themeKey === CUSTOM_TEMPLATE_ID && content.design ? content.design : null;
+  const roomStyle = { ...roomVars(template.spec.room), ...worldVars(getThemeWorld(themeKey)), ...(studio && designVars(studio)) } as CSSProperties;
   const items = [
     content.message ? ts("itemsText") : null,
     content.photos.length ? ts("itemsPhotos", { count: content.photos.length }) : null,
@@ -327,9 +441,19 @@ function SignaturePreview({
       <p className="sig-sub">{ts("previewLede")}</p>
 
       {/* The recipient's room in miniature, the stationery envelope inside it. */}
-      <button type="button" className="sig-window" style={roomStyle} data-room={template.spec.room.dark ? "dark" : "light"} data-composition={template.spec.composition} onClick={onWatch} data-testid="preview-watch">
+      <button
+        type="button"
+        className="sig-window"
+        style={roomStyle}
+        {...(studio && designAttrs(studio, !!content.backdrop))}
+        data-room={(studio ? groundIsDark(studio) : template.spec.room.dark) ? "dark" : "light"}
+        data-composition={template.spec.composition}
+        onClick={onWatch}
+        data-testid="preview-watch"
+      >
+        {studio && <StudioRoom />}
         <span className="sig-window__line">{tt(`${themeKey}.opening`)}</span>
-        <SealedEnvelope small />
+        <SealedEnvelope small seal={studio ? <DesignSeal className="sig-env__wax" /> : undefined} ornament={studio ? <EnvelopeOrnament /> : undefined} />
         <span className="sig-window__cta">
           <PlayIcon size={14} weight="fill" aria-hidden />
           {ts("watch")}
@@ -404,14 +528,15 @@ function SignatureWatch({
   const t = useTranslations("wizard.preview");
   const tc = useTranslations("wizard.checkout");
   // The same C3 opening the recipient gets (no analytics: the interlude only loads its own assets).
-  const opening = useC3Opening(themeKey, content.photos);
+  const filmKey = themeKey === CUSTOM_TEMPLATE_ID ? openingFilmKey(content.design) : themeKey;
+  const opening = useC3Opening(filmKey ?? themeKey, content.photos);
   return (
     <GreetingRenderer
       themeKey={themeKey}
       content={content}
       mode="preview"
       musicEmbed={musicEmbed}
-      openingInterlude={opening}
+      openingInterlude={filmKey ? opening : undefined}
       chrome={
         <button type="button" onClick={onClose} aria-label={tc("backToPreview")} className="reveal__ghost reveal__ghost--chip" data-testid="preview-close">
           <BackIcon size={16} aria-hidden />

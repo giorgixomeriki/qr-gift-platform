@@ -65,6 +65,11 @@ const WEIGHTS: Record<string, [number, number, number, number]> = {
   birthday: [2, 4, 3, 2],
   celebration: [2, 4, 3, 3],
   minimal: [1, 1, 3, 5],
+  // Create Your Own's effects: rows are the atlas grades (fx_atlases.py GRADES).
+  "fx-butterflies": [4, 3, 2, 2],
+  "fx-hearts": [3, 4, 3, 1],
+  "fx-stars": [4, 3, 3, 3],
+  "fx-gold": [4, 4, 3, 2],
 };
 
 function detectQuality(pref: QualityPref): Quality | "lite" {

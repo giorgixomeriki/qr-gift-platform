@@ -56,7 +56,7 @@ export type CompositionMeta = {
   /** The world's one-line signature, for docs and debugging. */
   signature: string;
   material: "linen" | "paper" | "ink";
-  artwork: "honeysuckle-engraving" | "cut-paper" | "olive-engraving" | "burst" | "rules" | "point" | "rose-engraving" | "sakura-bough";
+  artwork: "honeysuckle-engraving" | "cut-paper" | "olive-engraving" | "burst" | "rules" | "point" | "rose-engraving" | "sakura-bough" | "sender-designed";
   /** Character of its motion (QR-STARR-MOTION-LANGUAGE.md). */
   motion: "breathe" | "pop" | "ceremonial" | "strike" | "assemble" | "still";
   /** Footage or light layered into the world, played once by its scene. */
@@ -193,6 +193,27 @@ export const COMPOSITIONS = {
     sceneMs: 4800,
     preload: ["sakura-dusk", "sakura-bough", "sakura-washi"],
   },
+  /**
+   * Create Your Own (docs/design/CREATE-YOUR-OWN.md): the one composition
+   * whose look is the sender's design document (lib/designs/custom-design.ts)
+   * — ground, artwork, paper, border, type, ink, envelope, seal, opening
+   * film, photo frames, music card and closing, each chosen from the
+   * authored options of the eight worlds. Its assets load per design.
+   */
+  studio: {
+    signature: "The sender's own design",
+    material: "paper",
+    artwork: "sender-designed",
+    motion: "ceremonial",
+    ambience: "none",
+    mediaFrame: "deckle-mount",
+    messageLines: 5,
+    messageReveal: "inked-lines",
+    reveal: "vellum-lift",
+    tier: "rich",
+    sceneMs: 4200,
+    preload: [],
+  },
 } as const satisfies Record<string, CompositionMeta>;
 export type CompositionId = keyof typeof COMPOSITIONS;
 export const COMPOSITION_IDS = Object.keys(COMPOSITIONS) as [CompositionId, ...CompositionId[]];
@@ -246,6 +267,11 @@ export const FINALES = {
     gesture: "The sun slips behind the mountain; the lanterns glow brighter one by one; a last flurry of petals settles on the letter as the closing words are written",
     compositions: ["sakura"],
     ms: 3800,
+  },
+  "studio-close": {
+    gesture: "The sender's closing atmosphere gathers over the world, their chosen particles fall or rise, and the seal is pressed onto the letter as the closing words are written",
+    compositions: ["studio"],
+    ms: 3600,
   },
 } as const satisfies Record<string, { gesture: string; compositions: readonly CompositionId[]; ms: number }>;
 export type FinaleId = keyof typeof FINALES;

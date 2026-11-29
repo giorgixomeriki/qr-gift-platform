@@ -13,6 +13,7 @@ import { recordAnalyticsEvent } from "@/lib/analytics";
 import { parseMusicInput, toStoredMusic, type MusicParseError, type MusicRef } from "@/lib/music/link";
 import { checkCountdownInstant, checkUnlockInstant, isValidTimeZone, zonedWallTimeToUtc, type ScheduleError } from "./schedule";
 import { countdownInputSchema, parseStoredCountdown, serializeCountdown, type CountdownInput, type EventCountdown } from "./countdown";
+import { parseDesign, serializeDesign, type CustomDesign } from "@/lib/designs/custom-design";
 
 export { InvalidEditTokenError };
 export class ContentActionError extends Error {}
@@ -186,7 +187,7 @@ export async function removeGreetingMusic(greetingId: string, editToken: string)
 export async function requestMediaUpload(
   greetingId: string,
   editToken: string,
-  input: { type: Extract<SupportedContentType, "photo" | "video" | "audio">; slot: number; mimeType: string; sizeBytes: number },
+  input: { type: Extract<SupportedContentType, "photo" | "video" | "audio" | "backdrop">; slot: number; mimeType: string; sizeBytes: number },
 ) {
   await verifyGreetingEditAccess(greetingId, editToken);
   const validated = validateMediaUpload({ type: input.type, slot: input.slot, mimeType: input.mimeType, sizeBytes: input.sizeBytes });
@@ -291,8 +292,11 @@ export async function finalizeMediaUpload(greetingId: string, editToken: string,
     await deleteStorageObject(key).catch((err) => console.warn("[media] replaced object not deleted; needs cleanup", { greetingId, key, err: String(err) }));
   }
 
-  const partnerId = await getOwningPartnerId(greetingId);
-  await recordAnalyticsEvent({ eventType: "MEDIA_UPLOADED", greetingId, contentType: row.type as "photo" | "video" | "audio" }, { partnerId });
+  // A design's background is part of the design, not greeting content: no MEDIA_UPLOADED event.
+  if (row.type !== "backdrop") {
+    const partnerId = await getOwningPartnerId(greetingId);
+    await recordAnalyticsEvent({ eventType: "MEDIA_UPLOADED", greetingId, contentType: row.type as "photo" | "video" | "audio" }, { partnerId });
+  }
 
   return { signedUrl: await createSignedReadUrl(row.storageKey) };
 }
@@ -411,4 +415,37 @@ export async function removeGreetingCountdown(greetingId: string, editToken: str
   await withEditableGreeting(greetingId, (tx) =>
     tx.delete(greetingContent).where(and(eq(greetingContent.greetingId, greetingId), eq(greetingContent.type, "countdown"))),
   );
+}
+
+/**
+ * Create Your Own: save the sender's design (lib/designs/custom-design.ts).
+ * Stored like the countdown — one greeting_content row (type "design", slot
+ * 0, READY), so it is gated exactly like the message: editable only while
+ * DRAFT (withEditableGreeting + the edit token), public only once the
+ * greeting is open. The input is untrusted: only a document that validates
+ * against the closed vocabulary is stored (ids, #hex colours, bounded
+ * numbers), so nothing a client sends can reach CSS or markup. Serialized
+ * per greeting so rapid autosaves never leave two rows.
+ */
+export async function setGreetingDesign(greetingId: string, editToken: string, raw: unknown): Promise<CustomDesign> {
+  await verifyGreetingEditAccess(greetingId, editToken);
+  const design = parseDesign(raw);
+  if (!design) throw new ContentActionError("Invalid design");
+  const value = serializeDesign(design);
+
+  await withEditableGreeting(greetingId, async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`greeting-design:${greetingId}`}))`);
+    const rows = await tx
+      .select({ id: greetingContent.id })
+      .from(greetingContent)
+      .where(and(eq(greetingContent.greetingId, greetingId), eq(greetingContent.type, "design")));
+    const [keep, ...extra] = rows;
+    if (keep) {
+      await tx.update(greetingContent).set({ textValue: value, slot: 0, status: "READY", updatedAt: sql`now()` }).where(eq(greetingContent.id, keep.id));
+    } else {
+      await tx.insert(greetingContent).values({ greetingId, type: "design", slot: 0, textValue: value, status: "READY" });
+    }
+    for (const r of extra) await tx.delete(greetingContent).where(eq(greetingContent.id, r.id));
+  });
+  return design;
 }

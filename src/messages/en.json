@@ -350,6 +350,237 @@
       },
       "blocked": "Finish the countdown, or turn it off, to continue.",
       "pastWarning": "This moment has already passed — the greeting will open as soon as it's activated."
+    },
+    "design": {
+      "title": "Design it your way",
+      "lede": "Every change appears instantly. Your design is saved as you go.",
+      "tileName": "Create your own",
+      "tileHint": "Design every detail",
+      "customize": "Open the Design Studio",
+      "edit": "Edit design",
+      "watch": "Watch it open",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveError": "Not saved yet — we'll keep trying.",
+      "reset": "Reset",
+      "resetAll": "Start over",
+      "resetAllConfirm": "Reset the whole design?",
+      "resetYes": "Reset",
+      "cancel": "Cancel",
+      "done": "Continue",
+      "apply": "Apply",
+      "color": "Colour",
+      "color2": "Second colour",
+      "customColor": "Your own colour",
+      "hex": "Hex code",
+      "preview": "Live preview",
+      "sectionNav": "Design sections",
+      "tabs": {
+        "inspiration": "Ideas",
+        "background": "Background",
+        "envelope": "Envelope",
+        "seal": "Seal",
+        "letter": "Letter",
+        "opening": "Opening",
+        "photos": "Photos",
+        "music": "Music",
+        "closing": "Closing"
+      },
+      "groups": {
+        "presets": "Curated designs",
+        "kind": "Style",
+        "gradient": "Gradient",
+        "texture": "Texture",
+        "scene": "Scene",
+        "artwork": "Artwork",
+        "photo": "Your photo",
+        "dim": "Soften the background",
+        "shape": "Shape",
+        "material": "Material",
+        "ornament": "Ornament",
+        "symbol": "Symbol",
+        "initial": "Your initial",
+        "paper": "Paper",
+        "border": "Border",
+        "font": "Typography",
+        "ink": "Ink colour",
+        "effect": "When the envelope opens",
+        "frame": "Photo frame",
+        "transition": "Transition",
+        "skin": "Music card",
+        "atmosphere": "Atmosphere",
+        "animation": "Animation"
+      },
+      "presets": {
+        "rose-letter": "Rose letter",
+        "midnight-gold": "Midnight & gold",
+        "sakura-garden": "Sakura garden",
+        "champagne-garden": "Champagne garden",
+        "blush-party": "Blush party",
+        "vintage-keepsake": "Vintage keepsake",
+        "emerald-evening": "Emerald evening"
+      },
+      "kind": {
+        "color": "Colour",
+        "gradient": "Gradient",
+        "texture": "Texture",
+        "scene": "Scene",
+        "photo": "Photo"
+      },
+      "gradient": {
+        "rose-dusk": "Rose dusk",
+        "midnight-gold": "Midnight",
+        "champagne": "Champagne",
+        "blush-morning": "Blush morning",
+        "emerald-night": "Emerald night",
+        "sakura-evening": "Sakura evening",
+        "two-tone": "Your two colours"
+      },
+      "texture": {
+        "linen": "Linen",
+        "paper": "Cotton paper",
+        "parchment": "Parchment",
+        "washi": "Washi"
+      },
+      "scene": {
+        "fuji-dusk": "Fuji at dusk",
+        "night-sky": "Night sky",
+        "window-leaves": "Window light",
+        "starlit-room": "Starlit room"
+      },
+      "artwork": {
+        "none": "None",
+        "sakura-bough": "Cherry bough",
+        "redoute-rose": "Redouté rose",
+        "olive-branch": "Olive branch",
+        "honeysuckle": "Honeysuckle",
+        "vine-frame": "Vine"
+      },
+      "photo": {
+        "upload": "Upload a photo",
+        "replace": "Replace",
+        "remove": "Remove",
+        "adjust": "Adjust position",
+        "zoom": "Zoom",
+        "uploading": "Uploading…",
+        "error": "The photo couldn't be uploaded. Please try again.",
+        "hint": "JPEG, PNG or WebP, up to 15 MB. Only you and the recipient can see it.",
+        "dialogTitle": "Position your photo",
+        "needPhoto": "Upload a photo to use it as the background."
+      },
+      "shape": {
+        "classic": "Classic",
+        "deep": "Deep point",
+        "rounded": "Rounded",
+        "straight": "Straight"
+      },
+      "material": {
+        "cotton": "Cotton",
+        "linen": "Linen",
+        "kraft": "Kraft",
+        "pearl": "Pearl",
+        "velvet": "Velvet"
+      },
+      "ornament": {
+        "none": "None",
+        "gold-edge": "Gold edge",
+        "sakura-sprig": "Sakura sprig",
+        "rose": "Rose",
+        "olive": "Olive",
+        "stars": "Stars"
+      },
+      "sealShape": {
+        "round": "Round",
+        "scalloped": "Scalloped",
+        "flower": "Flower",
+        "octagon": "Octagon",
+        "heart": "Heart"
+      },
+      "symbol": {
+        "spark": "Starr",
+        "heart": "Heart",
+        "rose": "Rose",
+        "sakura": "Sakura",
+        "star": "Star",
+        "initial": "Initial"
+      },
+      "initialHint": "One letter or number",
+      "paper": {
+        "ivory": "Ivory",
+        "washi": "Washi",
+        "parchment": "Parchment",
+        "linen": "Linen",
+        "vellum": "Vellum",
+        "blush": "Blush",
+        "midnight": "Midnight"
+      },
+      "border": {
+        "none": "None",
+        "hairline": "Hairline",
+        "double-gold": "Double gold",
+        "deckle": "Deckle edge",
+        "seigaiha": "Seigaiha waves",
+        "vine": "Vine",
+        "dots": "Dots"
+      },
+      "font": {
+        "letter-italic": "Romantic italic",
+        "soft-poster": "Soft poster",
+        "ceremonial-garamond": "Ceremonial",
+        "condensed-signal": "Modern condensed",
+        "didone-display": "Elegant didone",
+        "quiet-sans": "Quiet sans",
+        "fell-and-script": "Vintage script",
+        "mincho": "Mincho"
+      },
+      "effect": {
+        "roses": "Rose petals",
+        "sakura": "Sakura petals",
+        "butterflies": "Butterflies",
+        "hearts": "Hearts",
+        "stars": "Stars",
+        "gold": "Golden particles",
+        "none": "Simply open"
+      },
+      "frame": {
+        "vellum-mount": "Vellum mount",
+        "deckle-mount": "Deckle mount",
+        "washi-mount": "Washi mount",
+        "cut-paper-slip": "Cut paper",
+        "inset-hairline": "Gallery hairline",
+        "full-bleed": "Full bleed",
+        "plain": "Plain"
+      },
+      "transition": {
+        "rise": "Rise",
+        "dissolve": "Dissolve",
+        "zoom": "Slow zoom",
+        "slide": "Slide"
+      },
+      "skin": {
+        "ivory": "Ivory",
+        "noir": "Noir",
+        "blush": "Blush",
+        "gold": "Gold",
+        "sakura": "Sakura"
+      },
+      "atmosphere": {
+        "candlelight": "Candlelight",
+        "starlit": "Starlit",
+        "golden-hour": "Golden hour",
+        "moonlit": "Moonlit",
+        "rose-dusk": "Rose dusk"
+      },
+      "animation": {
+        "petals": "Falling petals",
+        "rising-lights": "Rising lights",
+        "butterflies": "Butterflies",
+        "stars": "Twinkling stars",
+        "hearts": "Floating hearts",
+        "gold": "Golden particles",
+        "still": "Still"
+      },
+      "contrastNote": "We adjusted the ink so your words stay easy to read."
     }
   },
   "greeting": {
@@ -474,6 +705,13 @@
       "opening": "Beneath the cherry blossoms, for you",
       "ending": "Until the blossoms return",
       "sample": "Like cherry blossoms, the best moments are brief and unforgettable."
+    },
+    "create-your-own": {
+      "name": "Create Your Own",
+      "tagline": "Design every detail yourself",
+      "opening": "Made just for you",
+      "ending": "With all my heart",
+      "sample": "Every colour, every detail — chosen with you in mind."
     }
   },
   "success": {

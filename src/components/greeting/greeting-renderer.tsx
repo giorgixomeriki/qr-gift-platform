@@ -8,6 +8,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { prefetchMotion } from "@/components/themes/scenes/runtime";
 import { PetalDrift } from "@/components/themes/petal-drift";
 import { ThemeWorld } from "@/components/themes/theme-world";
+import { DesignProvider } from "@/components/themes/design-context";
+import { DesignDrift, DesignSeal, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
+import { DEFAULT_DESIGN, designAttrs, designVars, groundIsDark, roomBase, type CustomDesign } from "@/lib/designs/custom-design";
+import { TYPE_PAIRS } from "@/lib/templates/vocabulary";
 import { Spark } from "@/components/ui/logo";
 import { DEFAULT_TEMPLATE_ID, getTemplate, restAssets } from "@/lib/templates/catalog";
 import { roomVars } from "@/lib/templates/room";
@@ -40,6 +44,10 @@ export type GreetingRenderContent = {
   musicMeta?: MusicMeta | null;
   /** Celebration Countdown (lib/greetings/countdown.ts): a countdown to another day, its own beat before the ending. */
   countdown?: EventCountdown | null;
+  /** Create Your Own (lib/designs/custom-design.ts): the sender's design. Ignored by every other world. */
+  design?: CustomDesign | null;
+  /** Create Your Own: the uploaded background, a fresh signed URL (private media, like the photos). */
+  backdrop?: { url: string } | null;
 };
 
 type Beat =
@@ -163,6 +171,9 @@ export function GreetingRenderer({
   const template = (themeVersion !== undefined && getTemplate(themeKey, themeVersion)) || getTemplate(themeKey) || getTemplate(DEFAULT_TEMPLATE_ID)!;
   const world = getThemeWorld(template.id, template.version);
   const composition = COMPOSITIONS[world.composition];
+  // Create Your Own: the sender's design dresses the room, envelope, seal and world (same document in preview and for the recipient).
+  const studio = world.composition === "studio";
+  const design = content.design ?? DEFAULT_DESIGN;
 
   const beats = useMemo<Beat[]>(() => {
     const list: Beat[] = [{ kind: "opening" }];
@@ -195,7 +206,7 @@ export function GreetingRenderer({
   const reduceMotion = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
 
   // Full screen, the browser around the greeting takes the room's colour.
-  useChromeTint(embedded ? null : template.spec.room.base);
+  useChromeTint(embedded ? null : studio ? roomBase(design) : template.spec.room.base);
 
   /** Mirrors the guard as `disabled` on Continue/Previous (the ref is the synchronous check). */
   const [guard, setGuard] = useState(false);
@@ -304,8 +315,10 @@ export function GreetingRenderer({
     });
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle as number);
   }, [laterHrefs]);
-  preload(world.fontFiles.latin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
-  if (locale === "ka") preload(world.fontFiles.georgian, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  const fontFiles = studio ? TYPE_PAIRS[design.letter.font].files : world.fontFiles;
+  preload(fontFiles.latin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  if (locale === "ka") preload(fontFiles.georgian, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  const roomDark = studio ? groundIsDark(design) : template.spec.room.dark;
 
   const isOpening = beat.kind === "opening";
   const isEnding = beat.kind === "ending";
@@ -314,18 +327,22 @@ export function GreetingRenderer({
   const contentBeats = beats.length - 1; // everything after the opening
 
   return (
+    <DesignProvider design={studio ? design : null} backdropUrl={studio ? content.backdrop?.url : null}>
     <div
       className={`reveal relative isolate flex w-full flex-col overflow-hidden ${embedded ? "min-h-0 flex-1" : "h-dvh"}`}
-      style={{ ...worldVars(world), ...roomVars(template.spec.room) } as CSSProperties}
+      style={{ ...worldVars(world), ...roomVars(template.spec.room), ...(studio && designVars(design)) } as CSSProperties}
+      {...(studio && designAttrs(design, !!content.backdrop))}
       data-testid="greeting-renderer"
       data-mode={mode}
       data-beat={beat.kind}
       data-stage={isOpening ? (pressing ? "opening" : "closed") : "open"}
-      data-room={template.spec.room.dark ? "dark" : "light"}
+      data-room={roomDark ? "dark" : "light"}
       data-composition={world.composition}
       data-continuation={(continuation && isOpening) || undefined}
     >
+      {studio && <StudioRoom />}
       {COMPOSITIONS[world.composition].ambience === "falling-petals" && <PetalDrift />}
+      {studio && isEnding && endingRest && <DesignDrift kind={design.closing.animation} petals={design.opening.effect === "sakura" ? "sakura" : "roses"} />}
       <header className="px-page relative z-20 flex flex-col gap-3 pt-[max(0.875rem,var(--safe-top))]">
         <div className="flex min-h-9 items-center gap-3">
           {chrome}
@@ -352,7 +369,13 @@ export function GreetingRenderer({
           <div className="sx-opening">
             <span className="sx-light" aria-hidden />
             <p className="sx-opening__line">{openingLine}</p>
-            <RevealEnvelope state={pressing ? "opening" : "sealed"} addressee={t("forYou")} onOpen={open} />
+            <RevealEnvelope
+              state={pressing ? "opening" : "sealed"}
+              addressee={t("forYou")}
+              onOpen={open}
+              seal={studio ? <DesignSeal className="sx-env__wax" /> : undefined}
+              ornament={studio ? <EnvelopeOrnament /> : undefined}
+            />
           </div>
         )}
 
@@ -492,6 +515,7 @@ export function GreetingRenderer({
       </footer>
       {interlude && openingInterlude?.({ reveal: arrive, done: () => setInterlude(false), pressedAt })}
     </div>
+    </DesignProvider>
   );
 }
 

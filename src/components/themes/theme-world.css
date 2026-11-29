@@ -1639,3 +1639,38 @@
   aspect-ratio: 520 / 380;
   background: var(--sk-sprig) center / contain no-repeat;
 }
+
+/* ===========================================================================
+ * Create Your Own (composition `studio`): the world is drawn from the sender's
+ * design — its rules live in studio.css (tokens and ids from
+ * lib/designs/custom-design.ts); only the shared hooks are here.
+ * ======================================================================== */
+.tw--studio .tw__ground::after {
+  opacity: 0.35;
+}
+.tw--studio[data-cy-bg="photo"] .tw__ground::after,
+.tw--studio[data-cy-bg="scene"] .tw__ground::after {
+  display: none;
+}
+.tw[data-finale="studio-close"][data-scene="finale-pending"] :is(.cy__atmo, .cy-drift) {
+  opacity: 0;
+}
+/* ---- Selector seal (picker tile, edit swatch) ----------------------------- */
+.tw-seal--studio {
+  background: var(--cy-ground, var(--w-ground));
+}
+.tw-seal--studio .tw-seal__card {
+  position: absolute;
+  inset: 26% 18% 10%;
+  background: var(--cy-paper, var(--w-card));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  rotate: -3deg;
+}
+.tw-seal--studio .tw-seal__wax {
+  position: absolute;
+  right: 12%;
+  bottom: 6%;
+  width: 36%;
+  height: auto;
+}
+

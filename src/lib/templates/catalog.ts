@@ -2,6 +2,7 @@ import type { TemplateDefinition } from "./schema";
 import { ASSETS, COMPOSITIONS, ROOM_TEXTURE_ASSETS, TYPE_PAIRS, type AssetId } from "./vocabulary";
 import { birthday } from "./definitions/birthday";
 import { celebration } from "./definitions/celebration";
+import { createYourOwn } from "./definitions/create-your-own";
 import { elegant } from "./definitions/elegant";
 import { luxuryVintage } from "./definitions/luxury-vintage";
 import { minimal } from "./definitions/minimal";
@@ -18,7 +19,7 @@ import { wedding } from "./definitions/wedding";
  * its copy under `themes.<id>` in messages/{en,ka}.json, and a `themes` row
  * (src/db/seed.ts); `npm run verify:templates` checks all of it.
  */
-export const TEMPLATES: readonly TemplateDefinition[] = [romantic, birthday, wedding, celebration, elegant, minimal, luxuryVintage, sakuraDream];
+export const TEMPLATES: readonly TemplateDefinition[] = [romantic, birthday, wedding, celebration, elegant, minimal, luxuryVintage, sakuraDream, createYourOwn];
 
 /** Ids of the launch collection — also the type used where a launch template is named in code (tests, defaults). */
 export type LaunchTemplateId = (typeof LAUNCH_ORDER)[number];
@@ -37,6 +38,14 @@ export const COLLECTIONS = {
 export type CollectionId = keyof typeof COLLECTIONS;
 
 export const DEFAULT_TEMPLATE_ID: LaunchTemplateId = "minimal";
+
+/**
+ * Create Your Own (2026-11-29): published and selectable, but offered by the
+ * picker as its own "design it yourself" tile after the curated collection,
+ * not as a ninth curated world — it has no fixed look to show in galleries
+ * (the home page showcase lists the launch collection only).
+ */
+export const CUSTOM_TEMPLATE_ID = "create-your-own";
 
 const byId = new Map<string, TemplateDefinition[]>();
 for (const t of TEMPLATES) byId.set(t.id, [...(byId.get(t.id) ?? []), t].sort((a, b) => a.version - b.version));

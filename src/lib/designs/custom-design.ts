@@ -1,0 +1,419 @@
+import { z } from "zod";
+import { colorSchema } from "@/lib/templates/schema";
+import { TYPE_PAIR_IDS, TYPE_PAIRS, type TypePairId } from "@/lib/templates/vocabulary";
+
+/**
+ * "Create Your Own" (შექმენი თავად) — the sender's own design, stored per
+ * greeting (docs/design/CREATE-YOUR-OWN.md).
+ *
+ * One greeting_content row (type "design", slot 0, READY) whose text_value
+ * is this JSON document — the same storage model as Countdown and Our Song,
+ * so it inherits the message's gating: editable only while DRAFT, readable
+ * by the public only when the greeting is open (migrations/0030).
+ *
+ * The document is DATA, never code: every field is an id from the closed
+ * lists below or a validated colour (#hex), so nothing a sender sends can
+ * reach CSS or markup except as one of the values QR Starr authored. Images
+ * are never URLs here — an uploaded background is the greeting's private
+ * `backdrop` media row (signed per view, like its photos); the document only
+ * says how to frame it.
+ *
+ * Versioned (`v`): a stored v1 document always renders as v1. A later v2
+ * adds a parser branch; it never reinterprets v1.
+ *
+ * Pure: shared by server, client and the verify script.
+ */
+
+export const DESIGN_VERSION = 1 as const;
+
+/* ------------------------------------------------------------------------ */
+/* Vocabulary (each id is rendered by components/themes/studio-world.tsx +   */
+/* studio.css; adding one = artwork + CSS + copy in the same change).        */
+/* ------------------------------------------------------------------------ */
+
+export const BACKGROUND_KINDS = ["color", "gradient", "texture", "scene", "photo"] as const;
+/** Curated gradients, authored once (CSS lives in GRADIENTS below, never in data). */
+export const GRADIENT_IDS = ["rose-dusk", "midnight-gold", "champagne", "blush-morning", "emerald-night", "sakura-evening", "two-tone"] as const;
+export const TEXTURE_IDS = ["linen", "paper", "parchment", "washi"] as const;
+/** Scenic artwork from the eight worlds. */
+export const SCENE_IDS = ["fuji-dusk", "night-sky", "window-leaves", "starlit-room"] as const;
+/** A piece of artwork set into the world (from Romantic, Wedding, Luxury Vintage, Sakura Dream). */
+export const ARTWORK_IDS = ["none", "sakura-bough", "redoute-rose", "olive-branch", "honeysuckle", "vine-frame"] as const;
+
+export const ENVELOPE_SHAPES = ["classic", "deep", "rounded", "straight"] as const;
+export const ENVELOPE_MATERIALS = ["cotton", "linen", "kraft", "pearl", "velvet"] as const;
+export const ENVELOPE_ORNAMENTS = ["none", "gold-edge", "sakura-sprig", "rose", "olive", "stars"] as const;
+
+export const SEAL_SHAPES = ["round", "scalloped", "flower", "octagon", "heart"] as const;
+export const SEAL_SYMBOLS = ["spark", "heart", "rose", "sakura", "star", "initial"] as const;
+
+export const PAPER_STOCKS = ["ivory", "washi", "parchment", "linen", "vellum", "blush", "midnight"] as const;
+export const PAPER_BORDERS = ["none", "hairline", "double-gold", "deckle", "seigaiha", "vine", "dots"] as const;
+
+export const OPENING_EFFECTS = ["roses", "sakura", "butterflies", "hearts", "stars", "gold", "none"] as const;
+export const PHOTO_FRAMES = ["vellum-mount", "deckle-mount", "washi-mount", "cut-paper-slip", "inset-hairline", "full-bleed", "plain"] as const;
+export const PHOTO_TRANSITIONS = ["rise", "dissolve", "zoom", "slide"] as const;
+export const MUSIC_SKINS = ["ivory", "noir", "blush", "gold", "sakura"] as const;
+export const CLOSING_ATMOSPHERES = ["candlelight", "starlit", "golden-hour", "moonlit", "rose-dusk"] as const;
+export const CLOSING_ANIMATIONS = ["petals", "rising-lights", "butterflies", "stars", "hearts", "gold", "still"] as const;
+
+/** Type pairs a sender may choose (all eight worlds' voices). */
+export const DESIGN_FONTS = TYPE_PAIR_IDS;
+
+/** One letter or digit (Latin or Georgian) for the "initial" seal. */
+const INITIAL = /^[A-Za-z0-9ა-ჺ]$/u;
+
+const hex = colorSchema.refine((v) => /^#[0-9a-f]{6}$/i.test(v), "Expected #rrggbb");
+const unit = z.number().min(0).max(1);
+
+export const designSchema = z.strictObject({
+  v: z.literal(DESIGN_VERSION),
+  /** The curated combination this design started from (for analytics/debug; never changes rendering). */
+  preset: z.string().regex(/^[a-z][a-z0-9-]{1,31}$/).nullable(),
+  background: z.strictObject({
+    kind: z.enum(BACKGROUND_KINDS),
+    color: hex,
+    color2: hex,
+    gradient: z.enum(GRADIENT_IDS),
+    texture: z.enum(TEXTURE_IDS),
+    scene: z.enum(SCENE_IDS),
+    artwork: z.enum(ARTWORK_IDS),
+    /** Uploaded photo framing: focal point (0–1) and zoom (1–3). Only used when kind = photo and a backdrop exists. */
+    photo: z.strictObject({ x: unit, y: unit, zoom: z.number().min(1).max(3) }),
+    /** Darkens (dark ground) or veils (light ground) the background so the words carry. */
+    dim: z.number().min(0).max(0.7),
+  }),
+  envelope: z.strictObject({
+    shape: z.enum(ENVELOPE_SHAPES),
+    material: z.enum(ENVELOPE_MATERIALS),
+    color: hex,
+    ornament: z.enum(ENVELOPE_ORNAMENTS),
+  }),
+  seal: z.strictObject({
+    shape: z.enum(SEAL_SHAPES),
+    color: hex,
+    symbol: z.enum(SEAL_SYMBOLS),
+    initial: z.string().refine((s) => s === "" || INITIAL.test(s)),
+  }),
+  letter: z.strictObject({
+    paper: z.enum(PAPER_STOCKS),
+    border: z.enum(PAPER_BORDERS),
+    font: z.enum(DESIGN_FONTS),
+    ink: hex,
+  }),
+  opening: z.strictObject({ effect: z.enum(OPENING_EFFECTS) }),
+  photos: z.strictObject({ frame: z.enum(PHOTO_FRAMES), transition: z.enum(PHOTO_TRANSITIONS) }),
+  music: z.strictObject({ skin: z.enum(MUSIC_SKINS) }),
+  closing: z.strictObject({ atmosphere: z.enum(CLOSING_ATMOSPHERES), animation: z.enum(CLOSING_ANIMATIONS) }),
+});
+
+export type CustomDesign = z.infer<typeof designSchema>;
+export type DesignSection = Exclude<keyof CustomDesign, "v" | "preset">;
+
+/* ------------------------------------------------------------------------ */
+/* Curated combinations                                                      */
+/* ------------------------------------------------------------------------ */
+
+const base: CustomDesign = {
+  v: 1,
+  preset: "rose-letter",
+  background: { kind: "gradient", color: "#3a1424", color2: "#a5506a", gradient: "rose-dusk", texture: "linen", scene: "fuji-dusk", artwork: "redoute-rose", photo: { x: 0.5, y: 0.5, zoom: 1 }, dim: 0.15 },
+  envelope: { shape: "classic", material: "cotton", color: "#efe3d2", ornament: "gold-edge" },
+  seal: { shape: "round", color: "#7a1f35", symbol: "spark", initial: "" },
+  letter: { paper: "ivory", border: "double-gold", font: "letter-italic", ink: "#3a1f28" },
+  opening: { effect: "roses" },
+  photos: { frame: "deckle-mount", transition: "rise" },
+  music: { skin: "ivory" },
+  closing: { atmosphere: "candlelight", animation: "petals" },
+};
+
+/** Visually distinct starting points (Studio "Inspiration" tab). Each is a complete, valid design. */
+export const DESIGN_PRESETS: Record<string, CustomDesign> = {
+  "rose-letter": base,
+  "midnight-gold": {
+    ...base,
+    preset: "midnight-gold",
+    background: { ...base.background, kind: "scene", scene: "night-sky", artwork: "none", dim: 0.2, color: "#0d1226", color2: "#c9a45c", gradient: "midnight-gold" },
+    envelope: { shape: "straight", material: "velvet", color: "#1b2340", ornament: "stars" },
+    seal: { shape: "octagon", color: "#c9a45c", symbol: "star", initial: "" },
+    letter: { paper: "midnight", border: "hairline", font: "didone-display", ink: "#f3e6c4" },
+    opening: { effect: "gold" },
+    photos: { frame: "full-bleed", transition: "zoom" },
+    music: { skin: "noir" },
+    closing: { atmosphere: "starlit", animation: "stars" },
+  },
+  "sakura-garden": {
+    ...base,
+    preset: "sakura-garden",
+    background: { ...base.background, kind: "scene", scene: "fuji-dusk", artwork: "sakura-bough", dim: 0.1, color: "#2a2a5c", color2: "#f3c9d3", gradient: "sakura-evening" },
+    envelope: { shape: "rounded", material: "pearl", color: "#f6e9ee", ornament: "sakura-sprig" },
+    seal: { shape: "flower", color: "#c4607f", symbol: "sakura", initial: "" },
+    letter: { paper: "washi", border: "seigaiha", font: "mincho", ink: "#2b2541" },
+    opening: { effect: "sakura" },
+    photos: { frame: "washi-mount", transition: "dissolve" },
+    music: { skin: "sakura" },
+    closing: { atmosphere: "rose-dusk", animation: "petals" },
+  },
+  "champagne-garden": {
+    ...base,
+    preset: "champagne-garden",
+    background: { ...base.background, kind: "texture", texture: "linen", color: "#efe6d6", color2: "#c8b48a", gradient: "champagne", artwork: "olive-branch", dim: 0 },
+    envelope: { shape: "deep", material: "linen", color: "#f4efe4", ornament: "olive" },
+    seal: { shape: "scalloped", color: "#8c7a4a", symbol: "initial", initial: "A" },
+    letter: { paper: "vellum", border: "hairline", font: "ceremonial-garamond", ink: "#2f2a1f" },
+    opening: { effect: "butterflies" },
+    photos: { frame: "inset-hairline", transition: "dissolve" },
+    music: { skin: "gold" },
+    closing: { atmosphere: "golden-hour", animation: "rising-lights" },
+  },
+  "blush-party": {
+    ...base,
+    preset: "blush-party",
+    background: { ...base.background, kind: "gradient", gradient: "blush-morning", color: "#f7d9d9", color2: "#f2b5c2", artwork: "none", dim: 0 },
+    envelope: { shape: "rounded", material: "kraft", color: "#f3c7cf", ornament: "none" },
+    seal: { shape: "heart", color: "#d6455d", symbol: "heart", initial: "" },
+    letter: { paper: "blush", border: "dots", font: "soft-poster", ink: "#4a1f2b" },
+    opening: { effect: "hearts" },
+    photos: { frame: "cut-paper-slip", transition: "slide" },
+    music: { skin: "blush" },
+    closing: { atmosphere: "rose-dusk", animation: "hearts" },
+  },
+  "vintage-keepsake": {
+    ...base,
+    preset: "vintage-keepsake",
+    background: { ...base.background, kind: "texture", texture: "parchment", color: "#e9dcc3", color2: "#6a2639", gradient: "rose-dusk", artwork: "vine-frame", dim: 0 },
+    envelope: { shape: "classic", material: "cotton", color: "#eadcc4", ornament: "rose" },
+    seal: { shape: "scalloped", color: "#6a2639", symbol: "rose", initial: "" },
+    letter: { paper: "parchment", border: "vine", font: "fell-and-script", ink: "#43232c" },
+    opening: { effect: "roses" },
+    photos: { frame: "deckle-mount", transition: "rise" },
+    music: { skin: "ivory" },
+    closing: { atmosphere: "candlelight", animation: "petals" },
+  },
+  "emerald-evening": {
+    ...base,
+    preset: "emerald-evening",
+    background: { ...base.background, kind: "gradient", gradient: "emerald-night", color: "#0f2a24", color2: "#c9a45c", artwork: "honeysuckle", dim: 0.1 },
+    envelope: { shape: "deep", material: "velvet", color: "#163a31", ornament: "gold-edge" },
+    seal: { shape: "round", color: "#b8955a", symbol: "spark", initial: "" },
+    letter: { paper: "ivory", border: "double-gold", font: "quiet-sans", ink: "#1d2a26" },
+    opening: { effect: "stars" },
+    photos: { frame: "vellum-mount", transition: "zoom" },
+    music: { skin: "gold" },
+    closing: { atmosphere: "moonlit", animation: "gold" },
+  },
+};
+export const PRESET_IDS = Object.keys(DESIGN_PRESETS);
+export const DEFAULT_DESIGN: CustomDesign = DESIGN_PRESETS["rose-letter"]!;
+
+/* ------------------------------------------------------------------------ */
+/* Storage                                                                   */
+/* ------------------------------------------------------------------------ */
+
+export function serializeDesign(d: CustomDesign): string {
+  return JSON.stringify(d);
+}
+
+/** Untrusted input (a request or a stored row) → a valid design, or null. Never throws. */
+export function parseDesign(input: unknown): CustomDesign | null {
+  const r = designSchema.safeParse(input);
+  return r.success ? r.data : null;
+}
+
+/** A stored row back to a design; anything malformed is dropped (the world renders the default), never thrown. */
+export function parseStoredDesign(textValue: string | null | undefined): CustomDesign | null {
+  if (!textValue || textValue.length > 4000) return null;
+  try {
+    return parseDesign(JSON.parse(textValue));
+  } catch {
+    return null;
+  }
+}
+
+/** Reset one section to the design's preset (or the default) — Studio "Reset" controls. */
+export function resetSection(d: CustomDesign, section: DesignSection): CustomDesign {
+  const from = (d.preset && DESIGN_PRESETS[d.preset]) || DEFAULT_DESIGN;
+  return { ...d, [section]: structuredClone(from[section]) };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Rendering tokens                                                          */
+/* ------------------------------------------------------------------------ */
+
+type RGB = [number, number, number];
+function rgbOf(h: string): RGB {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function toHex([r, g, b]: RGB): string {
+  return `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
+}
+export function mixHex(a: string, b: string, t: number): string {
+  const A = rgbOf(a);
+  const B = rgbOf(b);
+  return toHex([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]);
+}
+export function luminance(h: string): number {
+  const ch = rgbOf(h).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!;
+}
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x! + 0.05) / (y! + 0.05);
+}
+const channels = (h: string) => rgbOf(h).join(" ");
+
+/** The paper each stock is printed on (its base colour; texture is CSS keyed on the id). */
+export const PAPER_BASE: Record<(typeof PAPER_STOCKS)[number], string> = {
+  ivory: "#f8f1e5",
+  washi: "#f7efe6",
+  parchment: "#efe2c8",
+  linen: "#f3eee4",
+  vellum: "#f6f4ef",
+  blush: "#fbe8e8",
+  midnight: "#1a2036",
+};
+
+const DARK_INK = "#231a1d";
+const LIGHT_INK = "#f8efe2";
+
+/**
+ * Accessible contrast, whatever the sender picks: the letter's ink keeps
+ * ≥ 4.5:1 on its paper (else the nearest of a dark/light ink is used), and
+ * the words set on the ground get a light or dark voice from the ground's
+ * own lightness. Returned values are what the renderer uses — so a sender
+ * who picks pale ink on pale paper still sends a readable letter.
+ */
+export function legibleInk(ink: string, paper: string): string {
+  if (contrast(ink, paper) >= 4.5) return ink;
+  return contrast(DARK_INK, paper) >= contrast(LIGHT_INK, paper) ? DARK_INK : LIGHT_INK;
+}
+
+/** Is the ground the world sits on dark (light text and chrome on it)? */
+export function groundIsDark(d: CustomDesign): boolean {
+  const b = d.background;
+  // A photograph is always veiled darker under the words (studio.css), so it reads as a dark ground.
+  if (b.kind === "photo") return true;
+  if (b.kind === "scene") return b.scene !== "window-leaves";
+  if (b.kind === "gradient") return b.gradient === "two-tone" ? luminance(mixHex(b.color, b.color2, 0.5)) < 0.3 : GRADIENTS[b.gradient].dark;
+  return luminance(b.color) < 0.3;
+}
+
+/** Curated gradients. CSS is authored here; data only names one (two-tone mixes the sender's two colours). */
+export const GRADIENTS: Record<(typeof GRADIENT_IDS)[number], { css: string; base: string; dark: boolean }> = {
+  "rose-dusk": { css: "radial-gradient(120% 85% at 50% 15%, #a5506a 0%, #6b2740 38%, #3a1424 72%, #1d0a13 100%)", base: "#2a0f1b", dark: true },
+  "midnight-gold": { css: "radial-gradient(110% 80% at 50% 12%, #3b3a5c 0%, #1a1f3c 45%, #0d1226 80%, #070a18 100%)", base: "#0d1226", dark: true },
+  champagne: { css: "radial-gradient(120% 90% at 50% 20%, #fbf6ec 0%, #efe3cc 50%, #ddc9a3 100%)", base: "#efe3cc", dark: false },
+  "blush-morning": { css: "linear-gradient(165deg, #fff1ee 0%, #f8d6d9 45%, #efb8c4 100%)", base: "#f8d6d9", dark: false },
+  "emerald-night": { css: "radial-gradient(120% 85% at 50% 15%, #2f5a4c 0%, #163a31 40%, #0c211c 80%, #06130f 100%)", base: "#0f2a24", dark: true },
+  "sakura-evening": { css: "radial-gradient(120% 80% at 50% 18%, #8e5f8c 0%, #4f3f78 30%, #252a5c 60%, #0e1532 100%)", base: "#151938", dark: true },
+  "two-tone": { css: "", base: "", dark: false },
+};
+
+/** Background colour of the room (body, browser chrome) for this design. */
+export function roomBase(d: CustomDesign): string {
+  const b = d.background;
+  if (b.kind === "gradient") return b.gradient === "two-tone" ? mixHex(b.color, b.color2, 0.6) : GRADIENTS[b.gradient].base;
+  if (b.kind === "scene") return b.scene === "fuji-dusk" ? "#151938" : b.scene === "window-leaves" ? "#e9dfd0" : "#0b0f22";
+  if (b.kind === "photo") return "#14110f";
+  return b.color;
+}
+
+/**
+ * The design as custom properties — the ONLY way a design reaches CSS.
+ * Every value is a validated #hex, a number, or a string authored above.
+ */
+export function designVars(d: CustomDesign): Record<string, string> {
+  const paper = PAPER_BASE[d.letter.paper];
+  const ink = legibleInk(d.letter.ink, paper);
+  const dark = groundIsDark(d);
+  const onGround = dark ? "#fbf3e6" : "#26191d";
+  const b = d.background;
+  const ground =
+    b.kind === "gradient"
+      ? b.gradient === "two-tone"
+        ? `linear-gradient(170deg, ${b.color} 0%, ${mixHex(b.color, b.color2, 0.5)} 50%, ${b.color2} 100%)`
+        : GRADIENTS[b.gradient].css
+      : b.color;
+  const seal = d.seal.color;
+  const env = d.envelope.color;
+  const type = TYPE_PAIRS[d.letter.font as TypePairId];
+  return {
+    "--cy-ground": ground,
+    "--cy-ground-color": b.color,
+    "--cy-ground-2": b.color2,
+    "--cy-room": roomBase(d),
+    "--cy-dim": String(b.dim),
+    "--cy-photo-x": `${(b.photo.x * 100).toFixed(1)}%`,
+    "--cy-photo-y": `${(b.photo.y * 100).toFixed(1)}%`,
+    "--cy-photo-zoom": b.photo.zoom.toFixed(3),
+    "--cy-on-ground": onGround,
+    "--cy-on-ground-rgb": channels(onGround),
+    "--cy-paper": paper,
+    "--cy-ink": ink,
+    "--cy-ink-soft": mixHex(ink, paper, 0.32),
+    "--cy-env": env,
+    "--cy-env-deep": mixHex(env, "#000000", 0.14),
+    "--cy-env-light": mixHex(env, "#ffffff", 0.25),
+    "--cy-env-ink": legibleInk(mixHex(env, "#000000", 0.7), env),
+    "--cy-seal": seal,
+    "--cx-seal-hi": mixHex(seal, "#ffffff", 0.32),
+    "--cx-seal-mid": seal,
+    "--cx-seal-lo": mixHex(seal, "#000000", 0.42),
+    "--cy-seal-ink": legibleInk(mixHex(seal, "#000000", 0.55), seal),
+    "--cy-accent": d.seal.color,
+    "--cy-display": type.display,
+    "--cy-text": type.text,
+    // The world tokens (theme-world.tsx) take the design's values, so shared rules (card, opening line) follow.
+    "--w-ground": b.kind === "gradient" ? GRADIENTS[b.gradient].base || b.color : b.color,
+    "--w-ground-deep": mixHex(roomBase(d) || "#111111", "#000000", 0.3),
+    "--w-card": paper,
+    "--w-ink": ink,
+    "--w-ink-soft": mixHex(ink, paper, 0.32),
+    "--w-on-ground": onGround,
+    "--w-accent": seal,
+    "--w-accent-2": mixHex(seal, "#ffffff", 0.3),
+    "--w-accent-3": mixHex(seal, "#ffffff", 0.6),
+    "--w-rule": `rgb(${channels(mixHex(ink, paper, 0.5))} / 0.45)`,
+    "--w-display": type.display,
+    "--w-text": type.text,
+  };
+}
+
+/** Data attributes that select the authored CSS for each choice (ids only). */
+export function designAttrs(d: CustomDesign, hasBackdrop: boolean): Record<string, string> {
+  return {
+    "data-cy-bg": d.background.kind === "photo" && !hasBackdrop ? "gradient" : d.background.kind,
+    "data-cy-texture": d.background.texture,
+    "data-cy-scene": d.background.scene,
+    "data-cy-art": d.background.artwork,
+    "data-cy-env-shape": d.envelope.shape,
+    "data-cy-env-material": d.envelope.material,
+    "data-cy-env-ornament": d.envelope.ornament,
+    "data-cy-seal-shape": d.seal.shape,
+    "data-cy-paper": d.letter.paper,
+    "data-cy-border": d.letter.border,
+    "data-cy-music": d.music.skin,
+    "data-cy-atmosphere": d.closing.atmosphere,
+    "data-cy-transition": d.photos.transition,
+    "data-cy-dark": groundIsDark(d) ? "1" : "0",
+  };
+}
+
+/** The opening film's particle set for this design (cinematic/prefetch.ts); null = the envelope opens without a film. */
+export function openingFilmKey(d: CustomDesign | null | undefined): string | null {
+  if (!d) return "romantic";
+  switch (d.opening.effect) {
+    case "roses":
+      return "romantic";
+    case "sakura":
+      return "sakura-dream";
+    case "none":
+      return null;
+    default:
+      return `fx-${d.opening.effect}`;
+  }
+}

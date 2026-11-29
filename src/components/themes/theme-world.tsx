@@ -11,8 +11,11 @@ import { FINALE_SCENES } from "./scenes/finales";
 import { SCENES } from "./scenes/scenes";
 import { useDepth, useThemeScene } from "./scenes/use-scene";
 import { SakuraCrest, SakuraLanterns, SakuraPetals } from "./sakura-art";
+import { useStudioProps } from "./design-context";
+import { DesignSeal, StudioCard, StudioFinale, StudioScene } from "./studio-art";
 import "./theme-world.css";
 import "./sakura-dream.css";
+import "./studio.css";
 
 /**
  * One template's world as the recipient will meet it: its authored
@@ -90,6 +93,8 @@ export function ThemeWorld({
   const ref = useRef<HTMLDivElement>(null);
   useThemeScene(ref, finale ? FINALE_SCENES[finale] : SCENES[c], active, motion, onRest, finale ? "finale-pending" : "pending");
   const FinaleLayer = finale && FINALE_LAYERS[finale];
+  // Create Your Own: the sender's design dresses the world (tokens + the ids of its choices).
+  const studio = useStudioProps(c === "studio");
   useDepth(ref, interactive && near);
   useMessageFit(ref, message, near, COMPOSITIONS[c].messageLines, fit || !!onFit, onFit);
   useHeadlineFit(ref, opening, near, !!finale);
@@ -97,7 +102,8 @@ export function ThemeWorld({
     <div
       ref={ref}
       className={`tw tw--${c} ${className}`}
-      style={{ ...worldVars(world), ...style }}
+      style={{ ...worldVars(world), ...studio.style, ...style }}
+      {...studio.attrs}
       data-active={active || undefined}
       data-motion={active ? motion : undefined}
       data-near={near || undefined}
@@ -106,6 +112,7 @@ export function ThemeWorld({
       aria-hidden
     >
       <div className="tw__ground" />
+      {c === "studio" && <StudioScene />}
       {c === "quiet-light" && <span className="tw__dusk" />}
       <WorldArtwork composition={c} />
       <p className="tw__opening">{opening}</p>
@@ -129,6 +136,7 @@ export function ThemeWorld({
           </>
         )}
         {c === "sakura" && <span className="tw__band" />}
+        {c === "studio" && <StudioCard />}
         {c === "just-words" && <span className="tw__point" />}
         {c === "just-words" && <span className="tw__hairline" />}
         {c === "ink-and-stone" && (
@@ -165,6 +173,7 @@ export function ThemeWorld({
           </span>
         )}
       </div>
+      {c === "studio" && finale && <StudioFinale />}
       {c === "sakura" && (
         <>
           <span className="tw__bough" data-depth="2" />
@@ -344,6 +353,8 @@ function WorldArtwork({ composition }: { composition: CompositionId }) {
       return null;
     case "keepsake":
       return <span className="tw__candle" data-depth="2" />;
+    case "studio":
+      return null;
     case "sakura":
       return (
         <>
@@ -395,8 +406,9 @@ function Burst() {
  */
 export function ThemeSeal({ themeKey, className = "" }: { themeKey: ThemeKey; className?: string }) {
   const world = getThemeWorld(themeKey);
+  const studio = useStudioProps(world.composition === "studio");
   return (
-    <span className={`tw-seal tw-seal--${world.composition} ${className}`} style={worldVars(world)} aria-hidden>
+    <span className={`tw-seal tw-seal--${world.composition} ${className}`} style={{ ...worldVars(world), ...studio.style }} {...studio.attrs} aria-hidden>
       <SealArt composition={world.composition} />
     </span>
   );
@@ -452,6 +464,13 @@ function SealArt({ composition }: { composition: CompositionId }) {
           <i className="tw-seal__dusk" />
           <i className="tw-seal__card" />
           <i className="tw-seal__sprig" />
+        </>
+      );
+    case "studio":
+      return (
+        <>
+          <i className="tw-seal__card" />
+          <DesignSeal className="tw-seal__wax" />
         </>
       );
     case "just-words":

@@ -4,12 +4,12 @@ import { createAvailableQr } from "./fixtures";
 /**
  * Screen #2 — the theme picker ("How should it feel?"), Signature layout: the
  * chosen world as a hero in its own room over a 3 × 2 grid of the launch six,
- * with the seventh and eighth (Luxury Vintage, Sakura Dream) side by side on the last row.
+ * with the seventh and eighth (Luxury Vintage, Sakura Dream) side by side, and "Create your own" as a ninth, full-width choice.
  * Behaviour only, no pixels: the eight worlds are one radio group; choosing
  * saves the theme; the choice survives reloads, the next step and back,
  * locale switches, keyboard use and reduced motion.
  */
-const THEMES = ["minimal", "romantic", "birthday", "wedding", "celebration", "elegant", "luxury-vintage", "sakura-dream"] as const;
+const THEMES = ["minimal", "romantic", "birthday", "wedding", "celebration", "elegant", "luxury-vintage", "sakura-dream", "create-your-own"] as const;
 
 test.use({ locale: "en-US" });
 test.beforeEach(async ({ context, baseURL }) => {
@@ -40,10 +40,10 @@ async function choose(page: Page, key: (typeof THEMES)[number]) {
 }
 
 test.describe("Theme picker", () => {
-  test("enters from Screen #1 with eight worlds and the default chosen", async ({ page }) => {
+  test("enters from Screen #1 with nine choices and the default chosen", async ({ page }) => {
     await openPicker(page);
     const group = page.getByRole("radiogroup", { name: "How should it feel?" });
-    await expect(group.getByRole("radio")).toHaveCount(8);
+    await expect(group.getByRole("radio")).toHaveCount(9);
     await expect(page.getByTestId("theme-option-minimal")).toHaveAttribute("aria-checked", "true");
     await expect(group.getByRole("radio", { checked: true })).toHaveCount(1);
   });
@@ -75,12 +75,12 @@ test.describe("Theme picker", () => {
     await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("theme-option-romantic")).toHaveAttribute("aria-checked", "true");
     await expect(page.getByTestId("theme-option-romantic")).toBeFocused();
-    // Left from the first world wraps to the last (the eighth, Sakura Dream).
+    // Left from the first world wraps to the last (the ninth, Create your own).
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByTestId("theme-option-sakura-dream")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("theme-option-create-your-own")).toHaveAttribute("aria-checked", "true");
     // Only the chosen radio is in the tab order.
-    await expect(page.getByTestId("theme-option-sakura-dream")).toHaveAttribute("tabindex", "0");
+    await expect(page.getByTestId("theme-option-create-your-own")).toHaveAttribute("tabindex", "0");
     await expect(page.getByTestId("theme-option-minimal")).toHaveAttribute("tabindex", "-1");
   });
 
@@ -92,7 +92,7 @@ test.describe("Theme picker", () => {
     await expect(page.getByTestId("theme-option-celebration")).toHaveAttribute("aria-checked", "true");
   });
 
-  test("phones: all eight worlds and the action fit one screen; a tapped world takes the hero", async ({ page }, testInfo) => {
+  test("phones: all nine choices and the action fit one screen; a tapped world takes the hero", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-emulated", "the phone layout");
     await openPicker(page);
     const viewport = page.viewportSize()!;

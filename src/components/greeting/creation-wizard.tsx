@@ -1,6 +1,7 @@
 "use client";
 
 import type { MusicEmbedFlags } from "@/lib/music/flag";
+import type { CustomDesign } from "@/lib/designs/custom-design";
 import type { EventCountdown } from "@/lib/greetings/countdown";
 import type { MusicMeta, MusicRef } from "@/lib/music/link";
 import { useState, useCallback, useEffect, useRef } from "react";
@@ -57,6 +58,9 @@ export type WizardInitialState = {
   schedule?: { unlockAt: string; timeZone: string } | null;
   /** Celebration Countdown: the saved countdown, already re-validated (lib/greetings/countdown.ts). */
   countdown?: EventCountdown | null;
+  /** Create Your Own: the saved design (re-validated, lib/designs/custom-design.ts) and its uploaded background. */
+  design?: CustomDesign | null;
+  backdrop?: ExistingItem;
 };
 
 const STEPS = ["theme", "message", "media", "preview", "checkout"] as const;

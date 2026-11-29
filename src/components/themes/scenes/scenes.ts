@@ -174,6 +174,22 @@ function sakura(ctx: SceneContext, tl: Timeline) {
   }
 }
 
+/** Create Your Own — "The sender's own design": the ground breathes in, their artwork arrives, the letter is set down in their paper, the words are inked in their ink and their seal is pressed. */
+function studio(ctx: SceneContext, tl: Timeline) {
+  const { cq } = ctx;
+  tl.from(q(ctx, ".tw__ground"), { scale: 1.06, duration: 4, ease: "power2.out" }, 0);
+  tl.from(q(ctx, ".cy__photo"), { scale: 1.08, opacity: 0, duration: 2.2, ease: "power2.out" }, 0);
+  tl.from(q(ctx, ".cy__art"), { opacity: 0, y: cq(4), duration: 1.8, ease: "power2.out" }, 0.4);
+  tl.from(q(ctx, ".tw__opening"), { opacity: 0, y: cq(2), duration: 1.2, ease: "power2.out" }, 0.8);
+  tl.from(q(ctx, ".tw__card"), { opacity: 0, y: cq(10), rotation: -3, duration: 1.3, ease: "qs-settle" }, 1.0);
+  const border = q(ctx, ".cy__border");
+  if (border) tl.from(border, { opacity: 0, scale: 1.04, duration: 1, ease: "power2.out" }, 1.6);
+  inkLines(ctx, tl, 1.9, [q(ctx, ".tw__message")!], { stagger: 0.2 });
+  tl.from(q(ctx, ".tw__mark"), { opacity: 0, scale: 0.4, duration: 0.7, ease: "back.out(3)" }, 2.9);
+  const seal = q(ctx, ".cy__seal");
+  if (seal) tl.from(seal, { scale: 1.4, opacity: 0, duration: 0.5, ease: "power2.out" }, 3.3).to(seal, { scale: 0.92, duration: 0.14, ease: "power2.in" }, 3.8).to(seal, { scale: 1, duration: 0.4, ease: "back.out(3)" }, 3.94);
+}
+
 /** One signature scene per authored composition — every template set in a composition shares its story. */
 export const SCENES: Record<CompositionId, (ctx: SceneContext, tl: Timeline) => void> = {
   "quiet-light": romantic,
@@ -184,4 +200,5 @@ export const SCENES: Record<CompositionId, (ctx: SceneContext, tl: Timeline) => 
   "just-words": minimal,
   keepsake,
   sakura,
+  studio,
 };

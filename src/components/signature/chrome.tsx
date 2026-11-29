@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import "./signature.css";
 import "./vintage.css";
 import "@/components/themes/sakura-dream.css";
+import "@/components/themes/studio.css";
 import "@/components/greeting/envelope-luxe.css";
 
 /**
@@ -114,15 +115,16 @@ export function Dock({ children, className = "" }: { children: ReactNode; classN
 }
 
 /** The stationery envelope, sealed — the preview window's object (the recipient's opening animates it in its own phase). */
-export function SealedEnvelope({ small = false }: { small?: boolean }) {
+export function SealedEnvelope({ small = false, seal, ornament }: { small?: boolean; seal?: ReactNode; ornament?: ReactNode }) {
   return (
     <div className="sig-env" data-state="sealed" data-small={small || undefined} aria-hidden>
       <span className="sig-env__back" />
       <span className="sig-env__sheet" />
       <span className="sig-env__pocket" />
+      {ornament}
       <span className="sig-env__flap" />
       <span className="sig-env__seal">
-        <WaxSeal className="sig-env__wax" />
+        {seal ?? <WaxSeal className="sig-env__wax" />}
       </span>
     </div>
   );

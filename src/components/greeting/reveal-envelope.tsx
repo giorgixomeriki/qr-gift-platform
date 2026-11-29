@@ -2,6 +2,7 @@
 
 import { WaxSeal } from "@/components/customer/wax-seal";
 import { Spark } from "@/components/ui/logo";
+import type { ReactNode } from "react";
 
 /**
  * The Signature opening (integration blueprint §2.7): the greeting arrives
@@ -24,6 +25,8 @@ export function RevealEnvelope({
   onOpen,
   locked = false,
   unlocking = false,
+  seal,
+  ornament,
 }: {
   state: "sealed" | "opening";
   /** The line on the sheet ("For you"). */
@@ -33,6 +36,10 @@ export function RevealEnvelope({
   locked?: boolean;
   /** The moment has come: the ribbon slips off. */
   unlocking?: boolean;
+  /** Create Your Own: the sender's seal (studio-art.tsx DesignSeal) in place of QR Starr's. */
+  seal?: ReactNode;
+  /** Create Your Own: the sender's envelope ornament, laid over the pocket. */
+  ornament?: ReactNode;
 }) {
   const ribbon = locked || unlocking;
   return (
@@ -48,6 +55,7 @@ export function RevealEnvelope({
         </span>
       </span>
       <span className="sx-env__pocket" />
+      {ornament}
       <span className="sx-env__flap" />
       {ribbon && (
         <span className="sx-env__ribbon">
@@ -56,7 +64,7 @@ export function RevealEnvelope({
         </span>
       )}
       <button type="button" className="sx-env__seal" onClick={onOpen} disabled={state !== "sealed" || ribbon} tabIndex={-1} data-pressed={state === "opening" || undefined}>
-        <WaxSeal className="sx-env__wax" />
+        {seal ?? <WaxSeal className="sx-env__wax" />}
       </button>
     </div>
   );

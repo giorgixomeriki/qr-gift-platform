@@ -1504,6 +1504,68 @@ button.sigf-add__btn:focus-visible {
   }
 }
 
+/* A ninth choice, "Create your own" (Create Your Own, added last): its own full-width row after the curated
+   worlds — a window onto the sender's current design, a palette mark and a line of what it is. The hero gives up
+   that row's height so all nine and the action still fit one phone screen. By class (it is not a curated world). */
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile.sigf-tile--custom:nth-child(n) {
+  grid-column: 1 / -1;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.3rem;
+  background:
+    linear-gradient(var(--sig-card), var(--sig-card)) padding-box,
+    linear-gradient(120deg, #c9a45c, #e8d2a0 35%, #b07a8a 70%, #c9a45c) border-box;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile.sigf-tile--custom:nth-child(n)[data-on] {
+  box-shadow:
+    0 0 0 1.5px var(--sig-wine),
+    0 8px 18px -12px rgb(70 15 32 / 0.55);
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile.sigf-tile--custom:nth-child(n) .sigf-tile__swatch {
+  height: 2.5rem;
+  background: var(--cy-ground, var(--room));
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile.sigf-tile--custom:nth-child(n) .sigf-tile__name {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.4rem;
+  align-items: center;
+  text-align: left;
+  font-size: 0.8125rem;
+}
+.sigf-tile__icon {
+  grid-row: span 2;
+  color: #9a7a3a;
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile.sigf-tile--custom:nth-child(n) .sigf-tile__name small {
+  grid-column: 2;
+  font: 400 0.6875rem/1.25 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.sigf-picker:has(.sigf-tile.sigf-tile--custom:nth-child(n)) .sigf-hero {
+  --hero-h: clamp(9rem, calc(100dvh - 35.75rem), 30rem);
+}
+@media (max-height: 680px) {
+  .sigf-picker:has(.sigf-tile.sigf-tile--custom:nth-child(n)) .sigf-hero {
+    --hero-h: clamp(6.5rem, calc(100dvh - 32.25rem), 30rem);
+  }
+}
+@media (max-width: 350px) {
+  .sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile.sigf-tile--custom:nth-child(n) {
+    grid-column: 1 / -1;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .sigf-picker:has(.sigf-tile.sigf-tile--custom:nth-child(n)) > .sigf-hero {
+    --hero-h: clamp(24rem, calc(100dvh - 15rem), 36rem);
+  }
+}
+
 /* ============================================================ 4 · create — our song (Spotify link) */
 .sigf-music {
   margin-top: 1.5rem;

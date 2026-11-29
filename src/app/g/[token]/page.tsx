@@ -10,6 +10,7 @@ import { editTokenCookieName } from "@/lib/security/edit-token";
 import { loadDraftForEdit, InvalidEditTokenError } from "@/lib/greetings/content";
 import { loadActiveGreetingForRecipient, loadScheduledGreetingShell, isOriginalSender, GreetingLockedError, GreetingNowOpenError, RecipientAccessError } from "@/lib/greetings/recipient";
 import { parseStoredCountdown } from "@/lib/greetings/countdown";
+import { parseStoredDesign } from "@/lib/designs/custom-design";
 import type { WizardInitialState } from "@/components/greeting/creation-wizard";
 import { CreationWizard, RecipientView, ScheduledReveal, SenderEntry, SignatureWizard } from "@/components/greeting/card-states";
 import { signatureUiEnabled } from "@/components/signature/flag";
@@ -105,6 +106,8 @@ export default async function QrEntryPage({
         const textRow = draft.content.find((c) => c.type === "text");
         const musicRow = draft.content.find((c) => c.type === "music" && c.status === "READY");
         const countdownRow = draft.content.find((c) => c.type === "countdown" && c.status === "READY");
+        const designRow = draft.content.find((c) => c.type === "design" && c.status === "READY");
+        const backdropRow = draft.content.find((c) => c.type === "backdrop" && c.signedUrl);
         const music = parseStoredMusic(musicRow?.textValue);
 
         // A message is required before preview/checkout. The server refuses
@@ -132,6 +135,8 @@ export default async function QrEntryPage({
           merchantVatStatus: checkoutVatStatus(),
           schedule: draft.greeting.unlockAt ? { unlockAt: draft.greeting.unlockAt.toISOString(), timeZone: draft.greeting.unlockTimeZone ?? "Asia/Tbilisi" } : null,
           countdown: parseStoredCountdown(countdownRow?.textValue),
+          design: parseStoredDesign(designRow?.textValue),
+          backdrop: backdropRow ? { contentId: backdropRow.id, url: backdropRow.signedUrl! } : null,
         };
 
         return <Suspense>{signatureUiEnabled() ? <SignatureWizard initial={initial} /> : <CreationWizard initial={initial} />}</Suspense>;
@@ -165,6 +170,8 @@ export default async function QrEntryPage({
         const textRow = data.content.find((c) => c.type === "text");
         const musicRow = data.content.find((c) => c.type === "music" && c.status === "READY");
         const music = parseStoredMusic(musicRow?.textValue);
+        const designRow = data.content.find((c) => c.type === "design" && c.status === "READY");
+        const backdropRow = data.content.find((c) => c.type === "backdrop" && c.signedUrl);
         // Only here — after loadActiveGreetingForRecipient confirmed OPEN and not suspended — is the
         // provider asked about the song: a scheduled or suspended greeting never triggers a lookup.
         const musicMeta = await getSongMetadata(music);
@@ -183,6 +190,8 @@ export default async function QrEntryPage({
               music,
               musicMeta,
               countdown: data.countdown,
+              design: parseStoredDesign(designRow?.textValue),
+              backdrop: backdropRow ? { url: backdropRow.signedUrl! } : null,
             }}
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}

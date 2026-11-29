@@ -63,6 +63,8 @@ async function main() {
       { key: "audio", category: "media" },
       { key: "music", category: "link" },
       { key: "countdown", category: "event" },
+      { key: "design", category: "design" },
+      { key: "backdrop", category: "media" },
     ])
     .onConflictDoNothing();
 
@@ -77,6 +79,7 @@ async function main() {
       { key: "elegant", name: "Elegant", config: { palette: "noir-gold", reveal: "fade" } },
       { key: "luxury-vintage", name: "Luxury Vintage", config: { palette: "parchment-gold", reveal: "envelope" } },
       { key: "sakura-dream", name: "Sakura Dream", config: { palette: "sakura-dusk", reveal: "envelope" } },
+      { key: "create-your-own", name: "Create Your Own", config: { palette: "custom", reveal: "envelope" } },
     ])
     .onConflictDoNothing();
 

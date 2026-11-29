@@ -20,7 +20,9 @@ import {
   setGreetingSchedule,
   setGreetingCountdown,
   removeGreetingCountdown,
+  setGreetingDesign,
 } from "./content";
+import type { CustomDesign } from "@/lib/designs/custom-design";
 import type { CountdownInput, EventCountdown } from "./countdown";
 import type { MusicMeta, MusicParseError, MusicRef } from "@/lib/music/link";
 import { getSongMetadata } from "@/lib/music/spotify-metadata";
@@ -96,7 +98,7 @@ export async function updateMessageAction(greetingId: string, text: string): Pro
  */
 export async function requestUploadAction(
   greetingId: string,
-  input: { type: Extract<SupportedContentType, "photo" | "video" | "audio">; slot: number; mimeType: string; sizeBytes: number },
+  input: { type: Extract<SupportedContentType, "photo" | "video" | "audio" | "backdrop">; slot: number; mimeType: string; sizeBytes: number },
 ): Promise<ActionResult<{ contentId: string; uploadUrl: string }>> {
   try {
     await enforceRateLimit({ key: `media-upload:${greetingId}`, limit: 30, windowSeconds: 60 });
@@ -236,5 +238,20 @@ export async function getDraftStateAction(greetingId: string): Promise<ActionRes
     return { ok: true, data };
   } catch (err) {
     return errorResult("getDraftStateAction", err, { greetingId });
+  }
+}
+
+/**
+ * Create Your Own: autosave the sender's design. The Studio saves once edits
+ * settle, so a tight per-greeting limit only throttles a script; the server
+ * validates the whole document (setGreetingDesign) and never trusts the client.
+ */
+export async function setDesignAction(greetingId: string, design: unknown): Promise<ActionResult<CustomDesign>> {
+  try {
+    await enforceRateLimit({ key: `greeting-design:${greetingId}`, limit: 60, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    return { ok: true, data: await setGreetingDesign(greetingId, token, design) };
+  } catch (err) {
+    return errorResult("setDesignAction", err, { greetingId });
   }
 }

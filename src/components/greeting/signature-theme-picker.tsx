@@ -12,11 +12,14 @@ import { tick } from "@/lib/client/haptics";
 import { useChromeTint } from "@/lib/client/use-chrome-tint";
 import type { ThemeKey } from "@/lib/themes/registry";
 import { getThemeWorld, worldVars } from "@/lib/themes/worlds";
-import { getCollection, getTemplate, restAssets } from "@/lib/templates/catalog";
+import { CUSTOM_TEMPLATE_ID, getCollection, getTemplate, restAssets } from "@/lib/templates/catalog";
+import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
+import { useStudioProps } from "@/components/themes/design-context";
 import { roomVars } from "@/lib/templates/room";
 
 /** The curated collection the picker offers, in its order (src/lib/templates/catalog.ts). */
-const ORDER: ThemeKey[] = getCollection("launch").map((t) => t.id);
+/** …then "Create your own" (its own tile: the sender designs it in the Design Studio). */
+const ORDER: ThemeKey[] = [...getCollection("launch").map((t) => t.id), CUSTOM_TEMPLATE_ID];
 
 /** Selection is saved once the sender settles — not on every arrow-key step. */
 const SAVE_DELAY_MS = 350;
@@ -50,12 +53,19 @@ export function SignatureThemePicker({
   selected,
   onSelect,
   onContinue,
+  onCustomize,
 }: {
   greetingId: string;
   selected: ThemeKey;
   onSelect: (key: ThemeKey) => void;
   onContinue: () => void;
+  /** Create Your Own is chosen: Continue opens the Design Studio. */
+  onCustomize?: () => void;
 }) {
+  const td = useTranslations("wizard.design");
+  const custom = selected === CUSTOM_TEMPLATE_ID;
+  const studioRoom = useStudioProps(custom);
+  const studioTile = useStudioProps(true);
   const t = useTranslations("wizard.theme");
   const tw = useTranslations("wizard");
   const ts = useTranslations("wizard.sig");
@@ -99,15 +109,15 @@ export function SignatureThemePicker({
         if (waitingRef.current) {
           waitingRef.current = false;
           setWaiting(false);
-          if (ok) onContinue();
+          if (ok) (savedRef.current === CUSTOM_TEMPLATE_ID && onCustomize ? onCustomize : onContinue)();
         }
       }, SAVE_DELAY_MS);
     },
-    [greetingId, onSelect, onContinue],
+    [greetingId, onSelect, onContinue, onCustomize],
   );
 
   function handleContinue() {
-    if (!saving) return onContinue();
+    if (!saving) return (custom && onCustomize ? onCustomize : onContinue)();
     waitingRef.current = true;
     setWaiting(true);
   }
@@ -172,7 +182,7 @@ export function SignatureThemePicker({
       {/* The hero is decorative (a mirror of the radio group); a tap replays the chosen world. */}
       <div className="sigf-hero" data-room={room.dark ? "dark" : "light"} onClick={replay} aria-hidden data-testid="theme-hero">
         <span className="sigf-hero__room" style={roomOf(prev).style} />
-        <span key={selected} className="sigf-hero__room sigf-hero__room--in" style={room.style} data-testid="theme-hero-room" />
+        <span key={selected} className="sigf-hero__room sigf-hero__room--in" style={{ ...room.style, ...studioRoom.style, ...(custom && { background: "var(--cy-ground)" }) }} data-testid="theme-hero-room" />
         <span className="sigf-hero__light" />
         <div key={`${selected}-${beat}`} className="sigf-hero__stage">
           <ThemeWorld
@@ -200,6 +210,7 @@ export function SignatureThemePicker({
       <div className="sigf-worlds" role="radiogroup" aria-label={t("title")}>
         {ORDER.map((key, i) => {
           const active = key === selected;
+          const isCustom = key === CUSTOM_TEMPLATE_ID;
           return (
             <button
               key={key}
@@ -214,20 +225,22 @@ export function SignatureThemePicker({
               onPointerEnter={() => warmFonts(key)}
               onFocus={() => warmFonts(key)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className="sigf-tile"
+              className={isCustom ? "sigf-tile sigf-tile--custom" : "sigf-tile"}
               data-on={active || undefined}
               aria-label={tt(`${key}.name`)}
               aria-describedby={`theme-mood-${key}`}
               data-testid={`theme-option-${key}`}
             >
-              <span className="sigf-tile__swatch" style={roomOf(key).style} aria-hidden>
+              <span className="sigf-tile__swatch" style={isCustom ? { ...roomOf(key).style, ...studioTile.style } : roomOf(key).style} {...(isCustom && studioTile.attrs)} aria-hidden>
                 <ThemeWorld themeKey={key} opening="" message="" near={false} className="sigf-tile__world" />
                 <span className="sigf-tile__check">
                   <SuccessIcon size={16} weight="fill" />
                 </span>
               </span>
               <span className="sigf-tile__name" aria-hidden>
+                {isCustom && <Palette size={15} weight="duotone" className="sigf-tile__icon" />}
                 {tt(`${key}.name`)}
+                {isCustom && <small>{td("tileHint")}</small>}
               </span>
               <span id={`theme-mood-${key}`} className="sr-only">
                 {tt(`${key}.tagline`)}
@@ -243,7 +256,7 @@ export function SignatureThemePicker({
 
       <Dock>
         <SigAction onClick={handleContinue} busy={waiting} testId="wizard-continue">
-          {tw("continue")}
+          {custom && onCustomize ? td("customize") : tw("continue")}
         </SigAction>
       </Dock>
     </div>

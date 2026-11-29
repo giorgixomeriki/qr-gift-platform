@@ -225,6 +225,13 @@
       "when": 1795852800000,
       "tag": "0031_sakura_dream_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795939200000,
+      "tag": "0032_create_your_own",
+      "breakpoints": true
     }
   ]
 }

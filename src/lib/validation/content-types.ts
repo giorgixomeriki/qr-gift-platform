@@ -11,14 +11,16 @@ import { z } from "zod";
  * add its metadata shape below, seed a `content_types` row, ship a renderer.
  * No column/enum migration required.
  */
-export const SUPPORTED_CONTENT_TYPES = ["text", "photo", "video", "audio", "music", "countdown"] as const;
+export const SUPPORTED_CONTENT_TYPES = ["text", "photo", "video", "audio", "music", "countdown", "design", "backdrop"] as const;
 export type SupportedContentType = (typeof SUPPORTED_CONTENT_TYPES)[number];
 /**
  * Types stored as uploaded files (Storage objects). "text", "music" (a Spotify
  * reference, lib/music/spotify.ts) and "countdown" (an event countdown,
- * lib/greetings/countdown.ts) live in text_value.
+ * lib/greetings/countdown.ts) live in text_value, as does "design" (Create Your
+ * Own, lib/designs/custom-design.ts). "backdrop" is that design's uploaded
+ * background photo: a private Storage object like the photos (one per greeting).
  */
-type MediaContentType = Exclude<SupportedContentType, "text" | "music" | "countdown">;
+type MediaContentType = Exclude<SupportedContentType, "text" | "music" | "countdown" | "design">;
 
 export const contentTypeSchema = z.enum(SUPPORTED_CONTENT_TYPES);
 
@@ -26,6 +28,7 @@ const MIME_ALLOWLIST: Record<MediaContentType, readonly string[]> = {
   photo: ["image/jpeg", "image/png", "image/webp"],
   video: ["video/mp4", "video/quicktime", "video/webm"],
   audio: ["audio/mpeg", "audio/mp4", "audio/webm", "audio/ogg", "audio/wav", "audio/aac"],
+  backdrop: ["image/jpeg", "image/png", "image/webp"],
 };
 
 // Video is capped at 50 MB because that is the largest single file Supabase
@@ -35,6 +38,7 @@ const SIZE_LIMIT_BYTES: Record<MediaContentType, number> = {
   photo: 15 * 1024 * 1024,
   video: 50 * 1024 * 1024,
   audio: 20 * 1024 * 1024,
+  backdrop: 15 * 1024 * 1024,
 };
 
 /** The largest file any content type accepts: the storage bucket's per-file limit. */
@@ -45,6 +49,7 @@ export const MEDIA_SLOT_LIMITS: Record<MediaContentType, number> = {
   photo: 3,
   video: 1,
   audio: 1,
+  backdrop: 1,
 };
 
 /** Longest voice message the in-browser recorder captures. */
@@ -65,7 +70,7 @@ export const textContentSchema = z.object({
 });
 
 export const mediaContentUploadSchema = z.object({
-  type: z.enum(["photo", "video", "audio"]),
+  type: z.enum(["photo", "video", "audio", "backdrop"]),
   slot: z.number().int().min(0),
   mimeType: z.string().min(1),
   sizeBytes: z.number().int().positive(),
