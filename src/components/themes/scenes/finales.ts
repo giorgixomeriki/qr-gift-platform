@@ -124,6 +124,18 @@ const keepsakeSeal: SceneFn = (ctx, tl) => {
   }
 };
 
+/** Sakura Dream — lantern night: the sun slips behind the summit, the lanterns burn brighter one by one, a last flurry of petals settles as the closing words are written. */
+const lanternNight: SceneFn = (ctx, tl) => {
+  const { cq } = ctx;
+  const opening = q(ctx, ".tw__opening");
+  if (opening?.textContent) inkLines(ctx, tl, 0.3, [opening], { stagger: 0.2, duration: 1.3 });
+  settleIntoFinale(ctx, tl, 0.4, [q(ctx, ".tw__night"), q(ctx, ".tw__sun")], ["opacity"], { duration: 2.2 });
+  settleIntoFinale(ctx, tl, 1.0, qa(ctx, ".tw__lantern-glow"), ["opacity"], { duration: 0.9, stagger: 0.45 });
+  qa(ctx, ".tw__petal").forEach((petal, i) => {
+    tl.from(petal, { y: -cq(40 + (i % 3) * 14), x: cq(((i % 2) * 2 - 1) * 5), rotation: (i % 2 ? 1 : -1) * 180, opacity: 0, duration: 2.2, ease: "sine.out" }, 0.6 + ((i * 0.29) % 1.6));
+  });
+};
+
 export const FINALE_SCENES: Record<FinaleId, SceneFn> = {
   "evening-falls": eveningFalls,
   "paper-encore": paperEncore,
@@ -132,4 +144,5 @@ export const FINALE_SCENES: Record<FinaleId, SceneFn> = {
   "gallery-doors": galleryDoors,
   "full-stop": fullStop,
   "keepsake-seal": keepsakeSeal,
+  "lantern-night": lanternNight,
 };

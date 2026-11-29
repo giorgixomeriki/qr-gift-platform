@@ -467,6 +467,13 @@
       "opening": "A letter kept just for you",
       "ending": "Yours, always",
       "sample": "Some words are meant to be kept for a lifetime."
+    },
+    "sakura-dream": {
+      "name": "Sakura Dream",
+      "tagline": "Cherry blossoms at dusk beneath Mount Fuji",
+      "opening": "Beneath the cherry blossoms, for you",
+      "ending": "Until the blossoms return",
+      "sample": "Like cherry blossoms, the best moments are brief and unforgettable."
     }
   },
   "success": {

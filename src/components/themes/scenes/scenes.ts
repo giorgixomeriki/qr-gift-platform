@@ -137,6 +137,43 @@ function keepsake(ctx: SceneContext, tl: Timeline) {
   }
 }
 
+/**
+ * Sakura Dream — "Hanami at dusk": night lifts and the sun blooms on Fuji's summit; the lanterns are let down
+ * and sway to rest; the bough leans into the frame; the washi letter is laid and its seigaiha band is drawn;
+ * the words are inked while petals drift down into place; the crest is pressed.
+ */
+function sakura(ctx: SceneContext, tl: Timeline) {
+  const { cq } = ctx;
+  tl.fromTo(q(ctx, ".tw__night"), { opacity: 0.9 }, { opacity: 0, duration: 2.4, ease: "power1.out", clearProps: "opacity" }, 0);
+  tl.from(q(ctx, ".tw__sun"), { opacity: 0, scale: 0.55, duration: 2.6, ease: "power2.out" }, 0.2);
+  tl.from(q(ctx, ".tw__ground"), { scale: 1.07, duration: 4.4, ease: "power2.out" }, 0);
+  qa(ctx, ".tw__lantern").forEach((lantern, i) => {
+    tl.from(lantern, { y: -cq(30), duration: 1.1, ease: "power3.out" }, 0.45 + i * 0.22).from(
+      lantern,
+      { rotation: i ? -7 : 9, duration: 2.6, ease: "elastic.out(1, 0.32)" },
+      0.9 + i * 0.22,
+    );
+  });
+  tl.from(qa(ctx, ".tw__lantern-glow"), { opacity: 0, duration: 1.4, stagger: 0.25, ease: "power1.out" }, 1.1);
+  tl.from(q(ctx, ".tw__bough"), { opacity: 0, scale: 0.9, rotation: 5, duration: 2, ease: "power2.out" }, 0.7);
+  tl.from(q(ctx, ".tw__opening"), { opacity: 0, y: cq(2), duration: 1.3, ease: "power2.out" }, 1.0);
+  tl.from(q(ctx, ".tw__card"), { opacity: 0, y: cq(10), rotation: -3, duration: 1.3, ease: "qs-settle" }, 1.0);
+  const band = q(ctx, ".tw__band");
+  if (band) tl.fromTo(band, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.3, ease: "power2.inOut", clearProps: "clipPath" }, 1.7);
+  inkLines(ctx, tl, 2.0, [q(ctx, ".tw__message")!], { stagger: 0.2 });
+  tl.from(q(ctx, ".tw__mark"), { opacity: 0, scale: 0.4, duration: 0.7, ease: "back.out(3)" }, 3.0);
+  qa(ctx, ".tw__petal").forEach((petal, i) => {
+    const at = 0.8 + ((i * 0.37) % 2.1);
+    tl.from(petal, { y: -cq(55 + (i % 3) * 18), x: cq(((i % 2) * 2 - 1) * (6 + (i % 4) * 3)), rotation: (i % 2 ? 1 : -1) * 220, opacity: 0, duration: 2.6 + (i % 3) * 0.35, ease: "sine.out" }, at);
+  });
+  const crest = q(ctx, ".tw__crest");
+  if (crest) {
+    tl.from(crest, { scale: 1.4, opacity: 0, duration: 0.5, ease: "power2.out" }, 3.7)
+      .to(crest, { scale: 0.92, duration: 0.14, ease: "power2.in" }, 4.2)
+      .to(crest, { scale: 1, duration: 0.4, ease: "back.out(3)" }, 4.34);
+  }
+}
+
 /** One signature scene per authored composition — every template set in a composition shares its story. */
 export const SCENES: Record<CompositionId, (ctx: SceneContext, tl: Timeline) => void> = {
   "quiet-light": romantic,
@@ -146,4 +183,5 @@ export const SCENES: Record<CompositionId, (ctx: SceneContext, tl: Timeline) => 
   "ink-and-stone": elegant,
   "just-words": minimal,
   keepsake,
+  sakura,
 };

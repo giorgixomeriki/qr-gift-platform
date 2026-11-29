@@ -9,6 +9,7 @@ import { Spark } from "@/components/ui/logo";
 import { Spinner } from "@/components/ui/spinner";
 import "./signature.css";
 import "./vintage.css";
+import "@/components/themes/sakura-dream.css";
 import "@/components/greeting/envelope-luxe.css";
 
 /**

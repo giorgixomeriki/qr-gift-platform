@@ -126,7 +126,7 @@ test("the real designs are a keyboard tab list that changes the stage", async ({
   await useLocale(context, "en");
   await page.goto("/");
   const tabs = page.getByRole("tablist", { name: landing("en").experiences.designsLabel });
-  await expect(tabs.getByRole("tab")).toHaveCount(7); // every design in the catalogue, Luxury Vintage included
+  await expect(tabs.getByRole("tab")).toHaveCount(8); // every design in the catalogue, Luxury Vintage and Sakura Dream included
   const first = page.getByTestId("design-tab-romantic");
   await expect(first).toHaveAttribute("aria-selected", "true");
   await first.focus();

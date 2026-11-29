@@ -52,9 +52,10 @@ for (const locale of ["ka", "en"] as const) {
       const text = await page.locator("body").innerText();
       expect(text).not.toMatch(locale === "en" ? /\bsix\b/i : /ექვს/);
       const tabs = page.locator('[data-testid^="design-tab-"]');
-      await expect(tabs).toHaveCount(7);
+      await expect(tabs).toHaveCount(8);
       await expect(page.getByTestId("design-tab-luxury-vintage")).toBeVisible();
-      expect(text).toMatch(/\b7\b/);
+      await expect(page.getByTestId("design-tab-sakura-dream")).toBeVisible();
+      expect(text).toMatch(/\b8\b/);
     });
   });
 }

@@ -6,6 +6,7 @@ import { preload } from "react-dom";
 import { ChevronDown, ChevronLeft, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { prefetchMotion } from "@/components/themes/scenes/runtime";
+import { PetalDrift } from "@/components/themes/petal-drift";
 import { ThemeWorld } from "@/components/themes/theme-world";
 import { Spark } from "@/components/ui/logo";
 import { DEFAULT_TEMPLATE_ID, getTemplate, restAssets } from "@/lib/templates/catalog";
@@ -324,6 +325,7 @@ export function GreetingRenderer({
       data-composition={world.composition}
       data-continuation={(continuation && isOpening) || undefined}
     >
+      {COMPOSITIONS[world.composition].ambience === "falling-petals" && <PetalDrift />}
       <header className="px-page relative z-20 flex flex-col gap-3 pt-[max(0.875rem,var(--safe-top))]">
         <div className="flex min-h-9 items-center gap-3">
           {chrome}

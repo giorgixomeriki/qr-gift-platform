@@ -1460,6 +1460,50 @@ button.sigf-add__btn:focus-visible {
   }
 }
 
+/* An eighth world (Sakura Dream, added last) shares that last row with the seventh: two wide windows side by side,
+   so the hero keeps the same height and all eight worlds and the action still fit one phone screen. By position. */
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile {
+  grid-column: span 2;
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile:nth-child(n + 7) {
+  grid-column: span 3;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.3rem;
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile:nth-child(n + 7) .sigf-tile__swatch {
+  height: 2.5rem;
+}
+.sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile:nth-child(n + 7) .sigf-tile__name {
+  text-align: left;
+  font-size: 0.75rem;
+}
+@media (max-height: 680px) {
+  .sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile:nth-child(n + 7) .sigf-tile__swatch {
+    height: 2.125rem;
+  }
+}
+@media (max-width: 350px) {
+  .sigf-worlds:has(> .sigf-tile:nth-child(8)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile,
+  .sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile:nth-child(n + 7) {
+    grid-column: auto;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    column-gap: 0.4rem;
+    padding: 0.3rem 0.2rem 0.4rem 0.3rem;
+  }
+  .sigf-worlds:has(> .sigf-tile:nth-child(8)) > .sigf-tile:nth-child(n + 7) .sigf-tile__swatch {
+    height: 2rem;
+  }
+}
+
 /* ============================================================ 4 · create — our song (Spotify link) */
 .sigf-music {
   margin-top: 1.5rem;

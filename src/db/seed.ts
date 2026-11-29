@@ -76,6 +76,7 @@ async function main() {
       { key: "celebration", name: "Celebration", config: { palette: "midnight-stars", reveal: "balloon" } },
       { key: "elegant", name: "Elegant", config: { palette: "noir-gold", reveal: "fade" } },
       { key: "luxury-vintage", name: "Luxury Vintage", config: { palette: "parchment-gold", reveal: "envelope" } },
+      { key: "sakura-dream", name: "Sakura Dream", config: { palette: "sakura-dusk", reveal: "envelope" } },
     ])
     .onConflictDoNothing();
 

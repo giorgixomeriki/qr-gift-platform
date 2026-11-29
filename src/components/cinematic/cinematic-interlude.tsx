@@ -58,6 +58,8 @@ declare global {
 const WEIGHTS: Record<string, [number, number, number, number]> = {
   romantic: [5, 4, 2, 1],
   "luxury-vintage": [5, 3, 3, 1],
+  // Sakura Dream's atlas rows are cherry grades (deep, rose, blush, ivory): mostly blush and ivory.
+  "sakura-dream": [1, 3, 5, 4],
   wedding: [1, 1, 4, 5],
   elegant: [3, 2, 3, 3],
   birthday: [2, 4, 3, 2],

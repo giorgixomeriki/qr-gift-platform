@@ -210,6 +210,24 @@ the world's rest state.
 
 Fonts for this world (`public/fonts/themes/`): IM Fell English (Igino Marini, from the Fell Types; `OFL-imfellenglish.txt`) and Pinyon Script (The Pinyon Project Authors; `OFL-pinyonscript.txt`), both SIL OFL 1.1, from github.com/google/fonts; Latin subset, woff2.
 
+## sakura/ (Sakura Dream, the eighth world — added 2026-11-29)
+
+Every file here is **original artwork made for QR Starr** — no third-party image, photograph, model or
+character was used, traced or referenced. Rendered procedurally by the scripts in
+`docs/design/sakura-dream/build/` (Python: numpy, scipy, Pillow; encoded with sharp). Licence: QR Starr's own.
+
+| Field | Value |
+|---|---|
+| Files | `dusk-1080.{avif,webp}`, `dusk-720.{avif,webp}`, `dusk-seal-200.{avif,webp}` (Mount Fuji at sunset over a lake, sakura on the shore — `dusk.py`); `bough-900.{avif,webp}`, `sprig-520.{avif,webp}` (blossoming cherry bough and sprig, transparent — `branch.py`); `washi-512.{avif,webp}` (tileable washi fibre relief, used through soft-light — `washi_petals.py`); `seigaiha.svg` (the traditional wave pattern, drawn as concentric circles — a public-domain geometric motif); `petal.svg` (one notched petal outline) |
+| Source | Original, QR Starr (2026-11-29) |
+| Licence | QR Starr's own; no attribution required |
+| Where used | Composition `sakura` (`src/components/themes/theme-world.css` "Sakura Dream"), its sender/recipient skins (`src/components/themes/sakura-dream.css`), the selector seal, the home page design showcase |
+
+Lantern artwork and the five-petal sakura crest are inline SVG drawn in `src/components/themes/sakura-art.tsx` (original).
+The opening film's cherry petals (`public/customer/cinematic/petals-sakura-{2048,1024}.webp`, 8 silhouettes × 4 grades in the
+rose atlas's layout) are original too (`washi_petals.py`). Type: Shippori Mincho, Latin subset
+(`public/fonts/themes/shippori-mincho-latin.woff2`, SIL OFL 1.1, `public/fonts/themes/OFL-shipporimincho.txt`; from Google Fonts).
+
 ## Reuse on the public home page (2026-10-21, design/public-site-redesign)
 
 No new external assets. These listed assets are also used, unmodified, by `src/components/site/home/home.css` on `/`:

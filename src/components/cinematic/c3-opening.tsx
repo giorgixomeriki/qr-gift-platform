@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { prefetchCinematic } from "./prefetch";
+import { petalAtlasFor, prefetchCinematic } from "./prefetch";
 
 /**
  * The approved cinematic opening (C3 · Luxury Film Reveal), wired once for every screen that shows the
@@ -27,7 +27,7 @@ type Controls = { reveal: () => void; done: () => void; pressedAt: number };
 export function useC3Opening(themeKey: string, photos: { url: string }[]): (controls: Controls) => ReactNode {
   const tg = useTranslations("greeting");
   // Fetch the opening (code, three.js, petal photographs) right away, while the envelope is sealed.
-  useEffect(() => prefetchCinematic("C3"), []);
+  useEffect(() => prefetchCinematic("C3", themeKey), [themeKey]);
   // The galaxy shows the greeting's own photographs (the same URLs as the photo beats), never repeated.
   const galleryPhotos = useMemo(
     () => photos.map((p, i) => ({ url: p.url, alt: tg("photoAlt", { n: i + 1, total: photos.length }) })),
@@ -40,6 +40,7 @@ export function useC3Opening(themeKey: string, photos: { url: string }[]): (cont
         <CinematicInterlude
           variant="C3"
           themeKey={themeKey}
+          petalAtlas={petalAtlasFor(themeKey)}
           photos={galleryPhotos}
           phrases={[]}
           galaxy={galleryPhotos.length > 0}
