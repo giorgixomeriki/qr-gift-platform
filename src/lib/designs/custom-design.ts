@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { colorSchema } from "@/lib/templates/schema";
 import { TYPE_PAIR_IDS, TYPE_PAIRS, type TypePairId } from "@/lib/templates/vocabulary";
+import { getTemplate } from "@/lib/templates/catalog";
 
 /**
  * "Create Your Own" (შექმენი თავად) — the sender's own design, stored per
@@ -69,6 +70,15 @@ export const PAPER_BORDERS = ["none", "hairline", "double-gold", "deckle", "seig
 export const OPENING_EFFECTS = ["roses", "sakura", "butterflies", "hearts", "stars", "gold", "none"] as const;
 export const PHOTO_FRAMES = ["vellum-mount", "deckle-mount", "washi-mount", "cut-paper-slip", "inset-hairline", "full-bleed", "plain", "white-border", "soft-shadow"] as const;
 export const PHOTO_TRANSITIONS = ["rise", "dissolve", "zoom", "slide"] as const;
+/**
+ * The letter itself can be one of the eight curated worlds — its real paper,
+ * type, artwork, ink animation and finale (theme-world.tsx) — or the
+ * sender's own stationery (the `studio` composition: paper, border, type, ink).
+ * Optional: designs saved before 2026-11-30 have none = own stationery.
+ */
+export const LETTER_WORLDS = ["romantic", "birthday", "wedding", "celebration", "elegant", "minimal", "luxury-vintage", "sakura-dream"] as const;
+export type LetterWorld = (typeof LETTER_WORLDS)[number];
+
 export const MUSIC_SKINS = ["ivory", "noir", "blush", "gold", "sakura", "velvet", "pearl"] as const;
 export const CLOSING_ATMOSPHERES = ["candlelight", "starlit", "golden-hour", "moonlit", "rose-dusk", "soft-fade", "festive"] as const;
 export const CLOSING_ANIMATIONS = ["petals", "rising-lights", "butterflies", "stars", "hearts", "gold", "still"] as const;
@@ -117,6 +127,7 @@ export const designSchema = z.strictObject({
     border: z.enum(PAPER_BORDERS),
     font: z.enum(DESIGN_FONTS),
     ink: hex,
+    world: z.enum(LETTER_WORLDS).optional(),
   }),
   opening: z.strictObject({ effect: z.enum(OPENING_EFFECTS) }),
   photos: z.strictObject({ frame: z.enum(PHOTO_FRAMES), transition: z.enum(PHOTO_TRANSITIONS) }),
@@ -135,8 +146,8 @@ const base: CustomDesign = {
   v: 1,
   preset: "rose-letter",
   background: { kind: "gradient", color: "#3a1424", color2: "#a5506a", gradient: "rose-dusk", texture: "linen", scene: "fuji-dusk", artwork: "redoute-rose", photo: { x: 0.5, y: 0.5, zoom: 1 }, dim: 0.15 },
-  envelope: { shape: "classic", material: "cotton", color: "#efe3d2", ornament: "gold-edge" },
-  seal: { shape: "round", color: "#7a1f35", symbol: "spark", initial: "" },
+  envelope: { shape: "classic", material: "embossed", color: "#ffffff", ornament: "none" },
+  seal: { shape: "round", color: "#4d1613", symbol: "spark", initial: "" },
   letter: { paper: "ivory", border: "double-gold", font: "letter-italic", ink: "#3a1f28" },
   opening: { effect: "roses" },
   photos: { frame: "deckle-mount", transition: "rise" },
@@ -151,23 +162,23 @@ export const DESIGN_PRESETS: Record<string, CustomDesign> = {
     ...base,
     preset: "midnight-gold",
     background: { ...base.background, kind: "scene", scene: "night-sky", artwork: "none", dim: 0.2, color: "#0d1226", color2: "#c9a45c", gradient: "midnight-gold" },
-    envelope: { shape: "straight", material: "velvet", color: "#1b2340", ornament: "stars" },
-    seal: { shape: "octagon", color: "#c9a45c", symbol: "star", initial: "" },
-    letter: { paper: "midnight", border: "hairline", font: "didone-display", ink: "#f3e6c4" },
+    envelope: { shape: "classic", material: "velvet", color: "#1b2340", ornament: "none" },
+    seal: { shape: "round", color: "#c9a45c", symbol: "spark", initial: "" },
+    letter: { paper: "midnight", border: "hairline", font: "didone-display", ink: "#f3e6c4", world: "celebration" },
     opening: { effect: "gold" },
-    photos: { frame: "full-bleed", transition: "zoom" },
+    photos: { frame: "full-bleed", transition: "rise" },
     music: { skin: "noir" },
-    closing: { atmosphere: "starlit", animation: "stars" },
+    closing: { atmosphere: "starlit", animation: "rising-lights" },
   },
   "sakura-garden": {
     ...base,
     preset: "sakura-garden",
     background: { ...base.background, kind: "scene", scene: "fuji-dusk", artwork: "sakura-bough", dim: 0.1, color: "#2a2a5c", color2: "#f3c9d3", gradient: "sakura-evening" },
-    envelope: { shape: "rounded", material: "pearl", color: "#f6e9ee", ornament: "sakura-sprig" },
-    seal: { shape: "flower", color: "#c4607f", symbol: "sakura", initial: "" },
-    letter: { paper: "washi", border: "seigaiha", font: "mincho", ink: "#2b2541" },
+    envelope: { shape: "classic", material: "cotton", color: "#ffffff", ornament: "sakura-sprig" },
+    seal: { shape: "round", color: "#c4607f", symbol: "spark", initial: "" },
+    letter: { paper: "washi", border: "seigaiha", font: "mincho", ink: "#2b2541", world: "sakura-dream" },
     opening: { effect: "sakura" },
-    photos: { frame: "washi-mount", transition: "dissolve" },
+    photos: { frame: "washi-mount", transition: "rise" },
     music: { skin: "sakura" },
     closing: { atmosphere: "rose-dusk", animation: "petals" },
   },
@@ -175,11 +186,11 @@ export const DESIGN_PRESETS: Record<string, CustomDesign> = {
     ...base,
     preset: "champagne-garden",
     background: { ...base.background, kind: "texture", texture: "linen", color: "#efe6d6", color2: "#c8b48a", gradient: "champagne", artwork: "olive-branch", dim: 0 },
-    envelope: { shape: "deep", material: "linen", color: "#f4efe4", ornament: "olive" },
-    seal: { shape: "scalloped", color: "#8c7a4a", symbol: "initial", initial: "A" },
-    letter: { paper: "vellum", border: "hairline", font: "ceremonial-garamond", ink: "#2f2a1f" },
-    opening: { effect: "butterflies" },
-    photos: { frame: "inset-hairline", transition: "dissolve" },
+    envelope: { shape: "classic", material: "embossed", color: "#ffffff", ornament: "none" },
+    seal: { shape: "round", color: "#8c7a4a", symbol: "spark", initial: "" },
+    letter: { paper: "vellum", border: "hairline", font: "ceremonial-garamond", ink: "#2f2a1f", world: "wedding" },
+    opening: { effect: "roses" },
+    photos: { frame: "inset-hairline", transition: "rise" },
     music: { skin: "gold" },
     closing: { atmosphere: "golden-hour", animation: "rising-lights" },
   },
@@ -187,21 +198,21 @@ export const DESIGN_PRESETS: Record<string, CustomDesign> = {
     ...base,
     preset: "blush-party",
     background: { ...base.background, kind: "gradient", gradient: "blush-morning", color: "#f7d9d9", color2: "#f2b5c2", artwork: "none", dim: 0 },
-    envelope: { shape: "rounded", material: "kraft", color: "#f3c7cf", ornament: "none" },
-    seal: { shape: "heart", color: "#d6455d", symbol: "heart", initial: "" },
-    letter: { paper: "blush", border: "dots", font: "soft-poster", ink: "#4a1f2b" },
-    opening: { effect: "hearts" },
-    photos: { frame: "cut-paper-slip", transition: "slide" },
+    envelope: { shape: "classic", material: "satin", color: "#f2d3d6", ornament: "none" },
+    seal: { shape: "round", color: "#d6455d", symbol: "spark", initial: "" },
+    letter: { paper: "blush", border: "dots", font: "soft-poster", ink: "#4a1f2b", world: "birthday" },
+    opening: { effect: "roses" },
+    photos: { frame: "cut-paper-slip", transition: "rise" },
     music: { skin: "blush" },
-    closing: { atmosphere: "rose-dusk", animation: "hearts" },
+    closing: { atmosphere: "rose-dusk", animation: "petals" },
   },
   "vintage-keepsake": {
     ...base,
     preset: "vintage-keepsake",
     background: { ...base.background, kind: "texture", texture: "parchment", color: "#e9dcc3", color2: "#6a2639", gradient: "rose-dusk", artwork: "vine-frame", dim: 0 },
-    envelope: { shape: "classic", material: "cotton", color: "#eadcc4", ornament: "rose" },
-    seal: { shape: "scalloped", color: "#6a2639", symbol: "rose", initial: "" },
-    letter: { paper: "parchment", border: "vine", font: "fell-and-script", ink: "#43232c" },
+    envelope: { shape: "classic", material: "cotton", color: "#ffffff", ornament: "rose" },
+    seal: { shape: "round", color: "#6a2639", symbol: "spark", initial: "" },
+    letter: { paper: "parchment", border: "vine", font: "fell-and-script", ink: "#43232c", world: "luxury-vintage" },
     opening: { effect: "roses" },
     photos: { frame: "deckle-mount", transition: "rise" },
     music: { skin: "ivory" },
@@ -211,23 +222,23 @@ export const DESIGN_PRESETS: Record<string, CustomDesign> = {
     ...base,
     preset: "emerald-evening",
     background: { ...base.background, kind: "gradient", gradient: "emerald-night", color: "#0f2a24", color2: "#c9a45c", artwork: "honeysuckle", dim: 0.1 },
-    envelope: { shape: "deep", material: "velvet", color: "#163a31", ornament: "gold-edge" },
+    envelope: { shape: "classic", material: "velvet", color: "#163a31", ornament: "none" },
     seal: { shape: "round", color: "#b8955a", symbol: "spark", initial: "" },
     letter: { paper: "ivory", border: "double-gold", font: "quiet-sans", ink: "#1d2a26" },
-    opening: { effect: "stars" },
-    photos: { frame: "vellum-mount", transition: "zoom" },
+    opening: { effect: "gold" },
+    photos: { frame: "vellum-mount", transition: "rise" },
     music: { skin: "gold" },
-    closing: { atmosphere: "moonlit", animation: "gold" },
+    closing: { atmosphere: "moonlit", animation: "rising-lights" },
   },
   "peony-romance": {
     ...base,
     preset: "peony-romance",
     background: { ...base.background, kind: "scene", scene: "vintage-roses", artwork: "none", dim: 0.15, color: "#2a1c1e", color2: "#e8b4a8", gradient: "rose-dusk" },
     envelope: { shape: "classic", material: "satin", color: "#f2d3d6", ornament: "none" },
-    seal: { shape: "round", color: "#9b1c2c", symbol: "rose", initial: "", finish: "classic" },
-    letter: { paper: "floral", border: "none", font: "letter-italic", ink: "#5a2432" },
+    seal: { shape: "round", color: "#9b1c2c", symbol: "spark", initial: "", finish: "classic" },
+    letter: { paper: "floral", border: "none", font: "letter-italic", ink: "#5a2432", world: "romantic" },
     opening: { effect: "roses" },
-    photos: { frame: "white-border", transition: "rise" },
+    photos: { frame: "vellum-mount", transition: "rise" },
     music: { skin: "blush" },
     closing: { atmosphere: "candlelight", animation: "petals" },
   },
@@ -235,25 +246,25 @@ export const DESIGN_PRESETS: Record<string, CustomDesign> = {
     ...base,
     preset: "candlelit-evening",
     background: { ...base.background, kind: "scene", scene: "candlelight", artwork: "none", dim: 0.05, color: "#1a0e0a", color2: "#c9a45c", gradient: "rose-dusk" },
-    envelope: { shape: "deep", material: "velvet", color: "#5a1428", ornament: "gold-edge" },
-    seal: { shape: "scalloped", color: "#c9a45c", symbol: "spark", initial: "", finish: "metallic" },
+    envelope: { shape: "classic", material: "velvet", color: "#5a1428", ornament: "none" },
+    seal: { shape: "round", color: "#c9a45c", symbol: "spark", initial: "", finish: "metallic" },
     letter: { paper: "cardstock", border: "double-gold", font: "didone-display", ink: "#1f1a17" },
     opening: { effect: "gold" },
-    photos: { frame: "soft-shadow", transition: "dissolve" },
+    photos: { frame: "vellum-mount", transition: "rise" },
     music: { skin: "velvet" },
-    closing: { atmosphere: "golden-hour", animation: "gold" },
+    closing: { atmosphere: "golden-hour", animation: "rising-lights" },
   },
   "moonlit-serenity": {
     ...base,
     preset: "moonlit-serenity",
     background: { ...base.background, kind: "scene", scene: "moonlit", artwork: "none", dim: 0.05, color: "#0c1430", color2: "#a9b8e0", gradient: "midnight-gold" },
-    envelope: { shape: "straight", material: "matte", color: "#2a3358", ornament: "stars" },
-    seal: { shape: "round", color: "#a9adb5", symbol: "star", initial: "", finish: "metallic" },
+    envelope: { shape: "classic", material: "matte", color: "#2a3358", ornament: "none" },
+    seal: { shape: "round", color: "#a9adb5", symbol: "spark", initial: "", finish: "metallic" },
     letter: { paper: "vellum", border: "hairline", font: "ceremonial-garamond", ink: "#1d2238" },
-    opening: { effect: "stars" },
-    photos: { frame: "inset-hairline", transition: "dissolve" },
+    opening: { effect: "gold" },
+    photos: { frame: "inset-hairline", transition: "rise" },
     music: { skin: "pearl" },
-    closing: { atmosphere: "moonlit", animation: "stars" },
+    closing: { atmosphere: "moonlit", animation: "rising-lights" },
   },
 };
 export const PRESET_IDS = Object.keys(DESIGN_PRESETS);
@@ -400,8 +411,9 @@ export function roomBase(d: CustomDesign): string {
  * Every value is a validated #hex, a number, or a string authored above.
  */
 export function designVars(d: CustomDesign): Record<string, string> {
-  const paper = PAPER_BASE[d.letter.paper];
-  const ink = legibleInk(d.letter.ink, paper);
+  const world = d.letter.world ? getTemplate(d.letter.world) : undefined;
+  const paper = world ? world.spec.palette.card : PAPER_BASE[d.letter.paper];
+  const ink = world ? world.spec.palette.ink : legibleInk(d.letter.ink, paper);
   const dark = groundIsDark(d);
   const onGround = dark ? "#fbf3e6" : "#26191d";
   const b = d.background;
@@ -413,7 +425,7 @@ export function designVars(d: CustomDesign): Record<string, string> {
       : b.color;
   const seal = d.seal.color;
   const env = d.envelope.color;
-  const type = TYPE_PAIRS[d.letter.font as TypePairId];
+  const type = TYPE_PAIRS[(world ? world.spec.type : d.letter.font) as TypePairId];
   return {
     "--cy-ground": ground,
     "--cy-ground-color": b.color,
@@ -437,6 +449,7 @@ export function designVars(d: CustomDesign): Record<string, string> {
     "--cx-seal-mid": seal,
     "--cx-seal-lo": mixHex(seal, "#000000", 0.42),
     "--cy-seal-ink": legibleInk(mixHex(seal, "#000000", 0.55), seal),
+    "--cy-seal-filter": sealFilter(seal, d.seal.finish ?? "classic"),
     "--cy-accent": d.seal.color,
     "--cy-display": type.display,
     "--cy-text": type.text,
@@ -471,23 +484,68 @@ export function designAttrs(d: CustomDesign, hasBackdrop: boolean): Record<strin
     "data-cy-border": d.letter.border,
     "data-cy-music": d.music.skin,
     "data-cy-atmosphere": d.closing.atmosphere,
-    "data-cy-transition": d.photos.transition,
     "data-cy-dark": groundIsDark(d) ? "1" : "0",
     "data-cy-seal-finish": d.seal.finish ?? "classic",
+    "data-cy-world": d.letter.world ? (getTemplate(d.letter.world)?.spec.composition ?? "studio") : "studio",
   };
 }
 
-/** The opening film's particle set for this design (cinematic/prefetch.ts); null = the envelope opens without a film. */
-export function openingFilmKey(d: CustomDesign | null | undefined): string | null {
-  if (!d) return "romantic";
-  switch (d.opening.effect) {
-    case "roses":
-      return "romantic";
+/**
+ * The opening film for this design — always one of the production films
+ * (components/cinematic): the photographed rose petals (Romantic / Luxury
+ * Vintage), the cherry petals (Sakura Dream), or the Golden Stardust reveal.
+ * Effects offered by earlier versions of the Studio map onto these (they
+ * were generated stand-ins). null = the envelope opens without a film.
+ */
+export function openingFilm(d: CustomDesign | null | undefined): { key: string; variant: "C3" | "B" } | null {
+  switch (d?.opening.effect ?? "roses") {
     case "sakura":
-      return "sakura-dream";
+      return { key: "sakura-dream", variant: "C3" };
+    case "gold":
+    case "stars":
+      return { key: "romantic", variant: "B" };
     case "none":
       return null;
     default:
-      return `fx-${d.opening.effect}`;
+      return { key: "romantic", variant: "C3" };
   }
+}
+/** Back-compat name: the film's theme key, or null for no film. */
+export function openingFilmKey(d: CustomDesign | null | undefined): string | null {
+  return openingFilm(d)?.key ?? null;
+}
+
+/** The closing's particles, always a production asset (legacy generated effects map onto these). */
+export function closingDrift(d: CustomDesign): "petals" | "sakura" | "rising-lights" | "still" {
+  const a = d.closing.animation;
+  if (a === "still") return "still";
+  if (a === "rising-lights" || a === "stars" || a === "gold") return "rising-lights";
+  return d.opening.effect === "sakura" ? "sakura" : "petals";
+}
+
+/** The base colour of the photographed wax seal (public/customer/envelope/photo/seal.webp), measured. */
+const SEAL_PHOTO = { h: 3, s: 0.59, l: 0.19 };
+function hsl(hexColor: string): { h: number; s: number; l: number } {
+  const [r, g, b] = rgbOf(hexColor).map((v) => v / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l };
+  const dlt = max - min;
+  const s = l > 0.5 ? dlt / (2 - max - min) : dlt / (max + min);
+  const h = max === r ? (g - b) / dlt + (g < b ? 6 : 0) : max === g ? (b - r) / dlt + 2 : (r - g) / dlt + 4;
+  return { h: h * 60, s, l };
+}
+/**
+ * The photographed wax seal recoloured (the way Sakura Dream tints it):
+ * hue, saturation and lightness moved from the photo's own wax colour to the
+ * chosen one; the finish adjusts its sheen. Numbers only, so safe in CSS.
+ */
+export function sealFilter(color: string, finish: "classic" | "metallic" | "matte"): string {
+  const t = hsl(color);
+  const rot = Math.round(((t.h - SEAL_PHOTO.h + 540) % 360) - 180);
+  const sat = Math.min(2.2, Math.max(0.05, t.s / SEAL_PHOTO.s));
+  const bri = Math.min(3.6, Math.max(0.55, t.l / SEAL_PHOTO.l));
+  const fin = finish === "metallic" ? " contrast(1.18)" : finish === "matte" ? " contrast(0.88)" : "";
+  return `hue-rotate(${rot}deg) saturate(${sat.toFixed(2)}) brightness(${bri.toFixed(2)})${fin}`;
 }

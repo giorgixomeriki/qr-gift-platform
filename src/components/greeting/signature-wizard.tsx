@@ -10,9 +10,9 @@ import { BackButton, Brand, Dock, Mast, SealedEnvelope, SigAction, SigRoot, Step
 import { ThemeWorld } from "@/components/themes/theme-world";
 import { deleteContentAction, finalizeUploadAction, requestUploadAction, setDesignAction, updateMessageAction, viewPreviewAction } from "@/lib/greetings/actions";
 import { CUSTOM_TEMPLATE_ID } from "@/lib/templates/catalog";
-import { DEFAULT_DESIGN, designAttrs, designVars, groundIsDark, openingFilmKey, parseDesign, type CustomDesign } from "@/lib/designs/custom-design";
+import { DEFAULT_DESIGN, designAttrs, designVars, groundIsDark, openingFilm, parseDesign, type CustomDesign } from "@/lib/designs/custom-design";
 import { DesignProvider } from "@/components/themes/design-context";
-import { DesignSeal, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
+import { EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
 import { normalisePhoto } from "@/lib/client/normalise-photo";
 import { uploadToSignedUrl } from "@/lib/client/upload-to-signed-url";
 import { DesignStudio, type Backdrop } from "./design-studio";
@@ -266,6 +266,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
             uploadBackdrop={uploadBackdrop}
             removeBackdrop={removeBackdrop}
             onContinue={() => goToStep("create")}
+            musicEmbed={initial.musicEmbed}
           />
         </main>
       </SigRoot>,
@@ -453,7 +454,7 @@ function SignaturePreview({
       >
         {studio && <StudioRoom />}
         <span className="sig-window__line">{tt(`${themeKey}.opening`)}</span>
-        <SealedEnvelope small seal={studio ? <DesignSeal className="sig-env__wax" /> : undefined} ornament={studio ? <EnvelopeOrnament /> : undefined} />
+        <SealedEnvelope small ornament={studio ? <EnvelopeOrnament /> : undefined} />
         <span className="sig-window__cta">
           <PlayIcon size={14} weight="fill" aria-hidden />
           {ts("watch")}
@@ -528,15 +529,15 @@ function SignatureWatch({
   const t = useTranslations("wizard.preview");
   const tc = useTranslations("wizard.checkout");
   // The same C3 opening the recipient gets (no analytics: the interlude only loads its own assets).
-  const filmKey = themeKey === CUSTOM_TEMPLATE_ID ? openingFilmKey(content.design) : themeKey;
-  const opening = useC3Opening(filmKey ?? themeKey, content.photos);
+  const film = themeKey === CUSTOM_TEMPLATE_ID ? openingFilm(content.design) : { key: themeKey, variant: "C3" as const };
+  const opening = useC3Opening(film?.key ?? themeKey, content.photos, film?.variant);
   return (
     <GreetingRenderer
       themeKey={themeKey}
       content={content}
       mode="preview"
       musicEmbed={musicEmbed}
-      openingInterlude={filmKey ? opening : undefined}
+      openingInterlude={film ? opening : undefined}
       chrome={
         <button type="button" onClick={onClose} aria-label={tc("backToPreview")} className="reveal__ghost reveal__ghost--chip" data-testid="preview-close">
           <BackIcon size={16} aria-hidden />

@@ -24,10 +24,10 @@ const WAIT_LIGHT: CSSProperties = {
 type Controls = { reveal: () => void; done: () => void; pressedAt: number };
 
 /** GreetingRenderer's `openingInterlude` for C3, with the greeting's own photographs in the memory galaxy. */
-export function useC3Opening(themeKey: string, photos: { url: string }[]): (controls: Controls) => ReactNode {
+export function useC3Opening(themeKey: string, photos: { url: string }[], variant: "C3" | "B" = "C3"): (controls: Controls) => ReactNode {
   const tg = useTranslations("greeting");
   // Fetch the opening (code, three.js, petal photographs) right away, while the envelope is sealed.
-  useEffect(() => prefetchCinematic("C3", themeKey), [themeKey]);
+  useEffect(() => prefetchCinematic(variant, themeKey), [variant, themeKey]);
   // The galaxy shows the greeting's own photographs (the same URLs as the photo beats), never repeated.
   const galleryPhotos = useMemo(
     () => photos.map((p, i) => ({ url: p.url, alt: tg("photoAlt", { n: i + 1, total: photos.length }) })),
@@ -38,7 +38,7 @@ export function useC3Opening(themeKey: string, photos: { url: string }[]): (cont
       // While the opening's code is still arriving, the envelope's warm light already rises (CSS only).
       <Suspense fallback={<div aria-hidden style={WAIT_LIGHT} />}>
         <CinematicInterlude
-          variant="C3"
+          variant={variant}
           themeKey={themeKey}
           petalAtlas={petalAtlasFor(themeKey)}
           photos={galleryPhotos}
@@ -54,6 +54,6 @@ export function useC3Opening(themeKey: string, photos: { url: string }[]): (cont
         />
       </Suspense>
     ),
-    [themeKey, galleryPhotos, tg],
+    [themeKey, galleryPhotos, tg, variant],
   );
 }

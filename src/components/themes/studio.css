@@ -30,6 +30,8 @@
   --sk-sprig: var(--cy-sprig);
   --sk-seigaiha: var(--cy-seigaiha);
   --sk-ivory: var(--cy-paper);
+  --sk-petal: url(/customer/sakura/petal.svg);
+  --vt-rose: var(--cy-rose);
 }
 
 /* ---- Ground (shared by the world and the room) ------------------------------ */
@@ -260,10 +262,8 @@
   width: 13cqw;
   aspect-ratio: 1;
 }
-.cy__seal svg {
-  display: block;
+.cy__seal .cy-pseal {
   width: 100%;
-  height: 100%;
 }
 .cy-seal__initial {
   font-family: var(--cy-display);
@@ -557,12 +557,14 @@
 :is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"]:not([data-cy-env-shape="classic"]) :is(.sx-env__pocket, .sig-env__pocket)::before {
   display: none;
 }
-/* The sender's seal replaces the photographed one. */
+/* The seal: the photographed wax, recoloured (designVars --cy-seal-filter). */
 :is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"] :is(.sx-env__seal, .sig-env > .sig-env__seal):not([data-envelope="classic"] *)::before {
-  display: none;
+  filter: var(--cy-seal-filter);
 }
-:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"] :is(.sx-env__wax, .sig-env__wax) {
-  opacity: 1;
+.cy-pseal {
+  display: block;
+  aspect-ratio: 1;
+  background: url(/customer/envelope/photo/seal.webp) center / 100% 100% no-repeat;
 }
 /* Ornaments over the pocket. */
 .cy-ornament {

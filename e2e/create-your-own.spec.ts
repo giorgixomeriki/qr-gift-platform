@@ -63,10 +63,10 @@ test.describe("Create Your Own", () => {
 
     const studio = page.getByTestId("design-studio");
     await expect(studio).toBeVisible();
-    // The nine parts, as a 3 × 3 grid of cards.
-    await expect(page.locator(".cy-cat")).toHaveCount(9);
+    // Nine guided steps, each reachable from the step bar.
+    await expect(page.locator(".cy-step")).toHaveCount(9);
     const refine = async () => page.getByTestId("design-refine").locator("summary").click();
-    const back = async () => page.getByTestId("design-back").click();
+    const back = async () => {};
 
     await page.getByTestId("design-tab-inspiration").click();
     await page.getByTestId("design-preset-midnight-gold").click();
@@ -75,7 +75,7 @@ test.describe("Create Your Own", () => {
 
     // Seal: a heart in a colour of the sender's own.
     await page.getByTestId("design-tab-seal").click();
-    await page.getByTestId("design-seal-symbol").locator('[data-value="heart"]').click();
+    await page.getByTestId("design-seal-styles").locator('[data-value="deep-red"]').click();
     await refine();
     await page.getByTestId("design-seal-color-custom").click();
     await page.getByRole("dialog").getByRole("textbox").fill("b03a5b");
@@ -84,6 +84,7 @@ test.describe("Create Your Own", () => {
 
     // Letter: pale ink on pale paper is corrected for contrast.
     await page.getByTestId("design-tab-letter").click();
+    await page.getByTestId("design-letter-own").locator('[data-value="ivory-sheet"]').click();
     await refine();
     await page.getByTestId("design-letter-paper").locator('[data-value="ivory"]').click();
     await page.getByTestId("design-letter-ink").locator('[aria-label="#f3e6c4"]').click();
@@ -110,7 +111,7 @@ test.describe("Create Your Own", () => {
     await expect(page.getByTestId("design-opening-effect").locator('[data-value="butterflies"]')).toHaveAttribute("aria-checked", "true");
     await back();
 
-    await page.getByTestId("design-continue").click();
+    await page.getByTestId("design-finish").click();
     await expect(page.getByTestId("create-step")).toHaveAttribute("data-composition", "studio");
     await page.getByTestId("message-textarea").fill(MESSAGE);
     await page.getByTestId("wizard-continue").click();
@@ -142,7 +143,8 @@ test.describe("Create Your Own", () => {
     expect(await designSignature(page)).toEqual(senderSignature);
     // The background is the private photo, signed for this view (never a stored URL).
     await expect(page.locator(".cy-room__photo")).toHaveAttribute("src", /\/storage\/v1\/object\/sign\//);
-    await expect(page.locator(".sx-env .cy-seal")).toHaveAttribute("data-shape", "octagon");
+    // The photographed wax seal, recoloured to the sender's colour.
+    await expect(reveal).toHaveAttribute("data-cy-seal-finish", /classic|metallic|matte/);
 
     await page.getByTestId("greeting-tap-to-open").tap();
     const beat = page.getByTestId("greeting-message-beat");

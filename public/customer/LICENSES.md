@@ -228,20 +228,21 @@ The opening film's cherry petals (`public/customer/cinematic/petals-sakura-{2048
 rose atlas's layout) are original too (`washi_petals.py`). Type: Shippori Mincho, Latin subset
 (`public/fonts/themes/shippori-mincho-latin.woff2`, SIL OFL 1.1, `public/fonts/themes/OFL-shipporimincho.txt`; from Google Fonts).
 
-## cinematic/fx-* (Create Your Own, the ninth world — added 2026-11-29)
+## studio/ (Create Your Own, the ninth world — 2026-11-30)
 
 | | |
 |---|---|
-| Files | `cinematic/fx-{butterflies,hearts,stars,gold}-{2048,1024}.webp` — the opening film's particles for a sender's own design (8 shapes × 4 colour grades, the rose atlas's layout) |
-| Source | Original, QR Starr (2026-11-29), procedurally drawn: `docs/design/create-your-own/build/fx_atlases.py` (Python, Pillow) |
+| Files | `studio/{velvet,satin,candlelight,moonlit,studio}-{1080,720}.webp` — rendered fabric drapes, candle bokeh, moonlit sky, paper studio sweep |
+| Source | Original, QR Starr (2026-11-30), procedural: `docs/design/create-your-own/build/scenes.py` (numpy, scipy, Pillow) |
 | Licence | QR Starr's own; no attribution required |
-| Where used | The C3 opening film (`src/components/cinematic/prefetch.ts`), the closing particles and the Design Studio's cards (`src/components/themes/studio-art.tsx`, `src/components/greeting/design-studio.tsx`) |
+| Where used | Create Your Own backgrounds and the velvet music card (`src/components/themes/studio.css`) |
 
-Create Your Own otherwise reuses, unmodified, the eight worlds' artwork listed above (sakura dusk/bough/sprig/washi/seigaiha,
-the Redouté rose, the Linotype vine, the olive and honeysuckle engravings, the parchment fibre, linen and paper tooth, the
-celebration and romantic stills, the photographic envelope). The sender's own seal shapes and symbols are inline SVG drawn in
-`studio-art.tsx` (original). UI libraries added (all MIT): `@radix-ui/react-tabs`, `@radix-ui/react-dialog`,
-`@radix-ui/react-slider`, `react-colorful`, `react-easy-crop`.
+Create Your Own otherwise reuses, unmodified, the eight worlds' own components and artwork: the photographed envelope and
+wax seal (`envelope/photo/`, the seal recoloured by CSS filter as Sakura Dream does), Luxury Vintage's rose and Sakura Dream's
+sprig envelopes, the eight letter worlds, the C3 petal films and the Golden Stardust film, Sakura Dream's petal drift, the
+seven photo mounts, and the home page's Unsplash photographs and CC0 paintings (`docs/design/site-redesign/ASSETS.md`).
+Generated particle atlases from the first Studio version (fx-*) were removed on 2026-11-30.
+UI libraries (MIT): `@radix-ui/react-dialog`, `@radix-ui/react-slider`, `react-colorful`, `react-easy-crop`.
 
 ## Reuse on the public home page (2026-10-21, design/public-site-redesign)
 

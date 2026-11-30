@@ -63,7 +63,8 @@
 }
 
 /* ---- Preview window: the rose is pressed onto the envelope's pocket. */
-.sig-window[data-composition="keepsake"] .sig-env__pocket::after {
+.sig-window[data-composition="keepsake"] .sig-env__pocket::after,
+:is(.sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-ornament="rose"] .sig-env__pocket::after {
   content: "";
   position: absolute;
   left: 4%;

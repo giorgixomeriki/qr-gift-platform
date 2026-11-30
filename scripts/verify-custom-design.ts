@@ -98,7 +98,7 @@ for (const [section, styles] of Object.entries(STYLE_SETS)) {
 }
 
 console.log("3. CSS values");
-const SAFE = /^(#[0-9a-f]{6}|-?\d+(\.\d+)?%?|rgb\(\d{1,3} \d{1,3} \d{1,3} \/ 0\.\d+\)|(radial|linear)-gradient\([#0-9a-z%(),.\s/-]+\)|"QS [A-Za-z ]+",[" A-Za-z,-]+|\d{1,3} \d{1,3} \d{1,3})$/i;
+const SAFE = /^(hue-rotate\(-?\d+deg\) saturate\([\d.]+\) brightness\([\d.]+\)( contrast\([\d.]+\))?|#[0-9a-f]{6}|-?\d+(\.\d+)?%?|rgb\(\d{1,3} \d{1,3} \d{1,3} \/ 0\.\d+\)|(radial|linear)-gradient\([#0-9a-z%(),.\s/-]+\)|"QS [A-Za-z ]+",[" A-Za-z,-]+|\d{1,3} \d{1,3} \d{1,3})$/i;
 for (const d of Object.values(DESIGN_PRESETS)) {
   for (const [k, v] of Object.entries(designVars(d))) {
     if (!SAFE.test(v)) check(false, `${d.preset}: ${k} = ${v} is not an expected CSS value`);
@@ -136,6 +136,7 @@ const groups: Record<string, readonly string[]> = {
   presets: Object.keys(DESIGN_PRESETS),
   presetMoods: Object.keys(DESIGN_PRESETS),
   finish: SEAL_FINISHES,
+  letterWorlds: [],
   effectMoods: OPENING_EFFECTS,
   subtitles: ["inspiration", "background", "envelope", "seal", "letter", "opening", "photos", "music", "closing"],
   tabs: ["inspiration", "background", "envelope", "seal", "letter", "opening", "photos", "music", "closing"],

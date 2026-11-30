@@ -34,56 +34,58 @@ export const BACKGROUND_STYLES: StudioStyle<"background">[] = [
   { id: "emerald-night", group: "neutral", patch: { kind: "gradient", gradient: "emerald-night", artwork: "none", dim: 0.1 } },
 ];
 
+/** Envelopes: the photographed QR Starr envelope — as the curated themes dress it, or in another paper colour. */
 export const ENVELOPE_STYLES: StudioStyle<"envelope">[] = [
-  { id: "ivory-paper", patch: { material: "cotton", color: "#f3ead9", ornament: "gold-edge" } },
-  { id: "embossed-classic", patch: { material: "embossed", color: "#efe5d3", ornament: "none", shape: "classic" } },
-  { id: "kraft", patch: { material: "kraft", color: "#c9a27a", ornament: "none" } },
-  { id: "burgundy-velvet", patch: { material: "velvet", color: "#5a1428", ornament: "gold-edge" } },
-  { id: "navy-velvet", patch: { material: "velvet", color: "#1b2340", ornament: "stars" } },
-  { id: "blush-satin", patch: { material: "satin", color: "#f2d3d6", ornament: "none" } },
-  { id: "champagne-satin", patch: { material: "satin", color: "#ecdcc0", ornament: "gold-edge" } },
-  { id: "matte-charcoal", patch: { material: "matte", color: "#3a3a3e", ornament: "none" } },
-  { id: "pearl", patch: { material: "pearl", color: "#f6eef0", ornament: "sakura-sprig" } },
+  { id: "signature", patch: { shape: "classic", material: "embossed", color: "#ffffff", ornament: "none" } },
+  { id: "luxury-vintage", patch: { shape: "classic", material: "cotton", color: "#ffffff", ornament: "rose" } },
+  { id: "sakura-dream", patch: { shape: "classic", material: "cotton", color: "#ffffff", ornament: "sakura-sprig" } },
+  { id: "kraft", patch: { shape: "classic", material: "kraft", color: "#c9a27a", ornament: "none" } },
+  { id: "blush-satin", patch: { shape: "classic", material: "satin", color: "#f2d3d6", ornament: "none" } },
+  { id: "champagne-satin", patch: { shape: "classic", material: "satin", color: "#ecdcc0", ornament: "none" } },
+  { id: "burgundy-velvet", patch: { shape: "classic", material: "velvet", color: "#5a1428", ornament: "none" } },
+  { id: "navy-velvet", patch: { shape: "classic", material: "velvet", color: "#1b2340", ornament: "none" } },
+  { id: "emerald-velvet", patch: { shape: "classic", material: "velvet", color: "#163a31", ornament: "none" } },
 ];
 
+/** Seals: the photographed wax seal, in a wax colour and finish. */
 export const SEAL_STYLES: StudioStyle<"seal">[] = [
-  { id: "classic-burgundy", patch: { color: "#7a1f35", finish: "classic" } },
-  { id: "deep-red", patch: { color: "#9b1c2c", finish: "classic" } },
-  { id: "gold-metallic", patch: { color: "#c9a45c", finish: "metallic" } },
-  { id: "silver-metallic", patch: { color: "#a9adb5", finish: "metallic" } },
-  { id: "ivory-matte", patch: { color: "#e9e0cf", finish: "matte" } },
-  { id: "forest-green", patch: { color: "#2f5a4c", finish: "classic" } },
-  { id: "navy", patch: { color: "#1b2340", finish: "classic" } },
-  { id: "rose-matte", patch: { color: "#c4607f", finish: "matte" } },
-  { id: "black-cherry", patch: { color: "#3a0f1a", finish: "metallic" } },
+  { id: "classic-burgundy", patch: { color: "#4d1613", finish: "classic", shape: "round", symbol: "spark" } },
+  { id: "deep-red", patch: { color: "#8a1620", finish: "classic", shape: "round", symbol: "spark" } },
+  { id: "rose", patch: { color: "#a8455e", finish: "classic", shape: "round", symbol: "spark" } },
+  { id: "gold-metallic", patch: { color: "#8a6a2a", finish: "metallic", shape: "round", symbol: "spark" } },
+  { id: "silver-metallic", patch: { color: "#5e6066", finish: "metallic", shape: "round", symbol: "spark" } },
+  { id: "ivory-matte", patch: { color: "#9b8f7a", finish: "matte", shape: "round", symbol: "spark" } },
+  { id: "forest-green", patch: { color: "#1e4034", finish: "classic", shape: "round", symbol: "spark" } },
+  { id: "navy", patch: { color: "#1a2448", finish: "classic", shape: "round", symbol: "spark" } },
+  { id: "black-cherry", patch: { color: "#2a0a12", finish: "metallic", shape: "round", symbol: "spark" } },
 ];
 
+/** Stationery for the sender's own letter (used when the letter is not one of the eight worlds). */
 export const LETTER_STYLES: StudioStyle<"letter">[] = [
   { id: "ivory-sheet", patch: { paper: "ivory", border: "hairline", font: "letter-italic", ink: "#3a1f28" } },
   { id: "textured-cotton", patch: { paper: "linen", border: "none", font: "ceremonial-garamond", ink: "#2f2a1f" } },
   { id: "aged-parchment", patch: { paper: "parchment", border: "vine", font: "fell-and-script", ink: "#43232c" } },
   { id: "formal", patch: { paper: "cardstock", border: "double-gold", font: "didone-display", ink: "#1f1a17" } },
   { id: "romantic-floral", patch: { paper: "floral", border: "none", font: "letter-italic", ink: "#5a2432" } },
-  { id: "card-stock", patch: { paper: "cardstock", border: "deckle", font: "quiet-sans", ink: "#26221e" } },
   { id: "washi", patch: { paper: "washi", border: "seigaiha", font: "mincho", ink: "#2b2541" } },
-  { id: "midnight", patch: { paper: "midnight", border: "hairline", font: "didone-display", ink: "#f3e6c4" } },
-  { id: "blush-note", patch: { paper: "blush", border: "dots", font: "soft-poster", ink: "#4a1f2b" } },
 ];
 
+/** Photos: the eight worlds' own mounts, each with its native entrance (reveal.css, sakura-dream.css). */
 export const PHOTO_STYLES: StudioStyle<"photos">[] = [
-  { id: "printed", patch: { frame: "deckle-mount", transition: "rise" } },
-  { id: "white-border", patch: { frame: "white-border", transition: "rise" } },
-  { id: "soft-shadow", patch: { frame: "soft-shadow", transition: "dissolve" } },
-  { id: "fine-art", patch: { frame: "inset-hairline", transition: "dissolve" } },
-  { id: "modern-card", patch: { frame: "plain", transition: "slide" } },
-  { id: "cinematic", patch: { frame: "full-bleed", transition: "zoom" } },
+  { id: "romantic", patch: { frame: "vellum-mount", transition: "rise" } },
+  { id: "luxury-vintage", patch: { frame: "deckle-mount", transition: "rise" } },
+  { id: "sakura-dream", patch: { frame: "washi-mount", transition: "rise" } },
+  { id: "birthday", patch: { frame: "cut-paper-slip", transition: "rise" } },
+  { id: "elegant", patch: { frame: "inset-hairline", transition: "rise" } },
+  { id: "celebration", patch: { frame: "full-bleed", transition: "rise" } },
+  { id: "minimal", patch: { frame: "plain", transition: "rise" } },
 ];
 
 export const CLOSING_STYLES: StudioStyle<"closing">[] = [
   { id: "romantic-glow", patch: { atmosphere: "candlelight", animation: "petals" } },
-  { id: "dreamy-floral", patch: { atmosphere: "rose-dusk", animation: "butterflies" } },
-  { id: "moonlit-serenity", patch: { atmosphere: "moonlit", animation: "stars" } },
-  { id: "gold-sparkle", patch: { atmosphere: "golden-hour", animation: "gold" } },
+  { id: "dreamy-floral", patch: { atmosphere: "rose-dusk", animation: "petals" } },
+  { id: "moonlit-serenity", patch: { atmosphere: "moonlit", animation: "rising-lights" } },
+  { id: "gold-sparkle", patch: { atmosphere: "golden-hour", animation: "rising-lights" } },
   { id: "elegant-fade", patch: { atmosphere: "soft-fade", animation: "still" } },
   { id: "celebration", patch: { atmosphere: "festive", animation: "rising-lights" } },
 ];

@@ -490,14 +490,14 @@
         "straight": "Straight"
       },
       "material": {
-        "cotton": "Cotton",
+        "cotton": "Plain paper",
         "linen": "Linen",
         "kraft": "Kraft",
         "pearl": "Pearl",
         "velvet": "Velvet",
         "satin": "Satin",
         "matte": "Matte",
-        "embossed": "Embossed"
+        "embossed": "Embossed (original)"
       },
       "ornament": {
         "none": "None",
@@ -559,7 +559,7 @@
         "butterflies": "Butterflies",
         "hearts": "Hearts",
         "stars": "Stars",
-        "gold": "Golden particles",
+        "gold": "Golden stardust",
         "none": "Simply open"
       },
       "frame": {
@@ -637,13 +637,13 @@
         "moonlit-serenity": "Quiet and dreamy"
       },
       "effectMoods": {
-        "roses": "Velvet petals drift up",
-        "sakura": "Cherry blossom in the air",
+        "roses": "Real petals burst toward you",
+        "sakura": "Cherry petals in the air",
         "butterflies": "A flutter of wings",
         "hearts": "Soft hearts rise",
         "stars": "Starlight sparkles",
-        "gold": "A shimmer of gold",
-        "none": "A calm, elegant reveal"
+        "gold": "A helix of gold dust rises",
+        "none": "The envelope opens, calmly"
       },
       "bgGroups": {
         "floral": "Flowers",
@@ -687,7 +687,11 @@
           "blush-satin": "Blush satin",
           "champagne-satin": "Champagne satin",
           "matte-charcoal": "Matte charcoal",
-          "pearl": "Pearl"
+          "pearl": "Pearl",
+          "signature": "QR Starr signature",
+          "luxury-vintage": "Luxury Vintage rose",
+          "sakura-dream": "Sakura Dream sprig",
+          "emerald-velvet": "Emerald velvet"
         },
         "seal": {
           "classic-burgundy": "Classic burgundy",
@@ -698,7 +702,8 @@
           "forest-green": "Forest green",
           "navy": "Navy",
           "rose-matte": "Rose matte",
-          "black-cherry": "Black cherry"
+          "black-cherry": "Black cherry",
+          "rose": "Rose wax"
         },
         "letter": {
           "ivory-sheet": "Elegant ivory",
@@ -717,7 +722,14 @@
           "soft-shadow": "Soft shadow",
           "fine-art": "Fine-art print",
           "modern-card": "Minimal modern",
-          "cinematic": "Cinematic"
+          "cinematic": "Cinematic",
+          "romantic": "Romantic · vellum mount",
+          "luxury-vintage": "Vintage · deckle mount",
+          "sakura-dream": "Sakura · washi mount",
+          "birthday": "Birthday · cut paper",
+          "elegant": "Elegant · gallery hairline",
+          "celebration": "Celebration · full bleed",
+          "minimal": "Minimal · plain"
         },
         "closing": {
           "romantic-glow": "Romantic glow",
@@ -728,14 +740,23 @@
           "celebration": "Celebratory glow"
         }
       },
-      "finish": "Finish",
+      "finish": {
+        "classic": "Classic wax",
+        "metallic": "Metallic",
+        "matte": "Matte"
+      },
       "stepOf": "Step {n} of {total}",
       "fullPreview": "Full screen",
       "back": "Back",
       "next": "Next",
       "skip": "Skip",
       "finishDesign": "Finish design",
-      "usePreset": "Use this design"
+      "usePreset": "Use this design",
+      "letterWorlds": "Letters from our designs",
+      "ownStationery": "Your own stationery",
+      "photoStyles": "Photo mounts from our designs",
+      "backToEditing": "Back to editing",
+      "finishNow": "Finish"
     }
   },
   "greeting": {

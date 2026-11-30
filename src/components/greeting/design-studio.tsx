@@ -29,7 +29,6 @@ import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { SealedEnvelope } from "@/components/signature/chrome";
 import { DesignProvider, useStudioProps } from "@/components/themes/design-context";
-import { SPARK_PATH } from "@/components/ui/logo";
 import { DesignDrift, DesignSeal, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
 import { ThemeWorld } from "@/components/themes/theme-world";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
@@ -39,33 +38,25 @@ import { TYPE_PAIRS } from "@/lib/templates/vocabulary";
 import {
   ARTWORK_IDS,
   BACKGROUND_KINDS,
-  CLOSING_ANIMATIONS,
   CLOSING_ATMOSPHERES,
   DEFAULT_DESIGN,
   DESIGN_FONTS,
   DESIGN_PRESETS,
   designAttrs,
   designVars,
-  ENVELOPE_MATERIALS,
-  ENVELOPE_ORNAMENTS,
-  ENVELOPE_SHAPES,
   GRADIENT_IDS,
   GRADIENTS,
   legibleInk,
   MUSIC_SKINS,
-  openingFilmKey,
-  OPENING_EFFECTS,
+  openingFilm,
+  LETTER_WORLDS,
   PAPER_BASE,
   PAPER_BORDERS,
   PAPER_STOCKS,
-  PHOTO_FRAMES,
-  PHOTO_TRANSITIONS,
   PRESET_IDS,
   resetSection,
   SCENE_IDS,
   SEAL_FINISHES,
-  SEAL_SHAPES,
-  SEAL_SYMBOLS,
   TEXTURE_IDS,
   type CustomDesign,
   type DesignSection,
@@ -74,6 +65,8 @@ import { BACKGROUND_STYLES, CLOSING_STYLES, ENVELOPE_STYLES, LETTER_STYLES, PHOT
 import { GreetingRenderer, type GreetingRenderContent } from "./greeting-renderer";
 import { OurSong } from "./our-song";
 import type { MusicRef } from "@/lib/music/link";
+import type { MusicEmbedFlags } from "@/lib/music/flag";
+import { getTemplate } from "@/lib/templates/catalog";
 import "./design-studio.css";
 
 /**
@@ -94,6 +87,9 @@ import "./design-studio.css";
  */
 
 const SAVE_MS = 700;
+const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
+/** Which template draws the letter: one of the eight worlds, or the sender's own stationery. */
+const letterKey = (d: CustomDesign) => d.letter.world ?? CUSTOM_TEMPLATE_ID;
 type SaveState = "idle" | "saving" | "saved" | "error";
 export type Backdrop = { contentId: string | null; url: string } | null;
 
@@ -120,6 +116,13 @@ const SECTION_OF: Record<TabId, DesignSection | null> = {
   music: "music",
   closing: "closing",
 };
+
+/** Envelope papers offered: the photographed envelope as-is (embossed / plain) or in a real paper finish. */
+const REAL_MATERIALS = ["embossed", "cotton", "kraft", "satin", "velvet"] as const;
+/** Openings offered: the production films only (components/cinematic). */
+const REAL_EFFECTS = ["roses", "sakura", "gold", "none"] as const;
+/** Closing particles offered: production assets only (custom-design.ts closingDrift). */
+const REAL_DRIFTS = ["petals", "rising-lights", "still"] as const;
 
 const STEP_IDS = CATEGORIES.map((c) => c.id) as TabId[];
 const isStep = (v: string | null): v is TabId => !!v && (STEP_IDS as string[]).includes(v);
@@ -169,17 +172,11 @@ const FX_ATLAS: Record<string, string> = {
   roses: "/customer/cinematic/petals-1024.webp",
   petals: "/customer/cinematic/petals-1024.webp",
   sakura: "/customer/cinematic/petals-sakura-1024.webp",
-  butterflies: "/customer/cinematic/fx-butterflies-1024.webp",
-  hearts: "/customer/cinematic/fx-hearts-1024.webp",
-  stars: "/customer/cinematic/fx-stars-1024.webp",
-  gold: "/customer/cinematic/fx-gold-1024.webp",
 };
 /** A real photograph to show the photo styles on before the sender has added their own (Unsplash License). */
 const SAMPLE_PHOTO = "/site/photos/bouquet-garden-480.webp";
 const BG_GROUPS = ["floral", "painted", "glow", "night", "interior", "fabric", "paper", "neutral"] as const;
 
-/** Initial letters a seal accepts (mirrors custom-design.ts INITIAL). */
-const INITIAL = /^[A-Za-z0-9ა-ჺ]$/u;
 
 export function DesignStudio({
   design,
@@ -191,7 +188,10 @@ export function DesignStudio({
   uploadBackdrop,
   removeBackdrop,
   onContinue,
+  musicEmbed = NO_EMBED,
 }: {
+  /** The server's music embed flags (lib/music/flag.ts): the same Our Song player the eight themes use. */
+  musicEmbed?: MusicEmbedFlags;
   design: CustomDesign;
   onChange: (next: CustomDesign) => void;
   backdrop: Backdrop;
@@ -334,7 +334,7 @@ export function DesignStudio({
               ) : status === "error" ? t("saveError") : null}
             </p>
             <button type="button" className="cy-finish" onClick={() => void handleContinue()} data-testid="design-finish">
-              {t("finish")}
+              {t("finishNow")}
             </button>
           </div>
           <div className="cy-progress__bar" aria-hidden>
@@ -386,7 +386,7 @@ export function DesignStudio({
         {/* Live preview, compact; "Full screen" plays the recipient's real greeting. */}
         <section className="cy-preview" style={vars} {...attrs} data-composition="studio" data-view={previewFor(tab)} aria-label={t("preview")} data-testid="design-preview">
           <StudioRoom />
-          <PreviewStage tab={tab} design={design} sample={sample} opening={tt(`${CUSTOM_TEMPLATE_ID}.opening`)} ending={tt(`${CUSTOM_TEMPLATE_ID}.ending`)} content={content} photoSrc={photoSrc} />
+          <PreviewStage tab={tab} design={design} sample={sample} opening={tt(`${CUSTOM_TEMPLATE_ID}.opening`)} ending={tt(`${CUSTOM_TEMPLATE_ID}.ending`)} content={content} photoSrc={photoSrc} musicEmbed={musicEmbed} />
           <button type="button" className="cy-preview__watch" onClick={() => setWatching(true)} data-testid="design-watch">
             <ArrowsOutSimple size={15} weight="bold" aria-hidden />
             {t("fullPreview")}
@@ -419,7 +419,7 @@ export function DesignStudio({
                       >
                         <StudioRoom />
                         <span className="cy-card__world">
-                          <ThemeWorld themeKey={CUSTOM_TEMPLATE_ID} opening="" message="" near={false} />
+                          <ThemeWorld themeKey={letterKey(p)} opening="" message="" near={false} />
                         </span>
                       </StyleCard>
                     );
@@ -545,30 +545,20 @@ export function DesignStudio({
                   columns={3}
                   render={() => (
                     <span className="cy-card__env">
-                      <SealedEnvelope small seal={<DesignSeal className="sig-env__wax" />} ornament={<EnvelopeOrnament />} />
+                      <SealedEnvelope small ornament={<EnvelopeOrnament />} />
                     </span>
                   )}
                 />
                 <Refine>
                   <ColorField label={t("color")} value={design.envelope.color} palette={PALETTES.envelope} onPick={(color) => set("envelope", { color })} testId="design-env-color" />
-                  <Choices label={t("groups.shape")} value={design.envelope.shape} options={ENVELOPE_SHAPES} name={(id) => t(`shape.${id}`)} onPick={(shape) => set("envelope", { shape })} swatch={(id) => <MiniEnvelope shape={id} />} testId="design-env-shape" />
                   <Choices
                     label={t("groups.material")}
                     value={design.envelope.material}
-                    options={ENVELOPE_MATERIALS}
+                    options={REAL_MATERIALS}
                     name={(id) => t(`material.${id}`)}
                     onPick={(material) => set("envelope", { material })}
                     swatch={(id) => <span className="cy-sw cy-sw--material" data-cy-env-material={id} />}
                     testId="design-env-material"
-                  />
-                  <Choices
-                    label={t("groups.ornament")}
-                    value={design.envelope.ornament}
-                    options={ENVELOPE_ORNAMENTS}
-                    name={(id) => t(`ornament.${id}`)}
-                    onPick={(ornament) => set("envelope", { ornament })}
-                    swatch={(id) => <span className="cy-sw cy-sw--ornament" data-ornament={id} />}
-                    testId="design-env-ornament"
                   />
                 </Refine>
               </>
@@ -577,36 +567,6 @@ export function DesignStudio({
             {tab === "seal" && (
               <>
                 <Styles design={design} backdropUrl={backdrop?.url ?? null} onApply={set} sectionKey="seal" styles={SEAL_STYLES} label={t("readyMade")} testId="design-seal-styles" columns={3} render={(d) => <DesignSeal className="cy-card__seal" seal={d.seal} />} />
-                <Choices
-                  label={t("groups.symbol")}
-                  value={design.seal.symbol}
-                  options={SEAL_SYMBOLS}
-                  name={(id) => t(`symbol.${id}`)}
-                  onPick={(symbol) => set("seal", { symbol, ...(symbol === "initial" && !design.seal.initial && { initial: "A" }) })}
-                  swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, symbol: id, initial: design.seal.initial || "A" }} />}
-                  testId="design-seal-symbol"
-                />
-                {design.seal.symbol === "initial" && (
-                  <label className="cy-field">
-                    <span className="cy-group__label">{t("groups.initial")}</span>
-                    <input
-                      className="cy-input cy-input--initial"
-                      value={design.seal.initial}
-                      maxLength={2}
-                      inputMode="text"
-                      autoCapitalize="characters"
-                      aria-describedby="cy-initial-hint"
-                      onChange={(e) => {
-                        const ch = [...e.target.value.trim()].pop() ?? "";
-                        if (ch === "" || INITIAL.test(ch)) set("seal", { initial: ch.toUpperCase() });
-                      }}
-                      data-testid="design-seal-initial"
-                    />
-                    <span id="cy-initial-hint" className="cy-hint">
-                      {t("initialHint")}
-                    </span>
-                  </label>
-                )}
                 <Refine>
                   <ColorField label={t("color")} value={design.seal.color} palette={PALETTES.seal} onPick={(color) => set("seal", { color })} testId="design-seal-color" />
                   <Choices
@@ -618,38 +578,49 @@ export function DesignStudio({
                     swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, finish: id }} />}
                     testId="design-seal-finish"
                   />
-                  <Choices
-                    label={t("groups.shape")}
-                    value={design.seal.shape}
-                    options={SEAL_SHAPES}
-                    name={(id) => t(`sealShape.${id}`)}
-                    onPick={(shape) => set("seal", { shape })}
-                    swatch={(id) => <DesignSeal className="cy-sw-seal" seal={{ ...design.seal, shape: id }} />}
-                    testId="design-seal-shape"
-                  />
                 </Refine>
               </>
             )}
 
             {tab === "letter" && (
               <>
-                <Styles
-                  design={design}
-                  backdropUrl={backdrop?.url ?? null}
-                  onApply={set}
-                  sectionKey="letter"
-                  styles={LETTER_STYLES}
-                  label={t("readyMade")}
-                  testId="design-letter-styles"
-                  columns={3}
-                  render={() => <LetterMini text={t("letterSample")} />}
-                />
-                {inkAdjusted && (
+                <Gallery label={t("letterWorlds")} testId="design-letter-worlds" columns={2}>
+                  {LETTER_WORLDS.map((id) => {
+                    const d: CustomDesign = { ...design, letter: { ...design.letter, world: id } };
+                    return (
+                      <StyleCard key={id} id={id} on={design.letter.world === id} name={tt(`${id}.name`)} note={tt(`${id}.tagline`)} design={d} backdropUrl={backdrop?.url ?? null} onPick={() => set("letter", { world: id })} tall>
+                        <StudioRoom />
+                        <span className="cy-card__world">
+                          <ThemeWorld themeKey={id} opening="" message={t("letterSample")} near={false} />
+                        </span>
+                      </StyleCard>
+                    );
+                  })}
+                </Gallery>
+                <Gallery label={t("ownStationery")} testId="design-letter-own" columns={3}>
+                  {LETTER_STYLES.map((st) => {
+                    const d: CustomDesign = { ...design, letter: { ...design.letter, ...st.patch, world: undefined } };
+                    return (
+                      <StyleCard
+                        key={st.id}
+                        id={st.id}
+                        on={!design.letter.world && styleMatches(design.letter, st)}
+                        name={t(`styles.letter.${st.id}` as "title")}
+                        design={d}
+                        backdropUrl={backdrop?.url ?? null}
+                        onPick={() => onChange({ ...design, letter: { ...design.letter, ...st.patch, world: undefined } })}
+                      >
+                        <LetterMini text={t("letterSample")} />
+                      </StyleCard>
+                    );
+                  })}
+                </Gallery>
+                {!design.letter.world && inkAdjusted && (
                   <p className="cy-hint" role="note" data-testid="design-contrast-note">
                     {t("contrastNote")}
                   </p>
                 )}
-                <Refine>
+                {!design.letter.world && <Refine>
                   <Choices
                     label={t("groups.paper")}
                     value={design.letter.paper}
@@ -688,13 +659,13 @@ export function DesignStudio({
                     testId="design-letter-font"
                   />
                   <ColorField label={t("groups.ink")} value={design.letter.ink} palette={PALETTES.ink} onPick={(ink) => set("letter", { ink })} testId="design-letter-ink" />
-                </Refine>
+                </Refine>}
               </>
             )}
 
             {tab === "opening" && (
               <Gallery label={t("groups.effect")} testId="design-opening-effect" columns={2} radio>
-                {OPENING_EFFECTS.map((id) => (
+                {REAL_EFFECTS.map((id) => (
                   <StyleCard key={id} id={id} on={design.opening.effect === id} name={t(`effect.${id}`)} note={t(`effectMoods.${id}`)} design={design} backdropUrl={null} onPick={() => set("opening", { effect: id })} plain>
                     <span className="cy-card__fx">
                       <Sprite kind={id} large />
@@ -712,7 +683,7 @@ export function DesignStudio({
                   onApply={set}
                   sectionKey="photos"
                   styles={PHOTO_STYLES}
-                  label={t("readyMade")}
+                  label={t("photoStyles")}
                   testId="design-photo-styles"
                   columns={3}
                   render={(d) => (
@@ -724,34 +695,6 @@ export function DesignStudio({
                     </span>
                   )}
                 />
-                <Refine>
-                  <Choices
-                    label={t("groups.frame")}
-                    value={design.photos.frame}
-                    options={PHOTO_FRAMES}
-                    name={(id) => t(`frame.${id}`)}
-                    onPick={(frame) => set("photos", { frame })}
-                    swatch={(id) => (
-                      <span className="cy-sw cy-sw--frame" data-frame={id}>
-                        <i />
-                      </span>
-                    )}
-                    testId="design-photos-frame"
-                  />
-                  <Choices
-                    label={t("groups.transition")}
-                    value={design.photos.transition}
-                    options={PHOTO_TRANSITIONS}
-                    name={(id) => t(`transition.${id}`)}
-                    onPick={(transition) => set("photos", { transition })}
-                    swatch={(id) => (
-                      <span className="cy-sw cy-sw--transition" data-transition={id}>
-                        <i />
-                      </span>
-                    )}
-                    testId="design-photos-transition"
-                  />
-                </Refine>
               </>
             )}
 
@@ -759,7 +702,9 @@ export function DesignStudio({
               <Gallery label={t("groups.skin")} testId="design-music-skin" columns={2} radio>
                 {MUSIC_SKINS.map((id) => (
                   <StyleCard key={id} id={id} on={design.music.skin === id} name={t(`skin.${id}`)} design={{ ...design, music: { skin: id } }} backdropUrl={null} onPick={() => set("music", { skin: id })} plain>
-                    <MusicMini skin={id} />
+                    <span className="cy-card__song" inert>
+                      <OurSong music={content.music ?? SAMPLE_SONG} meta={content.musicMeta ?? null} embedAllowed={false} variant="beat" />
+                    </span>
                   </StyleCard>
                 ))}
               </Gallery>
@@ -799,7 +744,7 @@ export function DesignStudio({
                   <Choices
                     label={t("groups.animation")}
                     value={design.closing.animation}
-                    options={CLOSING_ANIMATIONS}
+                    options={REAL_DRIFTS}
                     name={(id) => t(`animation.${id}`)}
                     onPick={(animation) => set("closing", { animation })}
                     swatch={(id) => <Sprite kind={id} />}
@@ -849,7 +794,7 @@ export function DesignStudio({
           cancel={t("cancel")}
           onConfirm={() => onChange(structuredClone(DEFAULT_DESIGN))}
         />
-        {watching && <WatchDialog content={{ ...content, message: content.message || sample, design, backdrop: backdrop ? { url: backdrop.url } : null }} onClose={() => setWatching(false)} />}
+        {watching && <WatchDialog content={{ ...content, message: content.message || sample, design, backdrop: backdrop ? { url: backdrop.url } : null }} musicEmbed={musicEmbed} onClose={() => setWatching(false)} />}
       </div>
     </DesignProvider>
   );
@@ -864,13 +809,13 @@ function previewFor(tab: TabId): "world" | "envelope" | "closing" | "photo" | "m
 }
 
 /** What the preview shows for the part being designed — always the recipient's own components. */
-function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc }: { tab: TabId; design: CustomDesign; sample: string; opening: string; ending: string; content: GreetingRenderContent; photoSrc: string }) {
+function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc, musicEmbed }: { tab: TabId; design: CustomDesign; sample: string; opening: string; ending: string; content: GreetingRenderContent; photoSrc: string; musicEmbed: MusicEmbedFlags }) {
   const view = previewFor(tab);
   if (view === "envelope")
     return (
       <>
         <div className="cy-preview__envelope">
-          <SealedEnvelope seal={<DesignSeal className="sig-env__wax" />} ornament={<EnvelopeOrnament />} />
+          <SealedEnvelope ornament={<EnvelopeOrnament />} />
         </div>
         {tab === "opening" && design.opening.effect !== "none" && (
           <DesignDrift key={design.opening.effect} kind={design.opening.effect === "roses" || design.opening.effect === "sakura" ? "petals" : design.opening.effect} petals={design.opening.effect === "sakura" ? "sakura" : "roses"} />
@@ -889,17 +834,18 @@ function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc 
   if (view === "music")
     return (
       <div className="cy-preview__music" inert={!content.music}>
-        <OurSong music={content.music ?? SAMPLE_SONG} meta={content.musicMeta ?? null} embedAllowed={false} variant="beat" />
+        <OurSong music={content.music ?? SAMPLE_SONG} meta={content.musicMeta ?? null} embedAllowed={!!content.music && musicEmbed[content.music.provider]} variant="beat" />
       </div>
     );
+  const key = letterKey(design);
   return (
     <div className="cy-preview__world">
       <ThemeWorld
-        key={view === "closing" ? `close-${design.closing.atmosphere}-${design.closing.animation}` : "world"}
-        themeKey={CUSTOM_TEMPLATE_ID}
+        key={view === "closing" ? `close-${key}-${design.closing.atmosphere}-${design.closing.animation}` : `world-${key}`}
+        themeKey={key}
         opening={view === "closing" ? ending : opening}
         message={sample}
-        finale={view === "closing" ? "studio-close" : undefined}
+        finale={view === "closing" ? getTemplate(key)!.spec.finale : undefined}
         active={view === "closing"}
         fit
         className="cy-preview__tw"
@@ -1037,24 +983,6 @@ function LetterMini({ text }: { text: string }) {
             <DesignSeal />
           </span>
         </span>
-      </span>
-    </span>
-  );
-}
-
-/** The song card in a skin: a sleeve with the record half out, on the card's own stock. */
-function MusicMini({ skin }: { skin: CustomDesign["music"]["skin"] }) {
-  return (
-    <span className="cy-mm cy-sw--skin" data-cy-music={skin} aria-hidden>
-      <span className="cy-mm__disc" />
-      <span className="cy-mm__sleeve">
-        <svg viewBox="0 0 24 24">
-          <path d={SPARK_PATH} />
-        </svg>
-      </span>
-      <span className="cy-mm__lines">
-        <i />
-        <i />
       </span>
     </span>
   );
@@ -1359,10 +1287,10 @@ function ConfirmDialog({ open, onOpenChange, title, confirm, cancel, onConfirm }
 }
 
 /** "Watch it open": the real renderer, full screen — the recipient's exact greeting, with the film the design chose. */
-function WatchDialog({ content, onClose }: { content: GreetingRenderContent; onClose: () => void }) {
+function WatchDialog({ content, musicEmbed, onClose }: { content: GreetingRenderContent; musicEmbed: MusicEmbedFlags; onClose: () => void }) {
   const t = useTranslations("wizard.design");
-  const filmKey = openingFilmKey(content.design);
-  const opening = useC3Opening(filmKey ?? CUSTOM_TEMPLATE_ID, content.photos);
+  const film = openingFilm(content.design);
+  const opening = useC3Opening(film?.key ?? CUSTOM_TEMPLATE_ID, content.photos, film?.variant);
   return (
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
@@ -1373,10 +1301,12 @@ function WatchDialog({ content, onClose }: { content: GreetingRenderContent; onC
             content={content}
             mode="preview"
             embedded
-            openingInterlude={filmKey ? opening : undefined}
+            musicEmbed={musicEmbed}
+            openingInterlude={film ? opening : undefined}
             chrome={
-              <Dialog.Close className="reveal__ghost reveal__ghost--chip" aria-label={t("cancel")} data-testid="design-watch-close">
+              <Dialog.Close className="reveal__ghost reveal__ghost--chip" aria-label={t("backToEditing")} data-testid="design-watch-close">
                 <X size={16} aria-hidden />
+                <span>{t("backToEditing")}</span>
               </Dialog.Close>
             }
           />
@@ -1390,6 +1320,7 @@ function WatchDialog({ content, onClose }: { content: GreetingRenderContent; onC
 function Sprite({ kind, large = false }: { kind: string; large?: boolean }) {
   if (kind === "none" || kind === "still") return <span className="cy-sw cy-sw--none" />;
   if (kind === "rising-lights") return <span className="cy-sw cy-sw--lights" />;
+  if (kind === "gold" || kind === "stars") return <span className="cy-sw cy-sw--stardust" />;
   const src = FX_ATLAS[kind];
   return (
     <span className="cy-sw cy-sw--sprite" data-large={large || undefined}>
@@ -1400,16 +1331,3 @@ function Sprite({ kind, large = false }: { kind: string; large?: boolean }) {
   );
 }
 
-/** An envelope in miniature, cut to a shape (the selection card for envelope shapes). */
-function MiniEnvelope({ shape }: { shape: CustomDesign["envelope"]["shape"] }) {
-  const flap =
-    shape === "deep" ? "M2 4 L30 30 L58 4" : shape === "rounded" ? "M2 4 Q30 40 58 4" : shape === "straight" ? "M2 4 V15 H58 V4" : "M2 4 L30 24 L58 4";
-  return (
-    <svg viewBox="0 0 60 42" className="cy-sw cy-sw--env" aria-hidden>
-      <rect x="2" y="4" width="56" height="36" rx="2" fill="var(--cy-env)" stroke="var(--cy-env-deep)" strokeWidth="0.8" />
-      <path d="M2 40 L24 22 M58 40 L36 22" stroke="var(--cy-env-deep)" strokeWidth="0.8" fill="none" />
-      <path d={flap} fill="var(--cy-env-light)" stroke="var(--cy-env-deep)" strokeWidth="0.8" />
-      <circle cx="30" cy={shape === "straight" ? 15 : shape === "deep" ? 28 : shape === "rounded" ? 22 : 22} r="4.2" fill="var(--cy-seal)" />
-    </svg>
-  );
-}

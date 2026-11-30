@@ -9,7 +9,7 @@ import { prefetchMotion } from "@/components/themes/scenes/runtime";
 import { PetalDrift } from "@/components/themes/petal-drift";
 import { ThemeWorld } from "@/components/themes/theme-world";
 import { DesignProvider } from "@/components/themes/design-context";
-import { DesignDrift, DesignSeal, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
+import { ClosingDrift, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
 import { DEFAULT_DESIGN, designAttrs, designVars, groundIsDark, roomBase, type CustomDesign } from "@/lib/designs/custom-design";
 import { TYPE_PAIRS } from "@/lib/templates/vocabulary";
 import { Spark } from "@/components/ui/logo";
@@ -174,6 +174,11 @@ export function GreetingRenderer({
   // Create Your Own: the sender's design dresses the room, envelope, seal and world (same document in preview and for the recipient).
   const studio = world.composition === "studio";
   const design = content.design ?? DEFAULT_DESIGN;
+  // The letter can be one of the eight curated worlds, exactly as that theme draws it (its scene, ink and finale).
+  const letterTemplate = studio && design.letter.world ? getTemplate(design.letter.world) : undefined;
+  const worldKey = letterTemplate?.id ?? template.id;
+  const worldVersion = letterTemplate ? letterTemplate.version : template.version;
+  const finale = letterTemplate?.spec.finale ?? template.spec.finale;
 
   const beats = useMemo<Beat[]>(() => {
     const list: Beat[] = [{ kind: "opening" }];
@@ -288,11 +293,12 @@ export function GreetingRenderer({
 
   // Safety: the letter must arrive even if a scene never reports rest.
   const onMessage = beat.kind === "message";
+  const sceneMs = letterTemplate ? COMPOSITIONS[letterTemplate.spec.composition].sceneMs : composition.sceneMs;
   useEffect(() => {
     if (!onMessage || atRest) return;
-    const timer = window.setTimeout(() => setAtRest(true), composition.sceneMs + REST_GRACE_MS);
+    const timer = window.setTimeout(() => setAtRest(true), sceneMs + REST_GRACE_MS);
     return () => window.clearTimeout(timer);
-  }, [onMessage, atRest, runId, composition.sceneMs]);
+  }, [onMessage, atRest, runId, sceneMs]);
 
   // The world's rest-state assets. The room's texture and the paper tooth paint at once (the
   // envelope lies on them), so they are preloaded. The world's own artwork only paints once the
@@ -342,7 +348,7 @@ export function GreetingRenderer({
     >
       {studio && <StudioRoom />}
       {COMPOSITIONS[world.composition].ambience === "falling-petals" && <PetalDrift />}
-      {studio && isEnding && endingRest && <DesignDrift kind={design.closing.animation} petals={design.opening.effect === "sakura" ? "sakura" : "roses"} />}
+      {studio && isEnding && endingRest && <ClosingDrift design={design} />}
       <header className="px-page relative z-20 flex flex-col gap-3 pt-[max(0.875rem,var(--safe-top))]">
         <div className="flex min-h-9 items-center gap-3">
           {chrome}
@@ -373,7 +379,6 @@ export function GreetingRenderer({
               state={pressing ? "opening" : "sealed"}
               addressee={t("forYou")}
               onOpen={open}
-              seal={studio ? <DesignSeal className="sx-env__wax" /> : undefined}
               ornament={studio ? <EnvelopeOrnament /> : undefined}
             />
           </div>
@@ -382,8 +387,8 @@ export function GreetingRenderer({
         {beat.kind === "message" && content.message && (
           <div key={`message-${runId}`} className="reveal__frame" data-testid="greeting-message-beat" data-reading={(long && atRest) || undefined}>
             <ThemeWorld
-              themeKey={template.id}
-              version={template.version}
+              themeKey={worldKey}
+              version={worldVersion}
               opening={openingLine}
               message={content.message}
               active
@@ -441,13 +446,13 @@ export function GreetingRenderer({
           <>
             {/* The world fills the first screen exactly as before the closing arrived, so nothing moves when it does. */}
             <div className="sx-ending-screen">
-              <div key={`ending-${runId}`} className="reveal__frame" data-testid="greeting-ending-beat" data-finale={template.spec.finale}>
+              <div key={`ending-${runId}`} className="reveal__frame" data-testid="greeting-ending-beat" data-finale={finale}>
                 <ThemeWorld
-                  themeKey={template.id}
-                  version={template.version}
+                  themeKey={worldKey}
+                  version={worldVersion}
                   opening={endingLine}
                   message={content.message ?? ""}
-                  finale={template.spec.finale}
+                  finale={finale}
                   active
                   onRest={() => setEndingRest(true)}
                   fit
@@ -465,7 +470,7 @@ export function GreetingRenderer({
                 )}
               </div>
             </div>
-            {endingRest && <RevealClosing ref={closingRef} content={content} signOff={endingLine} onPlayed={notifyPlayed} vintage={world.composition === "keepsake"} musicEmbed={musicEmbed} />}
+            {endingRest && <RevealClosing ref={closingRef} content={content} signOff={endingLine} onPlayed={notifyPlayed} vintage={(letterTemplate?.spec.composition ?? world.composition) === "keepsake"} musicEmbed={musicEmbed} />}
           </>
         )}
       </div>

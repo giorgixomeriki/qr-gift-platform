@@ -16,7 +16,7 @@ import {
 } from "@/lib/greetings/recipient-actions";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
 import { CUSTOM_TEMPLATE_ID } from "@/lib/templates/catalog";
-import { openingFilmKey } from "@/lib/designs/custom-design";
+import { openingFilm } from "@/lib/designs/custom-design";
 
 const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
 
@@ -45,8 +45,8 @@ export function RecipientView({
   const t = useTranslations("success");
   // The approved C3 opening (shared with the sender's "See it as the recipient" preview).
   // Create Your Own: the film throws the sender's chosen particles (or, for "none", the envelope simply opens).
-  const filmKey = themeKey === CUSTOM_TEMPLATE_ID ? openingFilmKey(content.design) : themeKey;
-  const opening = useC3Opening(filmKey ?? themeKey, content.photos);
+  const film = themeKey === CUSTOM_TEMPLATE_ID ? openingFilm(content.design) : { key: themeKey, variant: "C3" as const };
+  const opening = useC3Opening(film?.key ?? themeKey, content.photos, film?.variant);
   const handlePlayed = useCallback(
     (type: "video" | "audio") => {
       void recordContentPlayedAction(greetingId, type);
@@ -78,7 +78,7 @@ export function RecipientView({
       serverNow={serverNow}
       continuation={arrivedFromLock}
       onContentPlayed={handlePlayed}
-      openingInterlude={filmKey ? opening : undefined}
+      openingInterlude={film ? opening : undefined}
       senderBanner={
         isOriginalSender ? (
           // The sender's own first look: a paper note with the seal, never a system toast.

@@ -62,7 +62,8 @@
   background-image: url(/customer/envelope/photo/pocket-plain.webp);
 }
 .reveal[data-composition="sakura"] .sx-env__pocket::after,
-.sig-window[data-composition="sakura"] .sig-env__pocket::after {
+.sig-window[data-composition="sakura"] .sig-env__pocket::after,
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-ornament="sakura-sprig"] :is(.sx-env__pocket, .sig-env__pocket)::after {
   content: "";
   position: absolute;
   left: -2%;
@@ -77,14 +78,16 @@
 :is(.reveal[data-composition="sakura"] .sx-env__seal, .sig-window[data-composition="sakura"] .sig-env > .sig-env__seal):not([data-envelope="classic"] *)::before {
   filter: hue-rotate(-14deg) saturate(0.85) brightness(1.32);
 }
-.reveal[data-composition="sakura"] .sx-env__sheet {
+.reveal[data-composition="sakura"] .sx-env__sheet,
+.reveal[data-cy-world="sakura"] .sx-env__sheet {
   position: relative;
   background:
     var(--sk-washi) 0 0 / 200px 200px,
     var(--sk-ivory);
   background-blend-mode: soft-light, normal;
 }
-.reveal[data-composition="sakura"] .sx-env__sheet::before {
+.reveal[data-composition="sakura"] .sx-env__sheet::before,
+.reveal[data-cy-world="sakura"] .sx-env__sheet::before {
   content: "";
   position: absolute;
   left: 5%;
@@ -94,7 +97,8 @@
   background: var(--sk-seigaiha) 0 0 / 1.5rem 0.75rem repeat-x;
   opacity: 0.8;
 }
-.reveal[data-composition="sakura"] .sx-env__to {
+.reveal[data-composition="sakura"] .sx-env__to,
+.reveal[data-cy-world="sakura"] .sx-env__to {
   font-family: var(--sk-serif);
   color: var(--sk-ink-soft);
 }

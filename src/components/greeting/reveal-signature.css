@@ -645,7 +645,8 @@
 /* ---- Luxury Vintage (composition `keepsake`): the envelope carries the world's rose, and the sheet that
    rises out is parchment under the gold Linotype vine with the address in its script hand.
    Licences: public/customer/LICENSES.md ("vintage/"). Scoped by composition: no other world matches. */
-.reveal[data-composition="keepsake"] .sx-env__pocket::after {
+.reveal[data-composition="keepsake"] .sx-env__pocket::after,
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-ornament="rose"] .sx-env__pocket::after {
   content: "";
   position: absolute;
   left: 4%;
@@ -657,14 +658,16 @@
   mix-blend-mode: multiply;
   opacity: 0.9;
 }
-.reveal[data-composition="keepsake"] .sx-env__sheet {
+.reveal[data-composition="keepsake"] .sx-env__sheet,
+.reveal[data-cy-world="keepsake"] .sx-env__sheet {
   position: relative;
   background:
     image-set(url(/customer/vintage/parchment-fibre-512.avif) type("image/avif"), url(/customer/vintage/parchment-fibre-512.webp) type("image/webp")) 0 0 / 200px 200px,
     #f3e7cf;
   background-blend-mode: soft-light, normal;
 }
-.reveal[data-composition="keepsake"] .sx-env__sheet::before {
+.reveal[data-composition="keepsake"] .sx-env__sheet::before,
+.reveal[data-cy-world="keepsake"] .sx-env__sheet::before {
   content: "";
   position: absolute;
   left: 5%;
@@ -675,7 +678,8 @@
   -webkit-mask: image-set(url(/customer/vintage/linotype-vine-h.avif) type("image/avif"), url(/customer/vintage/linotype-vine-h.webp) type("image/webp")) 0 0 / auto 100% repeat-x;
   mask: image-set(url(/customer/vintage/linotype-vine-h.avif) type("image/avif"), url(/customer/vintage/linotype-vine-h.webp) type("image/webp")) 0 0 / auto 100% repeat-x;
 }
-.reveal[data-composition="keepsake"] .sx-env__to {
+.reveal[data-composition="keepsake"] .sx-env__to,
+.reveal[data-cy-world="keepsake"] .sx-env__to {
   font-family: "QS Vintage Script", "QS Serif Georgian", Georgia, serif;
   font-size: 1.375rem;
   color: #6e4d3c;

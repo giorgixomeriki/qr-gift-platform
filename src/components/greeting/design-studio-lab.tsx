@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { BackButton, Mast, SigRoot } from "@/components/signature/chrome";
 import { DESIGN_PRESETS, DEFAULT_DESIGN, type CustomDesign } from "@/lib/designs/custom-design";
 import { CUSTOM_TEMPLATE_ID } from "@/lib/templates/catalog";
-import { openingFilmKey } from "@/lib/designs/custom-design";
+import { openingFilm } from "@/lib/designs/custom-design";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
 import { DesignStudio, type Backdrop } from "./design-studio";
 import { GreetingRenderer, type GreetingRenderContent } from "./greeting-renderer";
@@ -36,8 +36,8 @@ export function CreateYourOwnLab({ preset, view }: { preset: string | null; view
     onProgress(1);
     return { contentId: null, url: URL.createObjectURL(file) };
   }, []);
-  const filmKey = openingFilmKey(design);
-  const opening = useC3Opening(filmKey ?? CUSTOM_TEMPLATE_ID, []);
+  const film = openingFilm(design);
+  const opening = useC3Opening(film?.key ?? CUSTOM_TEMPLATE_ID, [], film?.variant);
 
   if (watching)
     return (
@@ -45,7 +45,7 @@ export function CreateYourOwnLab({ preset, view }: { preset: string | null; view
         themeKey={CUSTOM_TEMPLATE_ID}
         content={content}
         mode="preview"
-        openingInterlude={filmKey ? opening : undefined}
+        openingInterlude={film ? opening : undefined}
         chrome={
           <button type="button" className="reveal__ghost reveal__ghost--chip" onClick={() => setWatching(false)} data-testid="lab-back">
             ←
