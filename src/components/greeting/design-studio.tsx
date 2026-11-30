@@ -19,7 +19,8 @@ import { MoonStars } from "@phosphor-icons/react/dist/csr/MoonStars";
 import { ArrowCounterClockwise } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown";
-import { Play } from "@phosphor-icons/react/dist/csr/Play";
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { ArrowsOutSimple } from "@phosphor-icons/react/dist/csr/ArrowsOutSimple";
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
 import { Crop } from "@phosphor-icons/react/dist/csr/Crop";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
@@ -120,6 +121,35 @@ const SECTION_OF: Record<TabId, DesignSection | null> = {
   closing: "closing",
 };
 
+const STEP_IDS = CATEGORIES.map((c) => c.id) as TabId[];
+const isStep = (v: string | null): v is TabId => !!v && (STEP_IDS as string[]).includes(v);
+/** The step to open: the one in the URL (a refresh), else the first. */
+function initialStep(): TabId {
+  if (typeof window === "undefined") return "inspiration";
+  const part = new URLSearchParams(window.location.search).get("part");
+  return isStep(part) ? part : "inspiration";
+}
+const VISITED_KEY = "qrs:design-steps";
+function readVisited(): TabId[] {
+  try {
+    return (JSON.parse(window.sessionStorage.getItem(VISITED_KEY) ?? "[]") as string[]).filter(isStep);
+  } catch {
+    return [];
+  }
+}
+function writeVisited(v: Set<TabId>) {
+  try {
+    window.sessionStorage.setItem(VISITED_KEY, JSON.stringify([...v]));
+  } catch {
+    /* a convenience only */
+  }
+}
+/** The part of the design a step edits (Ideas: the whole design). */
+function sectionValue(d: CustomDesign, step: TabId): unknown {
+  const sec = SECTION_OF[step];
+  return sec ? d[sec] : d;
+}
+
 const PALETTES = {
   ground: ["#3a1424", "#5a1428", "#1a2550", "#0f2a24", "#1b1b1f", "#efe6d6", "#f0c8cc", "#e8d6b4"],
   ground2: ["#a5506a", "#c9a45c", "#f3c9d3", "#6a7fd0", "#2f5a4c", "#f2b5c2", "#ddc9a3", "#ffffff"],
@@ -175,8 +205,22 @@ export function DesignStudio({
 }) {
   const t = useTranslations("wizard.design");
   const tt = useTranslations("themes");
-  /** null = the category grid; otherwise the open category. */
-  const [tab, setTab] = useState<TabId | null>(null);
+  /** The step being designed. Kept in the URL (?part=) so a refresh returns to it. */
+  const [tab, setTabState] = useState<TabId>("inspiration");
+  /** Steps the sender has already been through (a check on their chip). */
+  const [visited, setVisited] = useState<Set<TabId>>(() => new Set());
+  /** The section as it was when this step opened: unchanged = "Skip", changed = "Next". */
+  const [enteredWith, setEnteredWith] = useState(() => JSON.stringify(sectionValue(design, "inspiration")));
+  // After hydration (server and first client render agree on the first step): restore the step and progress of this session.
+  useEffect(() => {
+    const step = initialStep();
+    setVisited(new Set(readVisited()));
+    if (step !== "inspiration") {
+      setTabState(step);
+      setEnteredWith(JSON.stringify(sectionValue(design, step)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [status, setStatus] = useState<SaveState>("idle");
   const [watching, setWatching] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -184,8 +228,8 @@ export function DesignStudio({
   const pendingRef = useRef<CustomDesign | null>(null);
   const firstRef = useRef(true);
   const headRef = useRef<HTMLHeadingElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const lastTabRef = useRef<TabId | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
+  const firstStepRef = useRef(true);
 
   const runSave = useCallback(
     async (d: CustomDesign) => {
@@ -211,15 +255,41 @@ export function DesignStudio({
     return () => window.clearTimeout(timerRef.current);
   }, [design, runSave]);
 
-  // Opening a category moves focus to its title; closing it returns focus to its card in the grid.
+  /**
+   * Go to a step. The URL is replaced, not pushed: the browser's Back leaves
+   * the Studio for the previous screen (the design is already saved), so it
+   * never walks through nine history entries or loses anything.
+   */
+  const goTo = useCallback(
+    (next: TabId) => {
+      tick();
+      setVisited((v) => {
+        const n = new Set(v).add(tab);
+        writeVisited(n);
+        return n;
+      });
+      setEnteredWith(JSON.stringify(sectionValue(design, next)));
+      setTabState(next);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("part", next);
+        window.history.replaceState(window.history.state, "", url);
+      } catch {
+        /* the step stays in memory */
+      }
+    },
+    [tab, design],
+  );
+
+  // A new step: its chip slides into view, the page returns to the top, focus moves to the step's title.
   useEffect(() => {
-    if (tab) {
-      lastTabRef.current = tab;
-      headRef.current?.focus({ preventScroll: true });
-      window.scrollTo({ top: 0 });
-    } else if (lastTabRef.current) {
-      gridRef.current?.querySelector<HTMLButtonElement>(`[data-category="${lastTabRef.current}"]`)?.focus({ preventScroll: true });
+    navRef.current?.querySelector<HTMLElement>(`[data-step="${tab}"]`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (firstStepRef.current) {
+      firstStepRef.current = false;
+      return;
     }
+    window.scrollTo({ top: 0 });
+    headRef.current?.focus({ preventScroll: true });
   }, [tab]);
 
   async function handleContinue() {
@@ -240,71 +310,91 @@ export function DesignStudio({
   const attrs = useMemo(() => designAttrs(design, !!backdrop), [design, backdrop]);
   const inkAdjusted = legibleInk(design.letter.ink, PAPER_BASE[design.letter.paper]) !== design.letter.ink;
   const sample = content.message?.trim() || tt(`${CUSTOM_TEMPLATE_ID}.sample`);
-  const section = tab ? SECTION_OF[tab] : null;
+  const section = SECTION_OF[tab];
+  const index = STEP_IDS.indexOf(tab);
+  const next = STEP_IDS[index + 1];
+  const prev = STEP_IDS[index - 1];
+  const changed = JSON.stringify(sectionValue(design, tab)) !== enteredWith;
   const photoSrc = content.photos[0]?.url ?? SAMPLE_PHOTO;
 
   return (
     <DesignProvider design={design} backdropUrl={backdrop?.url ?? null}>
-      <div className="cy-studio" style={vars} {...attrs} data-composition="studio" data-view={tab ? "category" : "home"} data-testid="design-studio">
-        <div className="cy-studio__head">
-          {tab ? (
-            <div className="cy-crumb">
-              <button type="button" className="cy-crumb__back" onClick={() => setTab(null)} data-testid="design-back">
-                <CaretLeft size={16} weight="bold" aria-hidden />
-                {t("allCategories")}
-              </button>
-              <h1 ref={headRef} tabIndex={-1} className="cy-crumb__title" data-testid="design-category-title">
-                {t(`tabs.${tab}`)}
-              </h1>
-            </div>
-          ) : (
-            <div>
-              <h1 className="sig-title">{t("title")}</h1>
-              <p className="sig-sub">{t("lede")}</p>
-            </div>
-          )}
-          <p className="cy-status" data-state={status} role="status" aria-live="polite" data-testid="design-save-status">
-            {status === "saving" ? t("saving") : status === "saved" ? (
-              <>
-                <Check size={14} weight="bold" aria-hidden /> {t("saved")}
-              </>
-            ) : status === "error" ? t("saveError") : null}
-          </p>
+      <div className="cy-studio" style={vars} {...attrs} data-composition="studio" data-view="step" data-testid="design-studio">
+        {/* Where am I: step n of 9, what this step is, saved state, and Finish (any time). */}
+        <div className="cy-progress">
+          <div className="cy-progress__row">
+            <p className="cy-progress__count" data-testid="design-step-count">
+              {t("stepOf", { n: index + 1, total: STEP_IDS.length })}
+            </p>
+            <p className="cy-status" data-state={status} role="status" aria-live="polite" data-testid="design-save-status">
+              {status === "saving" ? t("saving") : status === "saved" ? (
+                <>
+                  <Check size={13} weight="bold" aria-hidden /> {t("saved")}
+                </>
+              ) : status === "error" ? t("saveError") : null}
+            </p>
+            <button type="button" className="cy-finish" onClick={() => void handleContinue()} data-testid="design-finish">
+              {t("finish")}
+            </button>
+          </div>
+          <div className="cy-progress__bar" aria-hidden>
+            <span style={{ transform: `scaleX(${(index + 1) / STEP_IDS.length})` }} />
+          </div>
         </div>
 
-        {/* Live preview: the same pieces the recipient's greeting is made of. */}
+        {/* The nine steps, in order; any can be opened directly. */}
+        <nav className="cy-steps" aria-label={t("sectionNav")}>
+          <div ref={navRef} className="cy-steps__track">
+            {CATEGORIES.map(({ id, Icon }, i) => {
+              const on = id === tab;
+              const done = visited.has(id) && !on;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="cy-step"
+                  aria-current={on ? "step" : undefined}
+                  data-on={on || undefined}
+                  data-done={done || undefined}
+                  data-step={id}
+                  onClick={() => !on && goTo(id)}
+                  data-testid={`design-tab-${id}`}
+                >
+                  <span className="cy-step__icon" aria-hidden>
+                    <Icon size={20} weight={on ? "fill" : "regular"} />
+                    {done && (
+                      <span className="cy-step__done">
+                        <Check size={9} weight="bold" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="cy-step__label">{t(`tabs.${id}`)}</span>
+                  <span className="sr-only">{t("stepOf", { n: i + 1, total: STEP_IDS.length })}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        <div className="cy-head">
+          <h1 ref={headRef} tabIndex={-1} className="cy-head__title" data-testid="design-category-title">
+            {t(`tabs.${tab}`)}
+          </h1>
+          <p className="cy-head__sub">{t(`subtitles.${tab}`)}</p>
+        </div>
+
+        {/* Live preview, compact; "Full screen" plays the recipient's real greeting. */}
         <section className="cy-preview" style={vars} {...attrs} data-composition="studio" data-view={previewFor(tab)} aria-label={t("preview")} data-testid="design-preview">
           <StudioRoom />
           <PreviewStage tab={tab} design={design} sample={sample} opening={tt(`${CUSTOM_TEMPLATE_ID}.opening`)} ending={tt(`${CUSTOM_TEMPLATE_ID}.ending`)} content={content} photoSrc={photoSrc} />
           <button type="button" className="cy-preview__watch" onClick={() => setWatching(true)} data-testid="design-watch">
-            <Play size={14} weight="fill" aria-hidden />
-            {t("watch")}
+            <ArrowsOutSimple size={15} weight="bold" aria-hidden />
+            {t("fullPreview")}
           </button>
         </section>
 
-        {!tab ? (
-          <nav className="cy-cats" aria-label={t("sectionNav")}>
-            <div ref={gridRef} className="cy-cats__grid">
-              {CATEGORIES.map(({ id, Icon }) => (
-                <button key={id} type="button" className="cy-cat" onClick={() => setTab(id)} data-category={id} data-testid={`design-tab-${id}`}>
-                  <span className="cy-cat__thumb" aria-hidden>
-                    <CategoryThumb id={id} design={design} photoSrc={photoSrc} />
-                  </span>
-                  <span className="cy-cat__text">
-                    <span className="cy-cat__title">
-                      <Icon size={14} weight="duotone" aria-hidden />
-                      {t(`tabs.${id}`)}
-                    </span>
-                    <span className="cy-cat__sub">{t(`subtitles.${id}`)}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="cy-cats__hint">{t("startHint")}</p>
-          </nav>
-        ) : (
-          <section className="cy-panel" aria-labelledby="design-category-title" data-testid={`design-panel-${tab}`}>
-            <p className="cy-panel__lede">{t(`subtitles.${tab}`)}</p>
+        <div className="cy-stage">
+          <section key={tab} className="cy-panel" aria-labelledby="design-category-title" data-testid={`design-panel-${tab}`}>
 
             {tab === "inspiration" && (
               <>
@@ -335,7 +425,11 @@ export function DesignStudio({
                     );
                   })}
                 </Gallery>
-                <div className="cy-panel__foot">
+                <div className="cy-panel__foot cy-panel__foot--split">
+                  <button type="button" className="cy-link" onClick={() => void handleContinue()} data-testid="design-use-preset">
+                    <Check size={15} weight="bold" aria-hidden />
+                    {t("usePreset")}
+                  </button>
                   <button type="button" className="cy-link" onClick={() => setConfirmReset(true)} data-testid="design-reset-all">
                     <ArrowCounterClockwise size={16} aria-hidden />
                     {t("resetAll")}
@@ -724,16 +818,25 @@ export function DesignStudio({
               </div>
             )}
           </section>
-        )}
+        </div>
 
-        <div className="sig-dock cy-dock">
-          {tab ? (
-            <button type="button" className="sig-cta" onClick={() => setTab(null)} data-testid="design-done-category">
-              {t("doneCategory")}
+        {/* One-handed: Back and Next (or Skip, when nothing here was changed); the last step finishes. */}
+        <div className="cy-actions">
+          <button type="button" className="cy-actions__back" onClick={() => prev && goTo(prev)} disabled={!prev} data-testid="design-prev">
+            <CaretLeft size={18} weight="bold" aria-hidden />
+            <span>{t("back")}</span>
+          </button>
+          {next ? (
+            <button type="button" className="sig-cta cy-actions__next" onClick={() => goTo(next)} data-testid="design-next">
+              <span className="cy-actions__next-label">
+                {changed ? t("next") : t("skip")}
+                <small>{t(`tabs.${next}`)}</small>
+              </span>
+              <CaretRight size={18} weight="bold" aria-hidden />
             </button>
           ) : (
-            <button type="button" className="sig-cta" onClick={() => void handleContinue()} data-testid="design-continue">
-              {t("done")}
+            <button type="button" className="sig-cta cy-actions__next" onClick={() => void handleContinue()} data-testid="design-continue">
+              {t("finishDesign")}
             </button>
           )}
         </div>
@@ -752,7 +855,7 @@ export function DesignStudio({
   );
 }
 
-function previewFor(tab: TabId | null): "world" | "envelope" | "closing" | "photo" | "music" {
+function previewFor(tab: TabId): "world" | "envelope" | "closing" | "photo" | "music" {
   if (tab === "envelope" || tab === "seal" || tab === "opening") return "envelope";
   if (tab === "closing") return "closing";
   if (tab === "photos") return "photo";
@@ -761,7 +864,7 @@ function previewFor(tab: TabId | null): "world" | "envelope" | "closing" | "phot
 }
 
 /** What the preview shows for the part being designed — always the recipient's own components. */
-function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc }: { tab: TabId | null; design: CustomDesign; sample: string; opening: string; ending: string; content: GreetingRenderContent; photoSrc: string }) {
+function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc }: { tab: TabId; design: CustomDesign; sample: string; opening: string; ending: string; content: GreetingRenderContent; photoSrc: string }) {
   const view = previewFor(tab);
   if (view === "envelope")
     return (
@@ -803,64 +906,6 @@ function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc 
       />
     </div>
   );
-}
-
-/** A small live picture of a category's current choice, for its card in the grid. */
-function CategoryThumb({ id, design, photoSrc }: { id: TabId; design: CustomDesign; photoSrc: string }) {
-  switch (id) {
-    case "inspiration":
-      return (
-        <>
-          <StudioRoom />
-          <span className="cy-thumb__world">
-            <ThemeWorld themeKey={CUSTOM_TEMPLATE_ID} opening="" message="" near={false} />
-          </span>
-        </>
-      );
-    case "background":
-      return <StudioRoom />;
-    case "envelope":
-      return (
-        <span className="cy-thumb__env">
-          <SealedEnvelope small seal={<DesignSeal className="sig-env__wax" />} ornament={<EnvelopeOrnament />} />
-        </span>
-      );
-    case "seal":
-      return <DesignSeal className="cy-thumb__seal" />;
-    case "letter":
-      return (
-        <span className="cy-thumb__paper" data-cy-paper={design.letter.paper} style={{ backgroundColor: PAPER_BASE[design.letter.paper], color: "var(--cy-ink)", fontFamily: TYPE_PAIRS[design.letter.font].display }}>
-          Aa ა
-        </span>
-      );
-    case "opening":
-      return <Sprite kind={design.opening.effect} />;
-    case "photos":
-      return (
-        <span className="cy-thumb__photo">
-          <figure className="reveal__mount" data-frame={design.photos.frame} data-side="l">
-            {/* eslint-disable-next-line @next/next/no-img-element -- sample or the sender's own photo */}
-            <img src={photoSrc} alt="" className="reveal__photo" data-loaded />
-          </figure>
-        </span>
-      );
-    case "music":
-      return (
-        <span className="cy-sw cy-sw--skin" data-cy-music={design.music.skin}>
-          <i />
-          <b />
-        </span>
-      );
-    case "closing":
-      return (
-        <>
-          <span className="cy-sw cy-sw--atmo" data-atmosphere={design.closing.atmosphere} />
-          <span className="cy-card__fx cy-card__fx--over">
-            <Sprite kind={design.closing.animation} />
-          </span>
-        </>
-      );
-  }
 }
 
 /** A gallery of ready-made styles for one section of the design (one tap applies the whole look). */

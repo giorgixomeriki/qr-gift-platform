@@ -728,11 +728,14 @@
           "celebration": "Celebratory glow"
         }
       },
-      "finish": {
-        "classic": "Classic wax",
-        "metallic": "Metallic",
-        "matte": "Matte"
-      }
+      "finish": "Finish",
+      "stepOf": "Step {n} of {total}",
+      "fullPreview": "Full screen",
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip",
+      "finishDesign": "Finish design",
+      "usePreset": "Use this design"
     }
   },
   "greeting": {

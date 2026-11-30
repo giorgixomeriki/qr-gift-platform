@@ -728,11 +728,14 @@
           "celebration": "საზეიმო ნათება"
         }
       },
-      "finish": {
-        "classic": "კლასიკური ცვილი",
-        "metallic": "მეტალიკი",
-        "matte": "მქრქალი"
-      }
+      "finish": "დასრულება",
+      "stepOf": "ნაბიჯი {n} / {total}",
+      "fullPreview": "სრულ ეკრანზე",
+      "back": "უკან",
+      "next": "შემდეგი",
+      "skip": "გამოტოვება",
+      "finishDesign": "დიზაინის დასრულება",
+      "usePreset": "ამ დიზაინის არჩევა"
     }
   },
   "greeting": {
