@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { MotionConfig, useInView, useReducedMotion } from "motion/react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { MotionConfig, useReducedMotion } from "motion/react";
 import { TextEffect } from "@/components/vendor/motion-primitives/text-effect";
 import { Tilt } from "@/components/vendor/motion-primitives/tilt";
 import Stack from "@/components/vendor/reactbits/stack";
@@ -15,45 +15,6 @@ import Stack from "@/components/vendor/reactbits/stack";
 
 export function MotionRoot({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
-}
-
-/**
- * A heading whose words arrive one by one when it scrolls into view
- * (Motion Primitives TextEffect). Rendered as plain text on the server and
- * for reduced motion; hidden only once hydrated, and only if off screen.
- */
-export function RevealText({ text, as = "h2", className, id }: { text: string; as?: "h2" | "p"; className?: string; id?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-15% 0px" });
-  const reduce = useReducedMotion();
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || reduce) return;
-    if (el.getBoundingClientRect().top > window.innerHeight) setArmed(true);
-  }, [reduce]);
-  const Tag = as;
-  // The id sits on the wrapper so aria-labelledby keeps working once the
-  // animated element (which takes no id) replaces the plain one.
-  return (
-    <div ref={ref} id={id}>
-      {armed ? (
-        inView ? (
-          <TextEffect as={as} per="word" preset="fade-in-blur" speedReveal={1.1} className={className}>
-            {text}
-          </TextEffect>
-        ) : (
-          <Tag className={className} style={{ opacity: 0 }}>
-            {text}
-          </Tag>
-        )
-      ) : (
-        <Tag className={className}>
-          {text}
-        </Tag>
-      )}
-    </div>
-  );
 }
 
 /** Motion Primitives Tilt, only for a fine pointer and never under reduced motion. */

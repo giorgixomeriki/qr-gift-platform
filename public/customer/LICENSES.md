@@ -20,6 +20,8 @@ asset is added; remove it when the asset is removed. No unlisted assets.
 | Modifications | Colour-graded warmer and lighter (midtone lift, warm white balance, −6% saturation) to match QR Starr's paper palette; cropped (mobile: x 18–90% / y 10–94%; desktop: x 17–100%); resized; encoded to AVIF (q70) and WebP (q84) |
 | Where used | Screen #1 — available-card entry hero (`src/components/customer/entry-scene.tsx`). The card's words and the wax seal are live HTML/SVG layered on top; no text is baked into the image. |
 
+_Removed on 2026-12-03 (production cleanup): Screen #1 has shown the recipient's photographic envelope since e32111b, so `entry-scene.tsx` and this photograph's derived layers (`entry-stationery-*`, `entry-card-*`, `entry-under-*`) were no longer used. The record is kept for attribution history._
+
 ### `entry-gypsophila.{avif,webp}`
 
 | Field | Value |
@@ -33,7 +35,7 @@ asset is added; remove it when the asset is removed. No unlisted assets.
 | Attribution | Not required (credited here) |
 | Acquired | 2026-10-01, from Unsplash's public image CDN (`images.unsplash.com/photo-1619422305621-cd7f0763d5d0`, 2400px JPEG) |
 | Modifications | Divided by a smooth fit of its own backdrop wall, leaving only the plant's effect on the light; split into a darkening half (top, used with multiply) and a brightening half (bottom, used with screen); 35% desaturated and warmed toward the scene's window light; cropped; a keep-clear mask baked in so it can never cover the stationery; encoded to AVIF (q52) and WebP (q72). Not a cut-out: no edge of the original photograph is shown. |
-| Where used | Screen #1, desktop only — out-of-focus foreground at the photograph's top-right edge (`.cx-scene__botanical`), and, greyed and blurred, as the window plant's cast shadow on the upper paper (`.cx-atmosphere__shadow`), both in `src/app/globals.css` |
+| Where used | Screen #1, desktop only — greyed and blurred, as the window plant's cast shadow on the upper paper (`.cx-atmosphere__shadow` in `src/app/globals.css`). Its earlier use as the foreground sprig of the old entry photograph (`.cx-scene__botanical`) was removed with that photograph on 2026-12-03. |
 
 _Removed in the v7 correction pass: `entry-grass.{avif,webp}` (Unsplash `YmoKERxSpso`, Annie Spratt). It read as a blurred stain in the lower-left rather than framing; the composition was stronger without it._
 

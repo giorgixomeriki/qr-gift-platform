@@ -265,11 +265,6 @@
 .cy__seal .cy-pseal {
   width: 100%;
 }
-.cy-seal__initial {
-  font-family: var(--cy-display);
-  font-size: 22px;
-  font-weight: 600;
-}
 /* Artwork set into the world. */
 .cy__art {
   position: absolute;

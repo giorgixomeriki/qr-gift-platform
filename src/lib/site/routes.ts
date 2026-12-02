@@ -18,6 +18,3 @@ export type SitePageKey = SitePage["key"];
 
 export const SITE_GROUPS = ["company", "service", "legal"] as const;
 
-export function sitePage(key: SitePageKey): SitePage {
-  return SITE_PAGES.find((p) => p.key === key)!;
-}

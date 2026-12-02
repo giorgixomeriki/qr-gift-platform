@@ -469,19 +469,6 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
-.sx-close__made {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin: 0.5rem 0 0;
-  color: var(--r-ink-soft);
-  font-size: 0.75rem;
-}
-.sx-close__made svg {
-  width: 0.75rem;
-  height: 0.75rem;
-  color: var(--sx-accent);
-}
 
 /* ---- The sender's own first view, after activation ------------------------ */
 .sx-banner {
