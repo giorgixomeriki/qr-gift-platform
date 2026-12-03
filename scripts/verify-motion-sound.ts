@@ -293,7 +293,9 @@ async function main() {
   const strip = read("docs/sound-design/rollback-strip-sound.sql");
   check(/- 'sound'/.test(strip) && /type = 'design'/.test(strip) && !/DROP|DELETE|ALTER/i.test(strip), "rollback strip script only removes the sound key from design rows");
   const migrations = readdirSync(path.join(ROOT, "src", "db", "migrations")).filter((f) => f.endsWith(".sql"));
-  check(migrations.at(-1) === "0033_online_digital_gifts.sql", `no new migration (latest ${migrations.at(-1)})`);
+  // Sound itself needs no migration (it lives in the design document). Later
+  // features may add migrations (0034 marketplace), so check content, not the count.
+  check(!migrations.some((f) => /sound/i.test(read(`src/db/migrations/${f}`))), `no migration is about sound (latest ${migrations.at(-1)})`);
 
   /* ------------------------------------------------------------------ */
   head("10. Localisation (KA/EN parity)");

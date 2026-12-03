@@ -67,9 +67,13 @@ async function rejects(fn: () => Promise<unknown>, match?: RegExp): Promise<bool
 const receipt = () => String(Math.floor(1e9 + Math.random() * 8e9));
 const MESSAGE = `Marketplace suite ${crypto.randomUUID()}`;
 
+// Fixture admins have no auth user: remove them at the end, or tools that walk
+// admin_users (scripts/ops/admin-access.ts, verify:admin-mfa) trip over them.
+const adminId = crypto.randomUUID();
+const otherAdminId = crypto.randomUUID();
+const dropFixtureAdmins = () => su`delete from admin_users where user_id in (${adminId}, ${otherAdminId})`.catch(() => undefined);
+
 async function main() {
-  const adminId = crypto.randomUUID();
-  const otherAdminId = crypto.randomUUID();
   await su`insert into admin_users (user_id) values (${adminId}), (${otherAdminId})`;
   const notAdmin = crypto.randomUUID();
   const asAdmin = <T>(fn: (tx: Parameters<Parameters<typeof withAdminContext>[1]>[0]) => Promise<T>) => withAdminContext(adminId, fn);
@@ -388,12 +392,14 @@ async function main() {
   }
 
   console.log(`\n${passed} passed, ${failed} failed`);
+  await dropFixtureAdmins();
   await su.end();
   process.exit(failed ? 1 : 0);
 }
 
 main().catch(async (e) => {
   console.error(e);
+  await dropFixtureAdmins();
   await su.end();
   process.exit(1);
 });

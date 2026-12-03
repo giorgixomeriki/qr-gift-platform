@@ -546,8 +546,30 @@ async function main() {
   check(
     "13e. API routes are exactly the reviewed set",
     routes.join() ===
-      ["src/app/api/cron/payments-reconcile/route.ts", "src/app/api/health/route.ts", "src/app/api/ops/client-ip/route.ts", "src/app/api/qr/[qrCodeId]/route.ts", "src/app/api/qr/batches/[batchId]/export/route.ts", "src/app/api/webhooks/payments/[provider]/route.ts", "src/app/auth/confirm/route.ts"].sort().join(),
+      [
+        "src/app/api/cron/payments-reconcile/route.ts",
+        "src/app/api/health/route.ts",
+        "src/app/api/ops/client-ip/route.ts",
+        "src/app/api/qr/[qrCodeId]/route.ts",
+        "src/app/api/qr/batches/[batchId]/export/route.ts",
+        "src/app/api/webhooks/payments/[provider]/route.ts",
+        "src/app/auth/confirm/route.ts",
+        // Sender-only, authorised by the greeting's edit cookie (no admin power): payment confirmation (f1f5198),
+        // online-gift card and QR for the buyer (0033, verify:online-gift).
+        "src/app/api/greetings/[greetingId]/confirmation/route.ts",
+        "src/app/(online)/gift/[token]/card/route.ts",
+        "src/app/(online)/gift/[token]/qr/route.ts",
+        // Admin-only, real second factor (13g).
+        "src/app/api/admin/marketplace/[id]/card/route.ts",
+      ]
+        .sort()
+        .join(),
     routes,
+  );
+  const mpCard = readFileSync("src/app/api/admin/marketplace/[id]/card/route.ts", "utf8");
+  check(
+    "13g. marketplace card route: flag first, then requireAdmin with financial (real second factor)",
+    mpCard.indexOf("marketplaceOrdersEnabled()") > -1 && mpCard.indexOf("marketplaceOrdersEnabled()") < mpCard.indexOf("requireAdmin(") && /financial: true/.test(mpCard),
   );
   for (const r of ["src/app/api/qr/[qrCodeId]/route.ts", "src/app/api/qr/batches/[batchId]/export/route.ts", "src/app/print/batch/[batchId]/page.tsx"]) {
     check(`13f. ${r} uses resolveOperatorViewer`, readFileSync(r, "utf8").includes("resolveOperatorViewer()"));
