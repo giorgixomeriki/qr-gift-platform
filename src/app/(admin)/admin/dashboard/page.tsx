@@ -3,6 +3,7 @@ import { ArrowRight, ScanLine } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin, requireAdminPage } from "@/lib/auth/admin";
 import { getAdminMetrics } from "@/lib/dashboard/admin-metrics";
+import { getChannelMetrics, type ChannelMetrics } from "@/lib/dashboard/channel-metrics";
 import { getPhysicalInventorySummary } from "@/lib/qr/handovers";
 import { getReconcileHealth } from "@/lib/payments/reconcile-heartbeat";
 import { formatMinorAmount } from "@/lib/format/money";
@@ -17,6 +18,29 @@ import { ButtonLink, buttonClasses } from "@/components/ui/button";
  * is re-verified server-side (requireAdmin) — this page's own guard is not
  * the enforcement boundary.
  */
+const CHANNEL_ROWS: { key: keyof ChannelMetrics; money: boolean }[] = [
+  { key: "qrGenerated", money: false },
+  { key: "drafts", money: false },
+  { key: "activations", money: false },
+  { key: "paidOrders", money: false },
+  { key: "grossMinor", money: true },
+  { key: "refundsMinor", money: true },
+  { key: "netMinor", money: true },
+  { key: "commissionMinor", money: true },
+  { key: "platformMinor", money: true },
+];
+const CHANNEL_LABEL: Record<keyof ChannelMetrics, string> = {
+  qrGenerated: "qrGenerated",
+  drafts: "drafts",
+  activations: "activations",
+  paidOrders: "paidOrders",
+  grossMinor: "gross",
+  refundsMinor: "refunds",
+  netMinor: "net",
+  commissionMinor: "commission",
+  platformMinor: "platform",
+};
+
 const RECONCILE_TONE = { OK: "success", ATTENTION: "warning", FAILING: "danger", STALE: "danger", NEVER: "neutral" } as const;
 
 export default async function AdminDashboardPage() {
@@ -25,8 +49,9 @@ export default async function AdminDashboardPage() {
   const t = await getTranslations("admin");
   if (!isAdmin) return <NotAdmin message={t("notAdmin", { email: user.email ?? "" })} />;
 
-  const { metrics, reconcile, physical } = await requireAdmin(async (tx) => ({
+  const { metrics, reconcile, physical, channels } = await requireAdmin(async (tx) => ({
     metrics: await getAdminMetrics(tx),
+    channels: await getChannelMetrics(tx),
     reconcile: await getReconcileHealth(tx),
     physical: await getPhysicalInventorySummary(tx),
   }));
@@ -114,6 +139,35 @@ export default async function AdminDashboardPage() {
           <Stat label={th("inventory.stats.received")} value={physical.receivedByPartners} testId="metric-received" />
         </StatGroup>
       </div>
+
+      <Panel title={td("channels.title")} description={td("channels.description")} testId="admin-sales-channels" flush>
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.thead}>
+              <tr>
+                <th className={table.th}>{td("channels.metric")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.physical")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.online")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.total")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CHANNEL_ROWS.map(({ key, money }) => {
+                const fmt = (m: ChannelMetrics) => (money ? formatMinorAmount(m[key], "GEL", locale, { fixed: true }) : m[key]);
+                const total = { ...channels.PHYSICAL_PARTNER, [key]: channels.PHYSICAL_PARTNER[key] + channels.DIRECT_ONLINE[key] };
+                return (
+                  <tr key={key} className={table.tr} data-testid={`channel-row-${key}`}>
+                    <td className={`${table.td} text-ink`}>{td(`channels.rows.${CHANNEL_LABEL[key]}`)}</td>
+                    <td className={`${table.td} text-right tabular-nums`} data-testid={`channel-physical-${key}`}>{fmt(channels.PHYSICAL_PARTNER)}</td>
+                    <td className={`${table.td} text-right tabular-nums`} data-testid={`channel-online-${key}`}>{fmt(channels.DIRECT_ONLINE)}</td>
+                    <td className={`${table.td} text-right font-medium tabular-nums`}>{fmt(total)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
 
       <Panel title={td("funnel.title")} description={td("funnel.description")} testId="admin-funnel" flush>
         <div className={table.wrap}>

@@ -4,17 +4,21 @@ import { withPublicContext } from "@/db/client";
 import { qrCodes, greetings } from "@/db/schema";
 import { isGreetingExpired } from "@/lib/greetings/availability";
 
+/** How the QR was acquired (migrations/0033): a printed card or a direct online gift. Never rendered to a recipient. */
+export type QrChannel = "PHYSICAL_PARTNER" | "DIRECT_ONLINE";
+type Ids = { qrId: string; greetingId: string; partnerId: string; channel: QrChannel };
+
 export type QrResolution =
   | { kind: "not_found" }
-  | { kind: "available"; qrId: string; partnerId: string }
-  | { kind: "draft"; qrId: string; greetingId: string; partnerId: string }
-  | { kind: "active"; qrId: string; greetingId: string; partnerId: string }
+  | { kind: "available"; qrId: string; partnerId: string; channel: QrChannel }
+  | ({ kind: "draft" } & Ids)
+  | ({ kind: "active" } & Ids)
   /** Paid and activated, but past its availability window (lib/greetings/availability.ts). Nothing is deleted. */
-  | { kind: "expired"; qrId: string; greetingId: string; partnerId: string }
+  | ({ kind: "expired" } & Ids)
   /** Paid and activated, but the sender chose a later moment (migrations/0030): only the locked envelope and its countdown render. */
-  | { kind: "scheduled"; qrId: string; greetingId: string; partnerId: string }
+  | ({ kind: "scheduled" } & Ids)
   /** A confirmed full refund (Refund Model C): public access is suspended, the content is kept. Never re-opened by a schedule. */
-  | { kind: "suspended"; qrId: string; greetingId: string; partnerId: string }
+  | ({ kind: "suspended" } & Ids)
   | { kind: "blocked" };
 
 /**
@@ -44,6 +48,7 @@ export async function resolveQrState(publicToken: string): Promise<QrResolution>
         id: qrCodes.id,
         status: qrCodes.status,
         partnerId: qrCodes.partnerId,
+        channel: qrCodes.channel,
         partnerActive: sql<boolean>`app_partner_is_active(${qrCodes.partnerId})`,
       })
       .from(qrCodes)
@@ -55,7 +60,7 @@ export async function resolveQrState(publicToken: string): Promise<QrResolution>
 
     switch (qr.status) {
       case "AVAILABLE":
-        return { kind: "available", qrId: qr.id, partnerId: qr.partnerId };
+        return { kind: "available", qrId: qr.id, partnerId: qr.partnerId, channel: qr.channel };
       case "BLOCKED":
         // Never distinguish "blocked" from "never existed" beyond this point —
         // no internal IDs, moderation reasons, or sender info are exposed.
@@ -75,7 +80,7 @@ export async function resolveQrState(publicToken: string): Promise<QrResolution>
           .limit(1);
         if (!greeting) return { kind: "blocked" }; // inconsistent state — fail closed, not found-shaped
         if (qr.status === "ACTIVE" && greeting.status === "ACTIVE") {
-          const ids = { qrId: qr.id, greetingId: greeting.id, partnerId: qr.partnerId };
+          const ids = { qrId: qr.id, greetingId: greeting.id, partnerId: qr.partnerId, channel: qr.channel };
           // The database decides, on its own clock (migrations/0030): the same
           // function gates the content table's RLS, so page and data agree.
           // Model C first, belt and braces: the direct authority, then the combined state.
@@ -87,7 +92,7 @@ export async function resolveQrState(publicToken: string): Promise<QrResolution>
           if (access?.state !== "OPEN") return { kind: "blocked" }; // fail closed
           return { kind: "active", ...ids };
         }
-        return { kind: "draft", qrId: qr.id, greetingId: greeting.id, partnerId: qr.partnerId };
+        return { kind: "draft", qrId: qr.id, greetingId: greeting.id, partnerId: qr.partnerId, channel: qr.channel };
       }
     }
   });

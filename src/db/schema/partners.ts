@@ -36,6 +36,9 @@ export const partners = pgTable("partners", {
   // stock. Cards move from it to a store only through an accepted handover
   // (lib/qr/handovers.ts). Settable by admins only (DB trigger).
   isCentralStock: boolean("is_central_stock").notNull().default(false),
+  // migrations/0033: the ONE house row owning direct online QRs. Commission
+  // always 0 (CHECK), no logins, no handovers; set only by migrations.
+  isDirectOnline: boolean("is_direct_online").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().default(sql`now()`),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().default(sql`now()`),
 }, (table) => [

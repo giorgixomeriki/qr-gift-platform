@@ -61,6 +61,8 @@ export type WizardInitialState = {
   /** Create Your Own: the saved design (re-validated, lib/designs/custom-design.ts) and its uploaded background. */
   design?: CustomDesign | null;
   backdrop?: ExistingItem;
+  /** Direct online gift (migrations/0033): where the checkout goes once the server says PAID — the delivery screen. Unset for a printed card (reloads /g/{token}, unchanged). */
+  paidHref?: string;
 };
 
 const STEPS = ["theme", "message", "media", "preview", "checkout"] as const;
@@ -170,6 +172,7 @@ export function CreationWizard({ initial }: { initial: WizardInitialState }) {
           <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
             <CheckoutStep
               greetingId={initial.greetingId}
+              paidHref={initial.paidHref}
               isTestPayments={initial.isTestPayments}
               merchantSeller={initial.merchantSeller}
               merchantVatStatus={initial.merchantVatStatus}
@@ -579,6 +582,7 @@ export function PreviewStep({
 
 export function CheckoutStep({
   greetingId,
+  paidHref,
   isTestPayments,
   merchantSeller,
   merchantVatStatus,
@@ -588,6 +592,7 @@ export function CheckoutStep({
   onEdit,
 }: {
   greetingId: string;
+  paidHref?: string;
   isTestPayments: boolean;
   merchantSeller: CheckoutSeller | null;
   merchantVatStatus: "NOT_REGISTERED" | "REGISTERED" | null;
@@ -599,7 +604,7 @@ export function CheckoutStep({
   const t = useTranslations("wizard.checkout");
   const tt = useTranslations("themes");
   const locale = useLocale();
-  const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId);
+  const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId, paidHref);
   /** Explicit agreement to the terms; the Pay button stays disabled until it is given. */
   const [consent, setConsent] = useState(false);
   const isRetry = failed || cancelled;

@@ -232,6 +232,13 @@
       "when": 1795939200000,
       "tag": "0032_create_your_own",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796025600000,
+      "tag": "0033_online_digital_gifts",
+      "breakpoints": true
     }
   ]
 }

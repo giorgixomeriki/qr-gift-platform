@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { QrCode } from "@phosphor-icons/react/dist/ssr/QrCode";
+import { Gift } from "@phosphor-icons/react/dist/ssr/Gift";
+import { onlineGiftEnabled } from "@/lib/online-gift/flag";
 import { getLanding } from "./copy";
 import { Photo } from "./photo";
 
@@ -31,6 +34,15 @@ export async function Hero() {
                 <ArrowRight size={16} weight="bold" />
               </span>
             </a>
+            {onlineGiftEnabled() && (
+              // Direct online gift (no card needed) — only while ONLINE_GIFT_ENABLED=1.
+              <Link href="/gift" className="hm-btn hm-btn--outline" data-testid="home-online-gift">
+                {text("hero.online")}
+                <span className="hm-btn__disc" aria-hidden>
+                  <Gift size={16} weight="bold" />
+                </span>
+              </Link>
+            )}
             <a href="#partners" className="hm-link">
               {text("hero.secondaryLink")}
               <ArrowRight size={16} aria-hidden />

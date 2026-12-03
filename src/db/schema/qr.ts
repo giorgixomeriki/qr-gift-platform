@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { pgTable, uuid, text, integer, timestamp, index, check, boolean, primaryKey } from "drizzle-orm/pg-core";
-import { qrStatusEnum, qrDistributionStatusEnum, qrHandoverStatusEnum, actorTypeEnum } from "./enums";
+import { qrStatusEnum, qrDistributionStatusEnum, qrHandoverStatusEnum, qrChannelEnum, actorTypeEnum } from "./enums";
 import { partners } from "./partners";
 
 export const qrBatches = pgTable(
@@ -13,6 +13,8 @@ export const qrBatches = pgTable(
     label: text("label").notNull(),
     quantity: integer("quantity").notNull(),
     exportedAt: timestamp("exported_at", { withTimezone: true }),
+    /** migrations/0033: DIRECT_ONLINE exactly when the partner is the house online row (DB trigger). */
+    channel: qrChannelEnum("channel").notNull().default("PHYSICAL_PARTNER"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().default(sql`now()`),
   },
   (table) => [
@@ -48,6 +50,8 @@ export const qrCodes = pgTable(
       .notNull()
       .references(() => partners.id, { onDelete: "restrict" }),
     status: qrStatusEnum("status").notNull().default("AVAILABLE"),
+    /** migrations/0033: always its batch's channel; immutable. Physical inventory = PHYSICAL_PARTNER only. */
+    channel: qrChannelEnum("channel").notNull().default("PHYSICAL_PARTNER"),
     // Physical distribution — independent of `status` above (see
     // qrDistributionStatusEnum). A QR can be ACTIVE (scanned, paid, live) while
     // still NOT_DISTRIBUTED if it was never actually printed/shipped by the

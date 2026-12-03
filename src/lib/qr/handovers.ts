@@ -223,12 +223,13 @@ export async function createHandover(tx: Tx, adminUserId: string, input: CreateH
 
   if (input.fromPartnerId === input.toPartnerId) throw new HandoverError("same_partner");
   const pair = await tx
-    .select({ id: partners.id, status: partners.status, isCentralStock: partners.isCentralStock })
+    .select({ id: partners.id, status: partners.status, isCentralStock: partners.isCentralStock, isDirectOnline: partners.isDirectOnline })
     .from(partners)
     .where(inArray(partners.id, [input.fromPartnerId, input.toPartnerId]));
   const source = pair.find((p) => p.id === input.fromPartnerId);
   const destination = pair.find((p) => p.id === input.toPartnerId);
-  if (!source || !destination) throw new HandoverError("partner_not_found");
+  // The direct online channel holds no physical cards (migrations/0033 refuses it in the database too).
+  if (!source || !destination || source.isDirectOnline || destination.isDirectOnline) throw new HandoverError("partner_not_found");
   if (destination.isCentralStock) throw new HandoverError("partner_is_central_stock");
   if (destination.status !== "ACTIVE") throw new HandoverError("partner_inactive");
 
@@ -282,6 +283,7 @@ export async function listSelectableBatches(tx: Tx) {
              and not exists (select 1 from qr_handover_items i where i.qr_code_id = q.id and i.reserved))::int eligible
       from qr_batches b join partners p on p.id = b.partner_id
       left join qr_codes q on q.batch_id = b.id
+     where b.channel = 'PHYSICAL_PARTNER'
      group by b.id, p.id
     having count(q.id) > 0
      order by p.is_central_stock desc, p.name, b.created_at`);
@@ -518,7 +520,9 @@ export async function getPhysicalInventorySummary(tx: Tx): Promise<PhysicalInven
       active: sql<number>`count(*) filter (where ${qrCodes.status} = 'ACTIVE')::int`,
       blocked: sql<number>`count(*) filter (where ${qrCodes.status} = 'BLOCKED')::int`,
     })
-    .from(qrCodes);
+    .from(qrCodes)
+    // Physical inventory only: direct online QRs (migrations/0033) were never printed.
+    .where(eq(qrCodes.channel, "PHYSICAL_PARTNER"));
 
   const [reserved] = await tx
     .select({ count: sql<number>`count(*)::int` })
@@ -561,12 +565,12 @@ export async function getPhysicalInventorySummary(tx: Tx): Promise<PhysicalInven
   };
 }
 
-/** For the partner picker: active partners other than central stock. */
+/** For the partner picker: active partners other than central stock and the direct online channel. */
 export async function listAssignablePartners(tx: Tx) {
   return tx
     .select({ id: partners.id, name: partners.name, slug: partners.slug })
     .from(partners)
-    .where(and(eq(partners.status, "ACTIVE"), eq(partners.isCentralStock, false)))
+    .where(and(eq(partners.status, "ACTIVE"), eq(partners.isCentralStock, false), eq(partners.isDirectOnline, false)))
     .orderBy(partners.name);
 }
 

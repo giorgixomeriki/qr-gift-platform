@@ -977,8 +977,8 @@
         },
         "description": "From printed card to opened greeting — where people drop off."
       },
-      "salesTitle": "Sales",
-      "cardsTitle": "Cards",
+      "salesTitle": "Partner card sales",
+      "cardsTitle": "Physical cards",
       "maintenanceTitle": "Maintenance",
       "maintenanceHint": "Activates greetings whose payment succeeded but activation didn't complete. Safe to run any time.",
       "reconcile": {
@@ -996,6 +996,25 @@
         "open": "{count} open item(s)",
         "notConfigured": "Schedule not configured on this deployment (CRON_SECRET / RECONCILE_ADMIN_USER_ID).",
         "notConfiguredRequired": "Payments are live but the schedule is not configured: paid orders whose bank callback was missed will not be activated automatically."
+      },
+      "channels": {
+        "title": "Sales channels",
+        "description": "Printed partner cards and direct online gifts, counted separately. Revenue = paid orders; refunds = completed refunds; commissions come from the partner ledger.",
+        "metric": "Figure",
+        "physical": "Partner cards",
+        "online": "Direct online",
+        "total": "Total",
+        "rows": {
+          "qrGenerated": "QR codes",
+          "drafts": "Drafts (not paid)",
+          "activations": "Paid activations (live)",
+          "paidOrders": "Paid orders",
+          "gross": "Gross revenue",
+          "refunds": "Refunds",
+          "net": "Net revenue",
+          "commission": "Partner commissions",
+          "platform": "Platform net after commissions"
+        }
       }
     },
     "partnersPage": {
@@ -1764,5 +1783,73 @@
     "senderBody": "It opens for them on {when}. Until then, scanning the card shows only this envelope.",
     "opensLabel": "Opens",
     "confirmation": "Download payment confirmation"
+  },
+  "onlineGift": {
+    "metaTitle": "Create a digital gift — QR STARR",
+    "metaDescription": "No card needed: create a personal greeting online, pay securely and get a QR code, a printable card and a link to share.",
+    "eyebrow": "Digital gift",
+    "title": "Create a digital gift",
+    "lead": "No card needed. Make a personal greeting online, pay securely, and receive a QR code and a link you can print, send or share — wherever your recipient is.",
+    "steps": [
+      {
+        "title": "Create",
+        "body": "Choose one of nine worlds or design your own. Add words, photos, a video, your voice and a song."
+      },
+      {
+        "title": "Pay securely",
+        "body": "Card payment through Bank of Georgia. The gift goes live only after the bank confirms the payment."
+      },
+      {
+        "title": "Deliver",
+        "body": "Download the QR code or a printable card, or share the link directly."
+      }
+    ],
+    "start": "Start creating",
+    "priceNote": "{price} per gift · preview everything before you pay",
+    "privacyNote": "Your greeting stays closed until it is paid, and only you can edit it — from this browser.",
+    "yoursTitle": "Your gifts on this device",
+    "statusDraft": "Draft — not paid yet",
+    "statusReady": "Paid — ready to give",
+    "statusClosed": "No longer available",
+    "continueDraft": "Continue",
+    "openDelivery": "QR code & card",
+    "startNew": "Start a new gift",
+    "notice": {
+      "busy": "Too many new gifts from this connection just now. Please try again a little later.",
+      "closed": "Online gifts are not available right now.",
+      "error": "Something went wrong. Please try again."
+    },
+    "delivery": {
+      "metaTitle": "Your digital gift is ready — QR STARR",
+      "kicker": "Paid · Ready to give",
+      "title": "Your digital gift is ready",
+      "lead": "Print the card, save the QR code or send the link. Whoever scans or opens it will see your greeting.",
+      "scheduledNote": "It opens on {date}. Until then, your recipient sees a countdown.",
+      "qrAlt": "The QR code of your gift",
+      "linkLabel": "Recipient link",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "share": "Share",
+      "shareTitle": "A gift for you",
+      "shareText": "I made something for you. Open it here:",
+      "downloadsTitle": "Download",
+      "cardKa": "Printable card · Georgian · PDF",
+      "cardEn": "Printable card · English · PDF",
+      "png": "QR code · PNG · high resolution",
+      "svg": "QR code · SVG · vector",
+      "printTip": "Print at 100% (actual size) on A5 or A4 paper and keep the white margin around the code.",
+      "preview": "See it as your recipient will",
+      "returnNote": "You can come back to this page from this browser at any time, from the Digital gift page.",
+      "privateNote": "Anyone with the link or the code can open the greeting — share it only with your recipient.",
+      "pendingTitle": "Waiting for the payment confirmation",
+      "pendingBody": "As soon as the bank confirms your payment, your QR code and card appear here. This page checks again on its own.",
+      "pendingStill": "Still not confirmed? Go back to your gift to check the payment or pay.",
+      "backToGift": "Back to your gift",
+      "noAccessTitle": "This page belongs to the gift’s sender",
+      "noAccessBody": "It opens only in the browser the gift was created in. If you received this gift, open the link or scan the code you were given.",
+      "unavailableTitle": "This gift is no longer available",
+      "unavailableBody": "Its availability period has ended or its payment was refunded.",
+      "senderLink": "QR code & printable card"
+    }
   }
 }

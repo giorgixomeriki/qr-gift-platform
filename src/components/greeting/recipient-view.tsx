@@ -29,6 +29,7 @@ export function RecipientView({
   musicEmbed = NO_EMBED,
   serverNow,
   arrivedFromLock = false,
+  delivery,
 }: {
   greetingId: string;
   themeKey: ThemeKey;
@@ -41,6 +42,8 @@ export function RecipientView({
   serverNow?: number;
   /** Came from the Scheduled Reveal lock screen at its moment (?from=lock). */
   arrivedFromLock?: boolean;
+  /** Direct online gift, its own sender only: the delivery screen (QR code, printable card, link) and its label. */
+  delivery?: { href: string; label: string };
 }) {
   const t = useTranslations("success");
   // The approved C3 opening (shared with the sender's "See it as the recipient" preview).
@@ -96,6 +99,11 @@ export function RecipientView({
                 greetingId={greetingId}
                 label={t("confirmation")}
               />
+              {delivery && (
+                <a href={delivery.href} className="sx-banner__link ml-4" data-testid="sender-delivery-link">
+                  {delivery.label}
+                </a>
+              )}
             </div>
           </div>
         ) : undefined

@@ -59,8 +59,9 @@ export async function createPartner(tx: Tx, adminUserId: string, input: CreatePa
   return created;
 }
 
+/** Real partners (and central stock). Never the direct online channel's house row (migrations/0033). */
 export async function listPartners(tx: Tx) {
-  return tx.select().from(partners).orderBy(partners.createdAt);
+  return tx.select().from(partners).where(eq(partners.isDirectOnline, false)).orderBy(partners.createdAt);
 }
 
 export async function getPartnerById(tx: Tx, partnerId: string) {

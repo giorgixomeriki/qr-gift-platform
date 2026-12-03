@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
   // left edge of the sticky Continue/Pay bar and the reveal's Previous button,
   // so taps there opened the dev menu instead. Runtime errors still surface.
   devIndicators: false,
+  // The printable gift card (lib/online-gift/card-pdf.ts) runs PDFKit in
+  // Node: keep it a runtime require, not bundled, so its own data files and
+  // font engine load as published.
+  serverExternalPackages: ["pdfkit"],
   async headers() {
     if (process.env.NODE_ENV !== "production") return [];
     return [

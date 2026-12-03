@@ -29,6 +29,7 @@ import "@/components/signature/checkout.css";
  */
 export function SignatureCheckout({
   greetingId,
+  paidHref,
   isTestPayments,
   merchantSeller,
   merchantVatStatus,
@@ -38,6 +39,8 @@ export function SignatureCheckout({
   onEdit,
 }: {
   greetingId: string;
+  /** Direct online gift: the delivery screen to open once PAID (see WizardInitialState.paidHref). */
+  paidHref?: string;
   isTestPayments: boolean;
   merchantSeller: CheckoutSeller | null;
   merchantVatStatus: "NOT_REGISTERED" | "REGISTERED" | null;
@@ -50,7 +53,7 @@ export function SignatureCheckout({
   const ts = useTranslations("wizard.sig");
   const tt = useTranslations("themes");
   const locale = useLocale();
-  const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId);
+  const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId, paidHref);
 
   /** Explicit agreement to the terms; the Pay button stays disabled until it is given. */
   const [consent, setConsent] = useState(false);

@@ -117,7 +117,7 @@ async function main() {
     check("B1. Order REFUNDED (precondition)", (await admin`select status from orders where id = ${b.orderId}`)[0]!.status === "REFUNDED");
     const r = await resolveQrState(b.token);
     check("B2. resolveQrState → suspended (was: active — the 19f defect)", r.kind === "suspended", r.kind);
-    check("B3. …carries no content, only ids for server-side use", Object.keys(r).every((k) => ["kind", "qrId", "greetingId", "partnerId"].includes(k)));
+    check("B3. …carries no content, only ids for server-side use", Object.keys(r).every((k) => ["kind", "qrId", "greetingId", "partnerId", "channel"].includes(k)));
     check("B4. Recipient loader refuses (no signed media URL issued)", await refused(() => loadActiveGreetingForRecipient(b.greetingId)));
     check("B5. Voice-URL signer refuses", await refused(() => signRecipientVoiceUrl(b.greetingId)));
     check("B6. Public context reads 0 content rows (RLS backstop)", (await publicContentRows(b.greetingId)).length === 0);

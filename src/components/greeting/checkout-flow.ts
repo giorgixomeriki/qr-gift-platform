@@ -29,7 +29,7 @@ const RETURN_POLL_INTERVAL_MS = 2000;
  */
 const UNCERTAIN_RECHECK_DELAYS_MS = [15_000, 30_000, 60_000, 120_000, 240_000];
 
-export function useCheckoutFlow(greetingId: string) {
+export function useCheckoutFlow(greetingId: string, paidHref?: string) {
   const searchParams = useSearchParams();
   const locale = useLocale();
   // A hint only, for which initial UI to show — never authority. The actual
@@ -78,9 +78,9 @@ export function useCheckoutFlow(greetingId: string) {
     if (result.data.recovered) {
       // A prior payment already succeeded but activation hadn't completed —
       // it's been reconciled just now. Go straight to the success view.
-      window.location.href = window.location.pathname;
+      window.location.href = paidHref ?? window.location.pathname;
     }
-  }, [greetingId]);
+  }, [greetingId, paidHref]);
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -101,7 +101,7 @@ export function useCheckoutFlow(greetingId: string) {
     for (let attempt = 0; attempt < RETURN_POLL_ATTEMPTS; attempt++) {
       const result = await checkPaymentReturnAction(greetingId).catch(() => null);
       if (result?.ok && result.data.status === "PAID") {
-        window.location.href = window.location.pathname;
+        window.location.href = paidHref ?? window.location.pathname;
         return;
       }
       if (result?.ok && (result.data.status === "FAILED" || result.data.status === "CANCELED")) {
@@ -132,7 +132,7 @@ export function useCheckoutFlow(greetingId: string) {
         const result = await checkPaymentReturnAction(greetingId).catch(() => null);
         if (cancelled) return;
         if (result?.ok && result.data.status === "PAID") {
-          window.location.href = window.location.pathname;
+          window.location.href = paidHref ?? window.location.pathname;
           return;
         }
         if (result?.ok && (result.data.status === "FAILED" || result.data.status === "CANCELED")) {
@@ -149,7 +149,7 @@ export function useCheckoutFlow(greetingId: string) {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [uncertain, greetingId, loadSummary]);
+  }, [uncertain, greetingId, loadSummary, paidHref]);
 
   /** Records the buyer's consent server-side (linked to the order); for a real provider also opens the bank payment. */
   async function acceptTerms(): Promise<{ redirectUrl?: string } | "IN_PROGRESS" | null> {
@@ -192,7 +192,7 @@ export function useCheckoutFlow(greetingId: string) {
     setSucceeded(true);
     // The Greeting is now ACTIVE — reload the same public URL so the
     // dispatcher (/g/[token]) re-resolves to the Sender Success experience.
-    window.location.href = window.location.pathname;
+    window.location.href = paidHref ?? window.location.pathname;
   }
 
   /** Consent first (server-recorded), then the bank's page — the bank payment is created only after the consent row exists. */

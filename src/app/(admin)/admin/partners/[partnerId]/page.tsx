@@ -47,7 +47,8 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
 
   const data = await requireAdmin(async (tx) => {
     const partner = await getPartnerById(tx, partnerId);
-    if (!partner) return null;
+    // The direct online channel (migrations/0033) is not a partner: its figures live on the dashboard's sales-channel panel.
+    if (!partner || partner.isDirectOnline) return null;
     const members = await listPartnerMembers(tx, partnerId);
     const batches = await listQrBatches(tx, partnerId);
     const batchesWithCodes = await Promise.all(

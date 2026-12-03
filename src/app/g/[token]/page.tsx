@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { env } from "@/lib/env";
 import { resolveQrState } from "@/lib/qr/resolve-state";
 import { recordAnalyticsEvent } from "@/lib/analytics";
@@ -45,10 +45,10 @@ export default async function QrEntryPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ step?: string | string[]; from?: string | string[] }>;
+  searchParams: Promise<{ step?: string | string[]; from?: string | string[]; payment?: string | string[] }>;
 }) {
   const { token } = await params;
-  const { step, from } = await searchParams;
+  const { step, from, payment } = await searchParams;
   const resolution = await resolveQrState(token);
   const locale = await getLocale();
 
@@ -68,6 +68,8 @@ export default async function QrEntryPage({
     case "scheduled": {
       const cookieStore = await cookies();
       const isSender = await isOriginalSender(resolution.greetingId, cookieStore.get(editTokenCookieName(resolution.greetingId))?.value);
+      // Direct online gift: its sender, back from the bank, gets the delivery screen (QR, card, link).
+      if (isSender && resolution.channel === "DIRECT_ONLINE" && payment === "return") redirect(`/gift/${encodeURIComponent(token)}`);
       if (!isSender) await recordAnalyticsEvent({ eventType: "QR_SCANNED", qrCodeId: resolution.qrId }, { partnerId: resolution.partnerId });
       try {
         return await lockedGreeting(resolution.greetingId, isSender);
@@ -137,6 +139,8 @@ export default async function QrEntryPage({
           countdown: parseStoredCountdown(countdownRow?.textValue),
           design: parseStoredDesign(designRow?.textValue),
           backdrop: backdropRow ? { contentId: backdropRow.id, url: backdropRow.signedUrl! } : null,
+          // Direct online gift: once paid, the checkout continues to the delivery screen instead of this URL.
+          paidHref: resolution.channel === "DIRECT_ONLINE" ? `/gift/${encodeURIComponent(token)}` : undefined,
         };
 
         return <Suspense>{signatureUiEnabled() ? <SignatureWizard initial={initial} /> : <CreationWizard initial={initial} />}</Suspense>;
@@ -150,6 +154,9 @@ export default async function QrEntryPage({
       const cookieStore = await cookies();
       const editToken = cookieStore.get(editTokenCookieName(resolution.greetingId))?.value;
       const isSender = await isOriginalSender(resolution.greetingId, editToken);
+      const onlineSender = isSender && resolution.channel === "DIRECT_ONLINE";
+      // Direct online gift: its sender, back from the bank, gets the delivery screen (QR, card, link).
+      if (onlineSender && payment === "return") redirect(`/gift/${encodeURIComponent(token)}`);
 
       // The sender viewing their own freshly-activated Greeting is not a
       // genuine recipient visit — only count RECIPIENT_VIEWED for someone
@@ -196,6 +203,7 @@ export default async function QrEntryPage({
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}
             musicEmbed={musicEmbedFlags()}
+            delivery={onlineSender ? { href: `/gift/${encodeURIComponent(token)}`, label: (await getTranslations("onlineGift.delivery"))("senderLink") } : undefined}
           />
         );
       } catch (err) {

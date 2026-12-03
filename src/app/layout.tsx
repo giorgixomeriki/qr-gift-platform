@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // The information pages render on the server, and their copy carries internal
 // review and decision notes, so it must never be serialized into the HTML
 // payload that client components receive.
-const SERVER_ONLY_NAMESPACES = new Set(["about", "service", "pricing", "contact", "refunds", "privacy", "terms"]);
+const SERVER_ONLY_NAMESPACES = new Set(["about", "service", "pricing", "contact", "refunds", "privacy", "terms", "onlineGift"]);
 
 export const viewport: Viewport = {
   width: "device-width",

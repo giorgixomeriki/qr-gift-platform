@@ -253,6 +253,19 @@
   box-shadow: inset 0 0 0 1px rgb(246 235 225 / 0.85);
   background: rgb(246 235 225 / 0.06);
 }
+/* On light paper: the wine outline twin of --primary (hero "Create a digital gift"). */
+.hm-btn--outline {
+  color: var(--hm-wine);
+  background: rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(94 31 51 / 0.45);
+}
+.hm-btn--outline:hover {
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(94 31 51 / 0.8);
+}
+.hm-btn--outline .hm-btn__disc {
+  background: rgb(94 31 51 / 0.08);
+}
 .hm-btn:focus-visible {
   outline: 2px solid var(--hm-wine-2);
   outline-offset: 3px;

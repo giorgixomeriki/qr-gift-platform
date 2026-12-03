@@ -280,6 +280,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
           <Mast start={<BackButton onClick={() => goToStep("preview")} testId="checkout-back-to-preview" />} />
           <SignatureCheckout
             greetingId={initial.greetingId}
+            paidHref={initial.paidHref}
             isTestPayments={initial.isTestPayments}
             merchantSeller={initial.merchantSeller}
             merchantVatStatus={initial.merchantVatStatus}

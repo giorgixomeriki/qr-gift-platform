@@ -25,6 +25,15 @@ export const qrDistributionStatusEnum = pgEnum("qr_distribution_status", [
 ]);
 
 /**
+ * How a QR was acquired (migrations/0033). PHYSICAL_PARTNER: a printed card
+ * (every QR before 0033). DIRECT_ONLINE: minted on demand for one online
+ * purchase, owned by the house partner (partners.is_direct_online), never
+ * physical inventory, never commission. Extensible: a marketplace channel is
+ * one ALTER TYPE ... ADD VALUE.
+ */
+export const qrChannelEnum = pgEnum("qr_channel", ["PHYSICAL_PARTNER", "DIRECT_ONLINE"]);
+
+/**
  * Physical card handover from central stock to a partner (migrations/0026).
  * PENDING reserves the cards; only the receiving partner can make it ACCEPTED
  * (which moves ownership); DISPUTED keeps the reservation for an admin.
