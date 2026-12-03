@@ -13,3 +13,10 @@
 - Never delete uncommitted work, local-only commits, env files, backups, credentials or database data.
 - Prefer targeted verification over broad test suites, but never skip essential security, payment, database or deployment safety checks.
 - Resource housekeeping never justifies changing production or application behaviour.
+
+# Customer-facing copy and localization
+
+- Georgian text → `georgian-copywriter`; brand tone → `qr-starr-brand-voice`; UI strings and product flows → `qr-starr-ux-copywriter`; marketing and partner communication → `qr-starr-marketing-copywriter` (all in `.claude/skills/`). Apply several together when a task spans them.
+- Before adding or changing customer-facing text, check `docs/copywriting/TERMINOLOGY_KA_EN.md` and `docs/copywriting/BRAND_VOICE.md`; follow `docs/copywriting/COPY_GUIDELINES.md` and `COPY_QA_CHECKLIST.md`.
+- Keep `ka` and `en` catalogs equivalent in meaning, keys and placeholders; never change keys, enum/status values or stored data for wording reasons. No hard-coded prices or product limits.
+- Legal, financial, consent, privacy and security wording keeps its meaning; changes to it need separate owner approval. Copy work never changes application behaviour.
