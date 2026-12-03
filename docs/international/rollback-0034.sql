@@ -45,3 +45,8 @@ end;
 $$;
 delete from drizzle.__drizzle_migrations where created_at = 1796112000000;
 commit;
+
+-- 0035 (revoke delete from app_runtime) needs no rollback of its own; if 0034
+-- is rolled back the table, and with it the grant, is gone. To undo 0035 alone:
+--   grant delete on marketplace_orders to app_runtime;
+--   delete from drizzle.__drizzle_migrations where created_at = 1796198400000;

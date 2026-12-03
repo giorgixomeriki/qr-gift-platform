@@ -89,6 +89,8 @@ async function main() {
       return (await su`select has_table_privilege(${role}, 'marketplace_orders', 'select') as p`)[0]!.p as boolean;
     };
     check("A1. anon / authenticated cannot read marketplace_orders", !(await tablePriv("anon")) && !(await tablePriv("authenticated")));
+    const runtimeDelete = (await su`select has_table_privilege('app_runtime', 'marketplace_orders', 'delete') as p`)[0]!.p as boolean;
+    check("A1b. app_runtime cannot DELETE a marketplace order (0035; receipts are permanent)", runtimeDelete === false);
     const fnPriv = async (role: string, fn: string) => {
       if (!(await su`select 1 from pg_roles where rolname = ${role}`).length) return false;
       return (await su`select has_function_privilege(${role}, ${fn}, 'execute') as p`)[0]!.p as boolean;
