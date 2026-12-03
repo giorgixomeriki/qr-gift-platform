@@ -26,6 +26,7 @@ import { type WizardInitialState } from "./creation-wizard";
 import { clearMessageBackup, readMessageBackup, writeMessageBackup } from "./message-backup";
 import { GreetingRenderer, type GreetingRenderContent } from "./greeting-renderer";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
+import { resolveSoundPlan } from "@/lib/sound/vocabulary";
 import { SignatureCheckout } from "./signature-checkout";
 import { SignatureCreateStep } from "./signature-create-step";
 import { StudioAside } from "./studio-aside";
@@ -267,6 +268,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
             removeBackdrop={removeBackdrop}
             onContinue={() => goToStep("create")}
             musicEmbed={initial.musicEmbed}
+            motionSound={!!initial.motionSound}
           />
         </main>
       </SigRoot>,
@@ -302,6 +304,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
         content={content}
         priceLabel={initial.priceLabel}
         musicEmbed={initial.musicEmbed}
+        motionSound={!!initial.motionSound}
         onClose={() => goToStep("preview")}
         onEdit={() => goToStep("create")}
         onCheckout={() => goToStep("checkout")}
@@ -515,6 +518,7 @@ function SignatureWatch({
   content,
   priceLabel,
   musicEmbed,
+  motionSound,
   onClose,
   onEdit,
   onCheckout,
@@ -523,6 +527,7 @@ function SignatureWatch({
   content: GreetingRenderContent;
   priceLabel: string | null;
   musicEmbed?: MusicEmbedFlags;
+  motionSound: boolean;
   onClose: () => void;
   onEdit: () => void;
   onCheckout: () => void;
@@ -539,6 +544,8 @@ function SignatureWatch({
       mode="preview"
       musicEmbed={musicEmbed}
       openingInterlude={film ? opening : undefined}
+      // The sender hears exactly what the recipient will (a new greeting is never legacy).
+      sound={resolveSoundPlan({ enabled: motionSound, templateId: themeKey, settings: themeKey === CUSTOM_TEMPLATE_ID ? content.design?.sound : null, legacy: false })}
       chrome={
         <button type="button" onClick={onClose} aria-label={tc("backToPreview")} className="reveal__ghost reveal__ghost--chip" data-testid="preview-close">
           <BackIcon size={16} aria-hidden />

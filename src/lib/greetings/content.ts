@@ -14,6 +14,7 @@ import { parseMusicInput, toStoredMusic, type MusicParseError, type MusicRef } f
 import { checkCountdownInstant, checkUnlockInstant, isValidTimeZone, zonedWallTimeToUtc, type ScheduleError } from "./schedule";
 import { countdownInputSchema, parseStoredCountdown, serializeCountdown, type CountdownInput, type EventCountdown } from "./countdown";
 import { parseDesign, serializeDesign, type CustomDesign } from "@/lib/designs/custom-design";
+import { motionSoundEnabled } from "@/lib/sound/flag";
 
 export { InvalidEditTokenError };
 export class ContentActionError extends Error {}
@@ -429,8 +430,13 @@ export async function removeGreetingCountdown(greetingId: string, editToken: str
  */
 export async function setGreetingDesign(greetingId: string, editToken: string, raw: unknown): Promise<CustomDesign> {
   await verifyGreetingEditAccess(greetingId, editToken);
-  const design = parseDesign(raw);
-  if (!design) throw new ContentActionError("Invalid design");
+  const parsed = parseDesign(raw);
+  if (!parsed) throw new ContentActionError("Invalid design");
+  // Sound settings are stored only while motion sound is on, so with the flag off
+  // every saved design stays readable by the pre-sound release (rollback safety;
+  // docs/sound-design/README.md §Rollback).
+  const { sound, ...rest } = parsed;
+  const design: CustomDesign = sound && motionSoundEnabled() ? { ...rest, sound } : rest;
   const value = serializeDesign(design);
 
   await withEditableGreeting(greetingId, async (tx) => {

@@ -37,6 +37,7 @@
     "verify:business-calendar": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-business-calendar.ts",
     "verify:templates": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-templates.ts",
     "verify:custom-design": "node ./node_modules/.bin/tsx scripts/verify-custom-design.ts",
+    "verify:motion-sound": "node ./node_modules/.bin/tsx scripts/verify-motion-sound.ts",
     "verify:payment-integrity": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-payment-integrity.ts",
     "verify:partner-pricing": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-partner-pricing.ts",
     "verify:partner-email": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-partner-email.ts",

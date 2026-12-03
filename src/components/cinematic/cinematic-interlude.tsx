@@ -22,6 +22,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 import gsap from "gsap";
 import type { Engine, Quality } from "./engine";
 import { PETALS_DEFAULT, petalDataUrls } from "./textures";
+import { emitSound } from "@/lib/sound/bus";
 import "./cinematic.css";
 
 const MemoryGalaxy = lazy(() => import("./memory-galaxy"));
@@ -331,6 +332,8 @@ export default function CinematicInterlude({
     function buildTimeline() {
       const tl = gsap.timeline();
       tls.push(tl);
+      // One group sound for the whole flight, on the film's own clock (never one per particle); a skip kills it with the timeline.
+      tl.call(() => emitSound(variant === "B" ? "film-stardust" : "film-petals", root), [], variant === "B" ? 0.22 : 0.4);
       // Stage 1: the seal gives and the flap opens (production CSS beneath); a warm light rises from the envelope.
       tl.fromTo(lightRef.current, { opacity: 0, scale: 0.35 }, { opacity: 1, scale: 1, duration: 0.55, ease: "sine.out" }, 0.12);
       tl.to(glow, { v: 1, duration: 0.6 }, 0.2);

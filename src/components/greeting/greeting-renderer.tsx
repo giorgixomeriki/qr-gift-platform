@@ -10,7 +10,7 @@ import { PetalDrift } from "@/components/themes/petal-drift";
 import { ThemeWorld } from "@/components/themes/theme-world";
 import { DesignProvider } from "@/components/themes/design-context";
 import { ClosingDrift, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
-import { DEFAULT_DESIGN, designAttrs, designVars, groundIsDark, roomBase, type CustomDesign } from "@/lib/designs/custom-design";
+import { DEFAULT_DESIGN, openingFilm, designAttrs, designVars, groundIsDark, roomBase, type CustomDesign } from "@/lib/designs/custom-design";
 import { TYPE_PAIRS } from "@/lib/templates/vocabulary";
 import { Spark } from "@/components/ui/logo";
 import { DEFAULT_TEMPLATE_ID, getTemplate, restAssets } from "@/lib/templates/catalog";
@@ -26,6 +26,8 @@ import { OurSong } from "./our-song";
 import type { MusicMeta, MusicRef } from "@/lib/music/link";
 import type { EventCountdown } from "@/lib/greetings/countdown";
 import { EventCountdownCard } from "@/components/countdown/event-countdown";
+import { useGreetingSound } from "@/components/sound/use-greeting-sound";
+import { eventsFor, type SoundPlan } from "@/lib/sound/vocabulary";
 import "./reveal.css";
 import "./reveal-signature.css";
 import "./envelope-luxe.css";
@@ -127,6 +129,7 @@ export function GreetingRenderer({
   serverNow,
   continuation = false,
   openingInterlude,
+  sound,
 }: {
   themeKey: string;
   /** The exact template version to render (a sent greeting's frozen version); latest when omitted. */
@@ -164,6 +167,12 @@ export function GreetingRenderer({
    * it has gone. Absent (every production caller) = behaviour unchanged.
    */
   openingInterlude?: (controls: { reveal: () => void; done: () => void; pressedAt: number }) => React.ReactNode;
+  /**
+   * Motion sound design (lib/sound): this greeting's resolved sound plan, decided server-side
+   * (MOTION_SOUND_ENABLED, the sender's settings, legacy greetings). Absent/null = no sound, no
+   * control, nothing fetched — behaviour unchanged.
+   */
+  sound?: SoundPlan | null;
 }) {
   const t = useTranslations("greeting");
   const tt = useTranslations("themes");
@@ -205,10 +214,24 @@ export function GreetingRenderer({
   const beat = beats[beatIndex] ?? beats[0]!;
   const playedRef = useRef<Set<string>>(new Set());
   const stageRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<HTMLElement>(null);
   const beatAtRef = useRef(0);
   const [pressedAt, setPressedAt] = useState(0);
   const reduceMotion = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
+  const ts = useTranslations("greeting.sound");
+  const filmVariant = !openingInterlude ? null : studio ? openingFilm(design)?.variant ?? null : "C3";
+  const soundEvents = useMemo(
+    () =>
+      eventsFor({
+        composition: letterTemplate?.spec.composition ?? world.composition,
+        finale,
+        film: filmVariant === "B" ? "stardust" : filmVariant ? "petals" : null,
+      }),
+    [letterTemplate, world.composition, finale, filmVariant],
+  );
+  const soundLabels = useMemo(() => ({ name: ts("label"), on: ts("on"), off: ts("off") }), [ts]);
+  const greetingSound = useGreetingSound({ plan: sound, rootRef, beat: beat.kind, events: soundEvents, labels: soundLabels });
 
   // Full screen, the browser around the greeting takes the room's colour.
   useChromeTint(embedded ? null : studio ? roomBase(design) : template.spec.room.base);
@@ -235,6 +258,7 @@ export function GreetingRenderer({
   }
   function open() {
     if (pressing) return;
+    greetingSound.unlock();
     tick();
     setPressing(true);
     if (openingInterlude) {
@@ -335,6 +359,7 @@ export function GreetingRenderer({
   return (
     <DesignProvider design={studio ? design : null} backdropUrl={studio ? content.backdrop?.url : null}>
     <div
+      ref={rootRef}
       className={`reveal relative isolate flex w-full flex-col overflow-hidden ${embedded ? "min-h-0 flex-1" : "h-dvh"}`}
       style={{ ...worldVars(world), ...roomVars(template.spec.room), ...(studio && designVars(design)) } as CSSProperties}
       {...(studio && designAttrs(design, !!content.backdrop))}
@@ -361,6 +386,7 @@ export function GreetingRenderer({
               ))}
             </div>
           )}
+          {greetingSound.toggle}
         </div>
         {senderBanner && (
           <div className="flex justify-center" data-testid="sender-banner">

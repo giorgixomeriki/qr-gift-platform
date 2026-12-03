@@ -17,6 +17,7 @@ import {
 import { useC3Opening } from "@/components/cinematic/c3-opening";
 import { CUSTOM_TEMPLATE_ID } from "@/lib/templates/catalog";
 import { openingFilm } from "@/lib/designs/custom-design";
+import type { SoundPlan } from "@/lib/sound/vocabulary";
 
 const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
 
@@ -30,6 +31,7 @@ export function RecipientView({
   serverNow,
   arrivedFromLock = false,
   delivery,
+  sound,
 }: {
   greetingId: string;
   themeKey: ThemeKey;
@@ -44,6 +46,8 @@ export function RecipientView({
   arrivedFromLock?: boolean;
   /** Direct online gift, its own sender only: the delivery screen (QR code, printable card, link) and its label. */
   delivery?: { href: string; label: string };
+  /** Motion sound design: the plan resolved on the server (lib/sound/flag.ts); absent = silent, as before. */
+  sound?: SoundPlan | null;
 }) {
   const t = useTranslations("success");
   // The approved C3 opening (shared with the sender's "See it as the recipient" preview).
@@ -82,6 +86,7 @@ export function RecipientView({
       continuation={arrivedFromLock}
       onContentPlayed={handlePlayed}
       openingInterlude={film ? opening : undefined}
+      sound={sound}
       senderBanner={
         isOriginalSender ? (
           // The sender's own first look: a paper note with the seal, never a system toast.

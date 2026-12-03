@@ -19,6 +19,7 @@ import { checkoutSeller } from "@/lib/merchant/info";
 import { parseStoredMusic } from "@/lib/music/link";
 import { getSongMetadata } from "@/lib/music/spotify-metadata";
 import { musicEmbedFlags } from "@/lib/music/flag";
+import { motionSoundEnabled, recipientSoundPlan } from "@/lib/sound/flag";
 import { BlockedPlaceholder, DraftNoAccessPlaceholder, ExpiredPlaceholder, SuspendedPlaceholder } from "@/components/qr/placeholders";
 
 /**
@@ -131,6 +132,7 @@ export default async function QrEntryPage({
           // The sender's own draft (edit token checked above). Null while the provider's metadata flag is off or on any failure.
           musicMeta: await getSongMetadata(music),
           musicEmbed: musicEmbedFlags(),
+          motionSound: motionSoundEnabled(),
           priceLabel,
           isTestPayments: env.PAYMENTS_PROVIDER === "TEST",
           merchantSeller: checkoutSeller(getMerchantInfo(), locale === "en" ? "en" : "ka"),
@@ -178,6 +180,7 @@ export default async function QrEntryPage({
         const musicRow = data.content.find((c) => c.type === "music" && c.status === "READY");
         const music = parseStoredMusic(musicRow?.textValue);
         const designRow = data.content.find((c) => c.type === "design" && c.status === "READY");
+        const design = parseStoredDesign(designRow?.textValue);
         const backdropRow = data.content.find((c) => c.type === "backdrop" && c.signedUrl);
         // Only here — after loadActiveGreetingForRecipient confirmed OPEN and not suspended — is the
         // provider asked about the song: a scheduled or suspended greeting never triggers a lookup.
@@ -197,9 +200,10 @@ export default async function QrEntryPage({
               music,
               musicMeta,
               countdown: data.countdown,
-              design: parseStoredDesign(designRow?.textValue),
+              design,
               backdrop: backdropRow ? { url: backdropRow.signedUrl! } : null,
             }}
+            sound={recipientSoundPlan({ templateId: data.themeKey, settings: data.themeKey === "create-your-own" ? design?.sound : null, activatedAt: data.greeting.activatedAt })}
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}
             musicEmbed={musicEmbedFlags()}

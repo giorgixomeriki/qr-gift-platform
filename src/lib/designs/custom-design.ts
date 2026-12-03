@@ -2,6 +2,7 @@ import { z } from "zod";
 import { colorSchema } from "@/lib/templates/schema";
 import { TYPE_PAIR_IDS, TYPE_PAIRS, type TypePairId } from "@/lib/templates/vocabulary";
 import { getTemplate } from "@/lib/templates/catalog";
+import { soundSettingsSchema } from "@/lib/sound/vocabulary";
 
 /**
  * "Create Your Own" (შექმენი თავად) — the sender's own design, stored per
@@ -133,6 +134,12 @@ export const designSchema = z.strictObject({
   photos: z.strictObject({ frame: z.enum(PHOTO_FRAMES), transition: z.enum(PHOTO_TRANSITIONS) }),
   music: z.strictObject({ skin: z.enum(MUSIC_SKINS) }),
   closing: z.strictObject({ atmosphere: z.enum(CLOSING_ATMOSPHERES), animation: z.enum(CLOSING_ANIMATIONS) }),
+  /**
+   * Motion sound design (lib/sound/vocabulary.ts): the sender's sound settings — ids and bounded
+   * numbers only. Optional: designs saved without it follow the world's default (and stay silent
+   * when legacy, lib/sound/flag.ts). Ignored entirely while MOTION_SOUND_ENABLED is off.
+   */
+  sound: soundSettingsSchema.optional(),
 });
 
 export type CustomDesign = z.infer<typeof designSchema>;

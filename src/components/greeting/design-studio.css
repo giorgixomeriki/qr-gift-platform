@@ -1110,3 +1110,106 @@ html:has(.cy-studio[data-view="step"]) {
 .cy-pseal.cy-sw-seal {
   width: 2.6rem;
 }
+
+/* ---- Sound effects (studio-sound.tsx, Opening step) ----------------------- */
+.cy-sound {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sig-line);
+  gap: 0.75rem;
+}
+.cy-sound__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cy-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.625rem;
+  margin-top: 0.125rem;
+  border-radius: 999px;
+  background: var(--sig-line);
+  transition: background 160ms ease-out;
+}
+.cy-switch[aria-checked="true"] {
+  background: var(--sig-wine);
+}
+.cy-switch__thumb {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--sig-paper);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: translate 160ms ease-out;
+}
+.cy-switch[aria-checked="true"] .cy-switch__thumb {
+  translate: 1.125rem 0;
+}
+.cy-switch:focus-visible,
+.cy-chip:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+}
+.cy-sound__presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+}
+.cy-chip {
+  display: grid;
+  gap: 0.2rem;
+  min-height: 3rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  text-align: start;
+  background: var(--sig-paper-2);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+}
+.cy-chip[data-on] {
+  box-shadow: inset 0 0 0 1.5px var(--sig-wine);
+}
+.cy-chip__name {
+  font: 600 0.875rem/1.2 var(--sig-ui);
+  color: var(--sig-ink-2);
+}
+.cy-chip__note {
+  font: 400 0.75rem/1.3 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.cy-sound__volume {
+  display: grid;
+  gap: 0.5rem;
+}
+.cy-sound__cats {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cy-sound__cats legend {
+  margin-bottom: 0.375rem;
+}
+.cy-sound__cat {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  font: 400 0.875rem/1.3 var(--sig-ui);
+  color: var(--sig-ink-2);
+}
+.cy-sound__cat input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--sig-wine);
+}
+.cy-sound__listen {
+  justify-self: start;
+  padding-left: 0;
+}

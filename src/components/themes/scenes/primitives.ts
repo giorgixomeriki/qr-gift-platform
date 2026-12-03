@@ -9,6 +9,7 @@
  * Worlds keep their resting tilt/offset in CSS `rotate`/`translate`, which
  * GSAP's transform composes with rather than replaces.
  */
+import type { SoundEventId } from "@/lib/sound/vocabulary";
 import type { Gsap, Split } from "./runtime";
 
 type Timeline = ReturnType<Gsap["timeline"]>;
@@ -22,6 +23,8 @@ export type SceneContext = {
   cq: (v: number) => number;
   splits: SplitInstance[];
   films: HTMLVideoElement[];
+  /** Sound cues the scene announces (`cue`); added to its timeline once it is built (use-scene.ts). */
+  cues: { event: SoundEventId; at: number }[];
 };
 
 /** A scene: tweens added to a timeline over a world's elements (scenes.ts, finales.ts). */
@@ -29,7 +32,19 @@ export type SceneFn = (ctx: SceneContext, tl: Timeline) => void;
 
 export function sceneContext(el: HTMLElement, gsap: Gsap, SplitText: Split): SceneContext {
   const w = el.clientWidth;
-  return { el, gsap, SplitText, cq: (v) => (v * w) / 100, splits: [], films: [] };
+  return { el, gsap, SplitText, cq: (v) => (v * w) / 100, splits: [], films: [], cues: [] };
+}
+
+/**
+ * A sound cue at a moment of the scene (docs/sound-design/THEME-SOUND-MAP.md):
+ * it says what happens, not what is heard. Placed on the scene's own
+ * timeline, so it plays at the animation's real time (including the faster
+ * `short` motion), stops when the scene is interrupted and plays again on a
+ * replay. Whether it is heard is the greeting's sound session's decision
+ * (lib/sound/bus.ts); with none listening it does nothing.
+ */
+export function cue(ctx: SceneContext, event: SoundEventId, at: number) {
+  ctx.cues.push({ event, at });
 }
 
 /** Undo everything a scene created (split text, playing films). */

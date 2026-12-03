@@ -756,7 +756,38 @@
       "ownStationery": "Your own stationery",
       "photoStyles": "Photo mounts from our designs",
       "backToEditing": "Back to editing",
-      "finishNow": "Finish"
+      "finishNow": "Finish",
+      "sound": {
+        "title": "Sound effects",
+        "hint": "Quiet sounds that follow the animation: the seal, the paper, the pen.",
+        "offNote": "Your greeting opens in silence.",
+        "profile": "Sound style",
+        "presets": {
+          "natural": "Natural",
+          "elegant": "Elegant",
+          "cinematic": "Cinematic",
+          "vintage": "Vintage",
+          "minimal": "Minimal"
+        },
+        "presetNotes": {
+          "natural": "Every sound in its place",
+          "elegant": "Lighter, with a soft shimmer",
+          "cinematic": "Fuller, for the big moments",
+          "vintage": "Warm paper and a pen",
+          "minimal": "Only the seal and the envelope"
+        },
+        "volume": "Volume",
+        "categories": "What you hear",
+        "cats": {
+          "envelope": "Envelope and seal",
+          "paper": "Paper and letter",
+          "decorative": "Decorative sounds",
+          "writing": "Writing",
+          "closing": "Closing"
+        },
+        "listen": "Listen",
+        "listenHint": "To hear it with your greeting, watch it open."
+      }
     }
   },
   "greeting": {
@@ -823,6 +854,11 @@
       "fromProvider": "From {provider}",
       "artworkAlt": "{title} — artwork from {provider}",
       "unavailable": "{provider} says this may no longer be available. The link is kept, just in case."
+    },
+    "sound": {
+      "label": "Sound effects",
+      "on": "Sound effects are on",
+      "off": "Sound effects are off"
     }
   },
   "themes": {

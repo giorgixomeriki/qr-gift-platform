@@ -9,13 +9,14 @@ import { openingFilm } from "@/lib/designs/custom-design";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
 import { DesignStudio, type Backdrop } from "./design-studio";
 import { GreetingRenderer, type GreetingRenderContent } from "./greeting-renderer";
+import { resolveSoundPlan } from "@/lib/sound/vocabulary";
 
 /**
  * Lab only (/lab/create-your-own): the real Design Studio and the real
  * renderer with persistence swapped for memory — for design review on a phone
  * without a QR card. Nothing here reaches the server.
  */
-export function CreateYourOwnLab({ preset, view }: { preset: string | null; view: "studio" | "recipient" }) {
+export function CreateYourOwnLab({ preset, view, motionSound = false }: { preset: string | null; view: "studio" | "recipient"; motionSound?: boolean }) {
   const t = useTranslations("themes");
   const [design, setDesign] = useState<CustomDesign>(structuredClone((preset && DESIGN_PRESETS[preset]) || DEFAULT_DESIGN));
   const [backdrop, setBackdrop] = useState<Backdrop>(null);
@@ -46,6 +47,7 @@ export function CreateYourOwnLab({ preset, view }: { preset: string | null; view
         content={content}
         mode="preview"
         openingInterlude={film ? opening : undefined}
+        sound={resolveSoundPlan({ enabled: motionSound, templateId: CUSTOM_TEMPLATE_ID, settings: design.sound, legacy: false })}
         chrome={
           <button type="button" className="reveal__ghost reveal__ghost--chip" onClick={() => setWatching(false)} data-testid="lab-back">
             ←
@@ -67,6 +69,7 @@ export function CreateYourOwnLab({ preset, view }: { preset: string | null; view
           uploadBackdrop={upload}
           removeBackdrop={async () => {}}
           onContinue={() => setWatching(true)}
+          motionSound={motionSound}
         />
       </main>
     </SigRoot>

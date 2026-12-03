@@ -6,6 +6,7 @@
  */
 import type { CompositionId } from "@/lib/templates/vocabulary";
 import {
+  cue,
   drawFrame,
   editorialShutters,
   equilibrium,
@@ -39,6 +40,9 @@ function romantic(ctx: SceneContext, tl: Timeline) {
     .from(q(ctx, ".tw__vellum"), { opacity: 0, y: cq(6), duration: 1, ease: "power2.out" }, 2.5);
   inkLines(ctx, tl, 2.6, [q(ctx, ".tw__message")!], { stagger: 0.22 });
   tl.from(q(ctx, ".tw__mark"), { scale: 0, rotation: -90, duration: 0.8, ease: "back.out(3)" }, 3.6);
+  cue(ctx, "leaves", 0.6);
+  cue(ctx, "card-set", 2.2);
+  cue(ctx, "ink", 2.6);
 }
 
 /** Wedding — "The vellum ritual": sealed vellum; the seal is pressed; the sheet is drawn away; the olive appears; light passes over the letterpress; the words; the band. */
@@ -53,6 +57,9 @@ function wedding(ctx: SceneContext, tl: Timeline) {
     { opacity: 0, y: cq(-6), duration: 0.9, ease: "power2.out" },
     drawn + 2.2,
   );
+  if (q(ctx, ".tw__seal")) cue(ctx, "seal-press", 0.3 + 0.95);
+  cue(ctx, "vellum-draw", drawn);
+  cue(ctx, "sheen", drawn + 1.0);
 }
 
 /** Birthday — "Paper party": a quiet stage; the pieces arrive; the words drop in; the card is tossed; a burst of cut paper lands in place. */
@@ -72,6 +79,8 @@ function birthday(ctx: SceneContext, tl: Timeline) {
     { scale: 0, rotation: -120, duration: 0.6, ease: "back.out(3)" },
     2.6,
   );
+  cue(ctx, "card-toss", 1.25);
+  cue(ctx, "confetti", 1.85);
 }
 
 /** Celebration — "Night of the Starr": darkness; the sky appears; a tiny Starr; ignition; rays travel; a streak of light; the words appear through the light; sparks; stillness. */
@@ -89,6 +98,8 @@ function celebration(ctx: SceneContext, tl: Timeline) {
     { opacity: 0, scale: 0, duration: 0.6, stagger: 0.12, ease: "back.out(3)" },
     ignite + 1.35,
   );
+  cue(ctx, "ignite", ignite);
+  cue(ctx, "sparks", ignite + 1.35);
 }
 
 /** Elegant — "Shutters": two graphite panels hold the world closed; a slit of light; they part; the card is revealed; the rule, the words, the frame. */
@@ -102,6 +113,7 @@ function elegant(ctx: SceneContext, tl: Timeline) {
   inkLines(ctx, tl, open + 1.15, [q(ctx, ".tw__opening")!, q(ctx, ".tw__message")!], { stagger: 0.12 });
   drawFrame(tl, open + 1.45, qa(ctx, ".tw__frame i"));
   tl.from(q(ctx, ".tw__mark"), { opacity: 0, duration: 0.8 }, open + 2.6);
+  if (q(ctx, ".tw__shutter--l")) cue(ctx, "shutters", open);
 }
 
 /** Minimal — "Equilibrium": one point; one word; the next; the layout finds its balance; the opening line is inked last. */
@@ -134,7 +146,10 @@ function keepsake(ctx: SceneContext, tl: Timeline) {
     tl.from(wax, { scale: 1.35, opacity: 0, rotation: -12, duration: 0.55, ease: "power2.out" }, 3.5)
       .to(wax, { scale: 0.9, duration: 0.16, ease: "power2.in" }, 4.05)
       .to(wax, { scale: 1, duration: 0.45, ease: "back.out(3)" }, 4.21);
+    cue(ctx, "seal-press", 4.05);
   }
+  cue(ctx, "card-set", 0.9);
+  cue(ctx, "ink", 2.3);
 }
 
 /**
@@ -171,7 +186,12 @@ function sakura(ctx: SceneContext, tl: Timeline) {
     tl.from(crest, { scale: 1.4, opacity: 0, duration: 0.5, ease: "power2.out" }, 3.7)
       .to(crest, { scale: 0.92, duration: 0.14, ease: "power2.in" }, 4.2)
       .to(crest, { scale: 1, duration: 0.4, ease: "back.out(3)" }, 4.34);
+    cue(ctx, "seal-press", 4.2);
   }
+  cue(ctx, "leaves", 0.7);
+  cue(ctx, "petals", 0.8);
+  cue(ctx, "card-set", 1.6);
+  cue(ctx, "ink", 2.0);
 }
 
 /** Create Your Own — "The sender's own design": the ground breathes in, their artwork arrives, the letter is set down in their paper, the words are inked in their ink and their seal is pressed. */
@@ -188,6 +208,9 @@ function studio(ctx: SceneContext, tl: Timeline) {
   tl.from(q(ctx, ".tw__mark"), { opacity: 0, scale: 0.4, duration: 0.7, ease: "back.out(3)" }, 2.9);
   const seal = q(ctx, ".cy__seal");
   if (seal) tl.from(seal, { scale: 1.4, opacity: 0, duration: 0.5, ease: "power2.out" }, 3.3).to(seal, { scale: 0.92, duration: 0.14, ease: "power2.in" }, 3.8).to(seal, { scale: 1, duration: 0.4, ease: "back.out(3)" }, 3.94);
+  if (seal) cue(ctx, "seal-press", 3.8);
+  cue(ctx, "card-set", 1.6);
+  cue(ctx, "ink", 1.9);
 }
 
 /** One signature scene per authored composition — every template set in a composition shares its story. */

@@ -1,0 +1,30 @@
+/* The recipient's sound control (sound-toggle.tsx): a small round ghost button at the header's end,
+   in the world's ink. 40 px drawn, 48 px to the touch. */
+.reveal__sound {
+  position: relative;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  height: 2.5rem;
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 0;
+  opacity: 0.82;
+  transition: opacity 160ms ease-out;
+}
+.reveal__sound::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+}
+.reveal__sound:hover,
+.reveal__sound:focus-visible {
+  opacity: 1;
+}
+.reveal__sound[data-muted] {
+  opacity: 0.6;
+}
+.reveal__sound svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}

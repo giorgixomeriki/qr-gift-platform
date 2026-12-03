@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CreateYourOwnLab } from "@/components/greeting/design-studio-lab";
+import { motionSoundEnabled } from "@/lib/sound/flag";
 
 /**
  * Create Your Own — interactive demo of the Design Studio without a QR card or
@@ -14,5 +15,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const preset = typeof sp.preset === "string" ? sp.preset : null;
   const view = sp.view === "recipient" ? "recipient" : "studio";
-  return <CreateYourOwnLab preset={preset} view={view} />;
+  return <CreateYourOwnLab preset={preset} view={view} motionSound={motionSoundEnabled()} />;
 }

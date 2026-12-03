@@ -67,6 +67,8 @@ import { OurSong } from "./our-song";
 import type { MusicRef } from "@/lib/music/link";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { getTemplate } from "@/lib/templates/catalog";
+import { StudioSound } from "./studio-sound";
+import { eventsFor, resolveSoundPlan } from "@/lib/sound/vocabulary";
 import "./design-studio.css";
 
 /**
@@ -189,7 +191,10 @@ export function DesignStudio({
   removeBackdrop,
   onContinue,
   musicEmbed = NO_EMBED,
+  motionSound = false,
 }: {
+  /** MOTION_SOUND_ENABLED (server): show the sound settings and play them in "Watch it open". */
+  motionSound?: boolean;
   /** The server's music embed flags (lib/music/flag.ts): the same Our Song player the eight themes use. */
   musicEmbed?: MusicEmbedFlags;
   design: CustomDesign;
@@ -664,15 +669,25 @@ export function DesignStudio({
             )}
 
             {tab === "opening" && (
-              <Gallery label={t("groups.effect")} testId="design-opening-effect" columns={2} radio>
-                {REAL_EFFECTS.map((id) => (
-                  <StyleCard key={id} id={id} on={design.opening.effect === id} name={t(`effect.${id}`)} note={t(`effectMoods.${id}`)} design={design} backdropUrl={null} onPick={() => set("opening", { effect: id })} plain>
-                    <span className="cy-card__fx">
-                      <Sprite kind={id} large />
-                    </span>
-                  </StyleCard>
-                ))}
-              </Gallery>
+              <>
+                <Gallery label={t("groups.effect")} testId="design-opening-effect" columns={2} radio>
+                  {REAL_EFFECTS.map((id) => (
+                    <StyleCard key={id} id={id} on={design.opening.effect === id} name={t(`effect.${id}`)} note={t(`effectMoods.${id}`)} design={design} backdropUrl={null} onPick={() => set("opening", { effect: id })} plain>
+                      <span className="cy-card__fx">
+                        <Sprite kind={id} large />
+                      </span>
+                    </StyleCard>
+                  ))}
+                </Gallery>
+                {motionSound && (
+                  <StudioSound
+                    value={design.sound}
+                    templateId={CUSTOM_TEMPLATE_ID}
+                    events={soundEventsFor(design)}
+                    onChange={(sound) => onChange({ ...design, sound })}
+                  />
+                )}
+              </>
             )}
 
             {tab === "photos" && (
@@ -794,7 +809,7 @@ export function DesignStudio({
           cancel={t("cancel")}
           onConfirm={() => onChange(structuredClone(DEFAULT_DESIGN))}
         />
-        {watching && <WatchDialog content={{ ...content, message: content.message || sample, design, backdrop: backdrop ? { url: backdrop.url } : null }} musicEmbed={musicEmbed} onClose={() => setWatching(false)} />}
+        {watching && <WatchDialog content={{ ...content, message: content.message || sample, design, backdrop: backdrop ? { url: backdrop.url } : null }} musicEmbed={musicEmbed} motionSound={motionSound} onClose={() => setWatching(false)} />}
       </div>
     </DesignProvider>
   );
@@ -1286,8 +1301,15 @@ function ConfirmDialog({ open, onOpenChange, title, confirm, cancel, onConfirm }
   );
 }
 
+/** Every sound cue this design can make: its envelope, its opening film, the letter's world and its finale. */
+function soundEventsFor(d: CustomDesign) {
+  const letter = d.letter.world ? getTemplate(d.letter.world) : getTemplate(CUSTOM_TEMPLATE_ID);
+  const film = openingFilm(d);
+  return eventsFor({ composition: letter?.spec.composition ?? "studio", finale: letter?.spec.finale ?? "studio-close", film: film ? (film.variant === "B" ? "stardust" : "petals") : null });
+}
+
 /** "Watch it open": the real renderer, full screen — the recipient's exact greeting, with the film the design chose. */
-function WatchDialog({ content, musicEmbed, onClose }: { content: GreetingRenderContent; musicEmbed: MusicEmbedFlags; onClose: () => void }) {
+function WatchDialog({ content, musicEmbed, motionSound, onClose }: { content: GreetingRenderContent; musicEmbed: MusicEmbedFlags; motionSound: boolean; onClose: () => void }) {
   const t = useTranslations("wizard.design");
   const film = openingFilm(content.design);
   const opening = useC3Opening(film?.key ?? CUSTOM_TEMPLATE_ID, content.photos, film?.variant);
@@ -1303,6 +1325,7 @@ function WatchDialog({ content, musicEmbed, onClose }: { content: GreetingRender
             embedded
             musicEmbed={musicEmbed}
             openingInterlude={film ? opening : undefined}
+            sound={resolveSoundPlan({ enabled: motionSound, templateId: CUSTOM_TEMPLATE_ID, settings: content.design?.sound, legacy: false })}
             chrome={
               <Dialog.Close className="reveal__ghost reveal__ghost--chip" aria-label={t("backToEditing")} data-testid="design-watch-close">
                 <X size={16} aria-hidden />

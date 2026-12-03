@@ -1,0 +1,204 @@
+{
+  "sampleRate": 44100,
+  "encoder": "lame -m m -V 4 --noreplaygain -t",
+  "sounds": [
+    {
+      "id": "seal-break",
+      "file": "customer/sound/seal-break.mp3",
+      "seed": 101,
+      "generator": "seal_break",
+      "durationMs": 267,
+      "bytes": 3545,
+      "peakDbfs": -1.5,
+      "loudnessDb": -21.01,
+      "sha256": "a153e381899a7e45c84208b3ddff8dd5e28956b54c63bc6fddfb18f8c362ddc3"
+    },
+    {
+      "id": "flap-open",
+      "file": "customer/sound/flap-open.mp3",
+      "seed": 102,
+      "generator": "flap_open",
+      "durationMs": 700,
+      "bytes": 7981,
+      "peakDbfs": -5.93,
+      "loudnessDb": -20.0,
+      "sha256": "a4e851f65a5ad9586c99066700e05f46a619d246d9745990abad1629b796f522"
+    },
+    {
+      "id": "letter-slide",
+      "file": "customer/sound/letter-slide.mp3",
+      "seed": 103,
+      "generator": "letter_slide",
+      "durationMs": 800,
+      "bytes": 7796,
+      "peakDbfs": -7.2,
+      "loudnessDb": -20.0,
+      "sha256": "1b24373e8605d3387363543c72153b8d9f7c81c9fe58cca18cb4ac82d2385113"
+    },
+    {
+      "id": "paper-set",
+      "file": "customer/sound/paper-set.mp3",
+      "seed": 104,
+      "generator": "paper_set",
+      "durationMs": 267,
+      "bytes": 3335,
+      "peakDbfs": -3.88,
+      "loudnessDb": -20.0,
+      "sha256": "7bf31950b923a47104b512e70889c666375e28b7013beb151515e544dbb0fcd1"
+    },
+    {
+      "id": "paper-toss",
+      "file": "customer/sound/paper-toss.mp3",
+      "seed": 105,
+      "generator": "paper_toss",
+      "durationMs": 550,
+      "bytes": 5811,
+      "peakDbfs": -1.5,
+      "loudnessDb": -20.75,
+      "sha256": "c6274b06fbc0fdfa75d5b8cc2f97edaf6c96362bac83b50c43ab6a2ac233c835"
+    },
+    {
+      "id": "vellum-draw",
+      "file": "customer/sound/vellum-draw.mp3",
+      "seed": 106,
+      "generator": "vellum_draw",
+      "durationMs": 1693,
+      "bytes": 17713,
+      "peakDbfs": -6.67,
+      "loudnessDb": -20.0,
+      "sha256": "fc134a6e12ebb70ff2f3f14e0dc548859ec83fe9bec97c7073421d74fd9715a7"
+    },
+    {
+      "id": "pen-write",
+      "file": "customer/sound/pen-write.mp3",
+      "seed": 107,
+      "generator": "pen_write",
+      "durationMs": 1713,
+      "bytes": 18923,
+      "peakDbfs": -6.57,
+      "loudnessDb": -20.0,
+      "sha256": "7dd5c5c6d30f82caedd5ee50b6017d5240b5737cd139760b9cffb89a8bb234d6"
+    },
+    {
+      "id": "seal-press",
+      "file": "customer/sound/seal-press.mp3",
+      "seed": 108,
+      "generator": "seal_press",
+      "durationMs": 189,
+      "bytes": 2240,
+      "peakDbfs": -3.77,
+      "loudnessDb": -20.0,
+      "sha256": "4c6d9e66244b84a21d3b69e7035654d178a428349b8c146557647bf53afbc788"
+    },
+    {
+      "id": "leaves-rustle",
+      "file": "customer/sound/leaves-rustle.mp3",
+      "seed": 109,
+      "generator": "leaves_rustle",
+      "durationMs": 1892,
+      "bytes": 21245,
+      "peakDbfs": -5.67,
+      "loudnessDb": -20.0,
+      "sha256": "b89b00a93bd3b87ec2e0231d7872e92b5a5ad4d298f8f0fa8600ec65d05d3118"
+    },
+    {
+      "id": "petal-breeze",
+      "file": "customer/sound/petal-breeze.mp3",
+      "seed": 110,
+      "generator": "petal_breeze",
+      "durationMs": 2681,
+      "bytes": 23888,
+      "peakDbfs": -4.81,
+      "loudnessDb": -20.0,
+      "sha256": "2bf22f0f336d0328469c79f25a8723b9dd8a2e14b0f9f76635e0b708199ce212"
+    },
+    {
+      "id": "gold-dust",
+      "file": "customer/sound/gold-dust.mp3",
+      "seed": 111,
+      "generator": "gold_dust",
+      "durationMs": 2400,
+      "bytes": 26725,
+      "peakDbfs": -7.33,
+      "loudnessDb": -20.0,
+      "sha256": "ec66c533bf221a2de65cc8bc101e3e036270b7d1876be65b9fe75575bb9c92d8"
+    },
+    {
+      "id": "shimmer-soft",
+      "file": "customer/sound/shimmer-soft.mp3",
+      "seed": 112,
+      "generator": "shimmer_soft",
+      "durationMs": 1300,
+      "bytes": 7646,
+      "peakDbfs": -11.15,
+      "loudnessDb": -20.0,
+      "sha256": "ee0e5cfd71b4319c72fad81039bb55497ee4733e96f6763dbe66d641ae15a639"
+    },
+    {
+      "id": "starr-ignite",
+      "file": "customer/sound/starr-ignite.mp3",
+      "seed": 113,
+      "generator": "starr_ignite",
+      "durationMs": 2300,
+      "bytes": 16320,
+      "peakDbfs": -1.5,
+      "loudnessDb": -21.27,
+      "sha256": "209cfa31093f8c156d709fa0a2cd148a5d3a9a8522c063c96420c9de7b74ffd4"
+    },
+    {
+      "id": "confetti-burst",
+      "file": "customer/sound/confetti-burst.mp3",
+      "seed": 114,
+      "generator": "confetti_burst",
+      "durationMs": 1134,
+      "bytes": 17549,
+      "peakDbfs": -1.5,
+      "loudnessDb": -27.89,
+      "sha256": "811fa39b4243339ebe2fb5f17119f604a60c48edabfa703649b476de846eebef"
+    },
+    {
+      "id": "confetti-flutter",
+      "file": "customer/sound/confetti-flutter.mp3",
+      "seed": 115,
+      "generator": "confetti_flutter",
+      "durationMs": 435,
+      "bytes": 8790,
+      "peakDbfs": -4.05,
+      "loudnessDb": -20.0,
+      "sha256": "321c5d981c9f9730670120e03c7461a1651c7965622c73027f492c626f5ecb2d"
+    },
+    {
+      "id": "shutter-glide",
+      "file": "customer/sound/shutter-glide.mp3",
+      "seed": 116,
+      "generator": "shutter_glide",
+      "durationMs": 1801,
+      "bytes": 13271,
+      "peakDbfs": -2.77,
+      "loudnessDb": -20.0,
+      "sha256": "43bc4cca131f7a9ff484db028459afa5eede7cc49d832ebb535e1c5658e11323"
+    },
+    {
+      "id": "point-tick",
+      "file": "customer/sound/point-tick.mp3",
+      "seed": 117,
+      "generator": "point_tick",
+      "durationMs": 97,
+      "bytes": 1225,
+      "peakDbfs": -3.91,
+      "loudnessDb": -20.0,
+      "sha256": "384b8a683c54563859fe87fd9bb85c0f2e9d234f47ff836ac09e0920695a4484"
+    },
+    {
+      "id": "close-soft",
+      "file": "customer/sound/close-soft.mp3",
+      "seed": 118,
+      "generator": "close_soft",
+      "durationMs": 3200,
+      "bytes": 26750,
+      "peakDbfs": -4.71,
+      "loudnessDb": -20.0,
+      "sha256": "ff252250c5b85fdad82bdc2dc935e880c35c3e0859836bd139d612e2b1f28c51"
+    }
+  ]
+}

@@ -47,6 +47,8 @@ export type WizardInitialState = {
   musicMeta?: MusicMeta | null;
   /** SPOTIFY_EMBED_ENABLED (server-side); off unless Spotify has approved embedded playback. */
   musicEmbed?: MusicEmbedFlags;
+  /** MOTION_SOUND_ENABLED (server): the sender's preview plays sound and the Studio offers sound settings. */
+  motionSound?: boolean;
   priceLabel: string | null;
   /** Whether the configured PaymentProvider is TEST — decided server-side (env.PAYMENTS_PROVIDER), never client-guessable. Gates the dev-only simulate-payment controls in CheckoutStep. */
   isTestPayments: boolean;
