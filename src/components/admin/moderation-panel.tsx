@@ -279,10 +279,10 @@ export function OpenReportsList({ reports }: { reports: Report[] }) {
   );
 }
 
-export function StaleDraftsList({ drafts }: { drafts: StaleDraft[] }) {
+export function StaleDraftsList({ drafts, idleHours }: { drafts: StaleDraft[]; idleHours: number }) {
   const t = useTranslations("admin.moderation");
   const fmt = useDateFormat();
-  if (drafts.length === 0) return <EmptyState title={t("noStaleDrafts")} />;
+  if (drafts.length === 0) return <EmptyState title={t("noStaleDrafts", { hours: idleHours })} />;
   return (
     <div className={table.wrap}>
       <table className={table.table}>

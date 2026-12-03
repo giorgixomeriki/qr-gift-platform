@@ -114,7 +114,7 @@ export default function CinematicInterlude({
   forceReduced?: boolean;
   /** C: how long the galaxy waits before the letter (the recipient can go on sooner). */
   galaxyHoldMs?: number;
-  labels: { skip: string; openLetter: string };
+  labels: { skip: string; openLetter: string; close?: string };
   /**
    * Hard cap (ms from the press) on the whole automatic opening: by then the letter is revealed and the
    * overlay ends, whatever the frame rate (GSAP's lag smoothing slows timelines on very slow devices).
@@ -527,7 +527,7 @@ export default function CinematicInterlude({
       {showGalaxy && (
         <div ref={galaxyRef} className="ci-galaxy">
           <Suspense fallback={null}>
-            <MemoryGalaxy photos={photos} phrases={phrases} centerLabel={centerLabel} autoRotate={!mode.reduced} look={film ? "print" : "classic"} />
+            <MemoryGalaxy photos={photos} phrases={phrases} centerLabel={centerLabel} closeLabel={labels.close} autoRotate={!mode.reduced} look={film ? "print" : "classic"} />
           </Suspense>
         </div>
       )}

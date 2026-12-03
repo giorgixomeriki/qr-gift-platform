@@ -26,6 +26,7 @@ type Controls = { reveal: () => void; done: () => void; pressedAt: number };
 /** GreetingRenderer's `openingInterlude` for C3, with the greeting's own photographs in the memory galaxy. */
 export function useC3Opening(themeKey: string, photos: { url: string }[], variant: "C3" | "B" = "C3"): (controls: Controls) => ReactNode {
   const tg = useTranslations("greeting");
+  const tc = useTranslations("common");
   // Fetch the opening (code, three.js, petal photographs) right away, while the envelope is sealed.
   useEffect(() => prefetchCinematic(variant, themeKey), [variant, themeKey]);
   // The galaxy shows the greeting's own photographs (the same URLs as the photo beats), never repeated.
@@ -48,12 +49,12 @@ export function useC3Opening(themeKey: string, photos: { url: string }[], varian
           galaxyHoldMs={900}
           maxMs={4800}
           pressedAt={pressedAt}
-          labels={{ skip: tg("cinematicSkip"), openLetter: tg("cinematicOpenLetter") }}
+          labels={{ skip: tg("cinematicSkip"), openLetter: tg("cinematicOpenLetter"), close: tc("close") }}
           reveal={reveal}
           done={done}
         />
       </Suspense>
     ),
-    [themeKey, galleryPhotos, tg, variant],
+    [themeKey, galleryPhotos, tg, tc, variant],
   );
 }

@@ -80,12 +80,15 @@ export function MemoryGalaxy({
   phrases,
   autoRotate = true,
   centerLabel,
+  closeLabel = "Close",
   look = "classic",
 }: {
   photos: { url: string; alt: string }[];
   phrases: string[];
   autoRotate?: boolean;
   centerLabel?: string;
+  /** Accessible name of the full-screen photo viewer's close button (localized by the caller). */
+  closeLabel?: string;
   /** "print": premium printed photographs, atmospheric details, slow camera dolly (C2/C3). */
   look?: "classic" | "print";
 }) {
@@ -310,7 +313,7 @@ export function MemoryGalaxy({
         <div className="cg-vignette" aria-hidden />
       </div>
       {focused && (
-        <button type="button" className="cg-viewer" onClick={() => setFocused(null)} aria-label="Close">
+        <button type="button" className="cg-viewer" onClick={() => setFocused(null)} aria-label={closeLabel}>
           {/* eslint-disable-next-line @next/next/no-img-element -- signed media URL */}
           <img src={focused.src} alt={focused.alt} />
         </button>

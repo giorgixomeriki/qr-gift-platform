@@ -37,8 +37,8 @@ export default async function AdminModerationPage() {
         <OpenReportsList reports={reports} />
       </Panel>
 
-      <Panel title={tm("staleDraftsTitle", { count: staleDrafts.length })} description={tm("staleDraftsNote")} flush>
-        <StaleDraftsList drafts={staleDrafts} />
+      <Panel title={tm("staleDraftsTitle", { count: staleDrafts.length, hours: DRAFT_RELEASE_MIN_IDLE_HOURS })} description={tm("staleDraftsNote")} flush>
+        <StaleDraftsList drafts={staleDrafts} idleHours={DRAFT_RELEASE_MIN_IDLE_HOURS} />
       </Panel>
     </div>
   );
