@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { setLocaleAction } from "@/lib/i18n/actions";
+import { isLocalizedPath, localizedPath, publicPathOf } from "@/lib/i18n/routing";
 
 const OPTIONS = [
   { locale: "ka", short: "ქარ", name: "ქართული" },
@@ -27,7 +28,12 @@ export function LocaleSwitcher({ className, tone = "default" }: { className?: st
     if (next === locale) return;
     startTransition(async () => {
       await setLocaleAction(next, pathname);
-      router.refresh();
+      // Public pages carry the language in the URL (lib/i18n/routing.ts): go to
+      // the other language's address. English-only pages have no Georgian URL,
+      // so they just refresh. Everything else stays on its language-neutral URL.
+      const page = publicPathOf(pathname);
+      if (isLocalizedPath(page)) router.replace(`${localizedPath(page, next)}${window.location.search}`);
+      else router.refresh();
     });
   }
 

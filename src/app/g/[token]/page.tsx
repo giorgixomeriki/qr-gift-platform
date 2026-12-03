@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { env } from "@/lib/env";
+import { GiftChannelProvider } from "@/components/greeting/gift-channel";
 import { resolveQrState } from "@/lib/qr/resolve-state";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { getDefaultProductPrice, formatMinorAmount } from "@/lib/payments/display-price";
@@ -41,16 +42,22 @@ import { BlockedPlaceholder, DraftNoAccessPlaceholder, ExpiredPlaceholder, Suspe
 export const dynamic = "force-dynamic";
 
 
-export default async function QrEntryPage({
-  params,
-  searchParams,
-}: {
+type QrEntryProps = {
   params: Promise<{ token: string }>;
   searchParams: Promise<{ step?: string | string[]; from?: string | string[]; payment?: string | string[] }>;
-}) {
+};
+
+export default async function QrEntryPage(props: QrEntryProps) {
+  const { token } = await props.params;
+  const resolution = await resolveQrState(token);
+  // Wording only (gift-channel.tsx): a printed card says "scan the card", a link gift doesn't.
+  const channel = "channel" in resolution ? resolution.channel : "PHYSICAL_PARTNER";
+  return <GiftChannelProvider channel={channel}>{await qrEntry(props, resolution)}</GiftChannelProvider>;
+}
+
+async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Awaited<ReturnType<typeof resolveQrState>>) {
   const { token } = await params;
   const { step, from, payment } = await searchParams;
-  const resolution = await resolveQrState(token);
   const locale = await getLocale();
 
   switch (resolution.kind) {

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { publicPageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { resolveMerchantToken } from "@/lib/merchant/info";
 import { analyseSections, publishableSections, sectionsSchema } from "@/lib/site/document";
@@ -84,8 +85,18 @@ function formatEffectiveDate(isoDate: string, locale: string): string {
   return new Intl.DateTimeFormat(locale === "ka" ? "ka-GE" : "en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
-/** Title and description for a page's <head>. */
+const NAMESPACE_PATH: Record<Namespace, string> = {
+  about: "/about",
+  service: "/how-it-works",
+  pricing: "/pricing",
+  contact: "/contact",
+  refunds: "/delivery-and-refunds",
+  privacy: "/privacy",
+  terms: "/terms",
+};
+
+/** Title, description, canonical + hreflang and sharing cards for a page's <head> (lib/site/seo.ts). */
 export async function documentMetadata(namespace: Namespace) {
   const t = await getTranslations(namespace);
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return publicPageMetadata({ path: NAMESPACE_PATH[namespace], title: t("metaTitle"), description: t("metaDescription") });
 }

@@ -31,7 +31,20 @@ export const qrDistributionStatusEnum = pgEnum("qr_distribution_status", [
  * physical inventory, never commission. Extensible: a marketplace channel is
  * one ALTER TYPE ... ADD VALUE.
  */
-export const qrChannelEnum = pgEnum("qr_channel", ["PHYSICAL_PARTNER", "DIRECT_ONLINE"]);
+export const qrChannelEnum = pgEnum("qr_channel", ["PHYSICAL_PARTNER", "DIRECT_ONLINE", "MARKETPLACE"]);
+
+/** migrations/0034: an external marketplace sale (Etsy), activated from the admin panel — never a bank payment. */
+export const marketplaceOrderStatusEnum = pgEnum("marketplace_order_status", [
+  "RECORDED",
+  "VERIFIED",
+  "IN_PROGRESS",
+  "PREVIEW_SENT",
+  "ACTIVATED",
+  "FULFILLED",
+  "CANCELED",
+  "REFUNDED",
+  "PARTIALLY_REFUNDED",
+]);
 
 /**
  * Physical card handover from central stock to a partner (migrations/0026).

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { preload } from "react-dom";
 import { getTranslations } from "next-intl/server";
+import { publicPageMetadata } from "@/lib/site/seo";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { DemoRibbon } from "@/components/site/demo-ribbon";
@@ -25,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("landing");
-  return { title: { absolute: t("metaTitle") }, description: t("metaDescription") };
+  return publicPageMetadata({ path: "/", title: t("metaTitle"), description: t("metaDescription"), absoluteTitle: true });
 }
 
 export default function RootPage() {

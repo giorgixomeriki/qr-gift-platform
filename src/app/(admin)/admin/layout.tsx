@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { signOutAction } from "@/lib/auth/actions";
 import { currentAdminMfaPause, getAdminAccess } from "@/lib/auth/admin";
+import { marketplaceOrdersEnabled } from "@/lib/marketplace/flag";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { access } = await getAdminAccess();
@@ -22,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/partners", label: t("partners") },
         { href: "/admin/inventory", label: t("inventory") },
         { href: "/admin/moderation", label: t("moderation") },
+        ...(marketplaceOrdersEnabled() ? [{ href: "/admin/marketplace", label: t("marketplace") }] : []),
         { href: "/admin/security", label: t("security") },
       ]}
       signOutAction={signOutAction.bind(null, "/admin/login")}

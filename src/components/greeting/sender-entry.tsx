@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsLinkGift } from "./gift-channel";
 import { useState, useTransition, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { FlowShell } from "@/components/flow/shell";
@@ -50,6 +51,7 @@ const delay = (ms: number) => ({ "--cx-delay": `${ms}ms` }) as CSSProperties;
  */
 export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; priceLabel: string | null }) {
   const t = useTranslations("sender.entry");
+  const linkGift = useIsLinkGift();
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
   function handleStart() {
@@ -106,7 +108,7 @@ export function SenderEntry({ publicToken, priceLabel }: { publicToken: string; 
               {t("title")}
             </h1>
             <p className="cx-rise cx-lede mt-[clamp(0.375rem,1.4dvh,0.75rem)] max-w-[30rem] text-body text-pretty lg:max-w-[25rem] lg:mt-5 lg:text-[1.0625rem]" style={delay(40)}>
-              {t("subtitle")}
+              {t(linkGift ? "subtitleOnline" : "subtitle")}
             </p>
 
             <div className="cx-rise mt-[clamp(0.75rem,2.6dvh,1.5rem)] max-w-[26rem] lg:mt-8" style={delay(80)}>

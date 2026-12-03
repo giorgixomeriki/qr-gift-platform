@@ -1,5 +1,7 @@
 "use client";
 
+import { useGiftChannel, useIsLinkGift } from "./gift-channel";
+import { MarketplaceHandoff } from "./marketplace-handoff";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -82,6 +84,7 @@ function logActionError(scope: string, error: string) {
  * as the legacy wizard (creation-wizard.tsx).
  */
 export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
+  const marketplace = useGiftChannel() === "MARKETPLACE";
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const raw = searchParams.get("step") as Step | null;
@@ -280,17 +283,21 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
       <SigRoot>
         <main className="sig-page">
           <Mast start={<BackButton onClick={() => goToStep("preview")} testId="checkout-back-to-preview" />} />
-          <SignatureCheckout
-            greetingId={initial.greetingId}
-            paidHref={initial.paidHref}
-            isTestPayments={initial.isTestPayments}
-            merchantSeller={initial.merchantSeller}
-            merchantVatStatus={initial.merchantVatStatus}
-            themeKey={themeKey}
-            content={content}
-            onBackToPreview={() => goToStep("preview")}
-            onEdit={() => goToStep("create")}
-          />
+          {marketplace ? (
+            <MarketplaceHandoff onBackToPreview={() => goToStep("preview")} />
+          ) : (
+            <SignatureCheckout
+              greetingId={initial.greetingId}
+              paidHref={initial.paidHref}
+              isTestPayments={initial.isTestPayments}
+              merchantSeller={initial.merchantSeller}
+              merchantVatStatus={initial.merchantVatStatus}
+              themeKey={themeKey}
+              content={content}
+              onBackToPreview={() => goToStep("preview")}
+              onEdit={() => goToStep("create")}
+            />
+          )}
         </main>
       </SigRoot>,
     );
@@ -418,6 +425,7 @@ function SignaturePreview({
 }) {
   const t = useTranslations("wizard.preview");
   const ts = useTranslations("wizard.sig");
+  const linkGift = useIsLinkGift();
   const tt = useTranslations("themes");
   const recordedRef = useRef(false);
   useEffect(() => {
@@ -443,7 +451,7 @@ function SignaturePreview({
   return (
     <div className="flex flex-1 flex-col" data-testid="preview-step">
       <h1 className="sig-title">{ts("previewTitle")}</h1>
-      <p className="sig-sub">{ts("previewLede")}</p>
+      <p className="sig-sub">{ts(linkGift ? "previewLedeOnline" : "previewLede")}</p>
 
       {/* The recipient's room in miniature, the stationery envelope inside it. */}
       <button
@@ -534,6 +542,7 @@ function SignatureWatch({
 }) {
   const t = useTranslations("wizard.preview");
   const tc = useTranslations("wizard.checkout");
+  const linkGift = useIsLinkGift();
   // The same C3 opening the recipient gets (no analytics: the interlude only loads its own assets).
   const film = themeKey === CUSTOM_TEMPLATE_ID ? openingFilm(content.design) : { key: themeKey, variant: "C3" as const };
   const opening = useC3Opening(film?.key ?? themeKey, content.photos, film?.variant);
@@ -556,7 +565,7 @@ function SignatureWatch({
         <div className="flex w-full flex-col gap-2" data-testid="preview-sender-controls">
           {priceLabel ? (
             <>
-              <p className="reveal__hint">{t("readyBody")}</p>
+              <p className="reveal__hint">{t(linkGift ? "readyBodyOnline" : "readyBody")}</p>
               <div className="flex gap-2">
                 <button type="button" onClick={onEdit} className="reveal__ghost reveal__ghost--edit" data-testid="preview-edit">
                   {t("editShort")}

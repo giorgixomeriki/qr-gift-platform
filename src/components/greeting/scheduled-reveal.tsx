@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsLinkGift } from "./gift-channel";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -63,6 +64,7 @@ export function ScheduledReveal({
   greetingId?: string;
 }) {
   const t = useTranslations("scheduled");
+  const linkGift = useIsLinkGift();
   const tc = useTranslations("countdown");
   const locale = useLocale();
   const router = useRouter();
@@ -152,7 +154,7 @@ export function ScheduledReveal({
               <div className="min-w-0">
                 <p className="sx-banner__kicker">{t("senderKicker")}</p>
                 <p className="sx-banner__title">{t("senderTitle")}</p>
-                <p className="sx-banner__body">{t("senderBody", { when: `${when.day}, ${when.time}` })}</p>
+                <p className="sx-banner__body">{t(linkGift ? "senderBodyOnline" : "senderBody", { when: `${when.day}, ${when.time}` })}</p>
                 {greetingId && <ConfirmationLink greetingId={greetingId} label={t("confirmation")} />}
               </div>
             </div>

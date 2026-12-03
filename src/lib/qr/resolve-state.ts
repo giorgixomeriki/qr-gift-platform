@@ -5,7 +5,7 @@ import { qrCodes, greetings } from "@/db/schema";
 import { isGreetingExpired } from "@/lib/greetings/availability";
 
 /** How the QR was acquired (migrations/0033): a printed card or a direct online gift. Never rendered to a recipient. */
-export type QrChannel = "PHYSICAL_PARTNER" | "DIRECT_ONLINE";
+export type QrChannel = "PHYSICAL_PARTNER" | "DIRECT_ONLINE" | "MARKETPLACE";
 type Ids = { qrId: string; greetingId: string; partnerId: string; channel: QrChannel };
 
 export type QrResolution =

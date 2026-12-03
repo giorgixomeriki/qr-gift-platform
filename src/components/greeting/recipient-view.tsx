@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsLinkGift } from "./gift-channel";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
@@ -50,6 +51,7 @@ export function RecipientView({
   sound?: SoundPlan | null;
 }) {
   const t = useTranslations("success");
+  const linkGift = useIsLinkGift();
   // The approved C3 opening (shared with the sender's "See it as the recipient" preview).
   // Create Your Own: the film throws the sender's chosen particles (or, for "none", the envelope simply opens).
   const film = themeKey === CUSTOM_TEMPLATE_ID ? openingFilm(content.design) : { key: themeKey, variant: "C3" as const };
@@ -99,7 +101,7 @@ export function RecipientView({
             <div className="min-w-0">
               <p className="sx-banner__kicker">{t("kicker")}</p>
               <p className="sx-banner__title">{t("title")}</p>
-              <p className="sx-banner__body">{t("banner")}</p>
+              <p className="sx-banner__body">{t(linkGift ? "bannerOnline" : "banner")}</p>
               <ConfirmationLink
                 greetingId={greetingId}
                 label={t("confirmation")}

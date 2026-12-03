@@ -1,5 +1,7 @@
 "use client";
 
+import { useGiftChannel, useIsLinkGift } from "./gift-channel";
+import { MarketplaceHandoff } from "./marketplace-handoff";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import type { CustomDesign } from "@/lib/designs/custom-design";
 import type { EventCountdown } from "@/lib/greetings/countdown";
@@ -77,6 +79,7 @@ function logActionError(scope: string, error: string) {
 }
 
 export function CreationWizard({ initial }: { initial: WizardInitialState }) {
+  const marketplace = useGiftChannel() === "MARKETPLACE";
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -172,17 +175,21 @@ export function CreationWizard({ initial }: { initial: WizardInitialState }) {
           </div>
         ) : step === "checkout" ? (
           <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-            <CheckoutStep
-              greetingId={initial.greetingId}
-              paidHref={initial.paidHref}
-              isTestPayments={initial.isTestPayments}
-              merchantSeller={initial.merchantSeller}
-              merchantVatStatus={initial.merchantVatStatus}
-              themeKey={themeKey}
-              content={content}
-              onBackToPreview={() => goToStep("preview")}
-              onEdit={() => goToStep("theme")}
-            />
+            {marketplace ? (
+              <MarketplaceHandoff onBackToPreview={() => goToStep("preview")} />
+            ) : (
+              <CheckoutStep
+                greetingId={initial.greetingId}
+                paidHref={initial.paidHref}
+                isTestPayments={initial.isTestPayments}
+                merchantSeller={initial.merchantSeller}
+                merchantVatStatus={initial.merchantVatStatus}
+                themeKey={themeKey}
+                content={content}
+                onBackToPreview={() => goToStep("preview")}
+                onEdit={() => goToStep("theme")}
+              />
+            )}
           </div>
         ) : (
           <div className={`grid flex-1 gap-12 lg:gap-16 lg:pt-4 ${step === "message" ? "" : "lg:grid-cols-[minmax(0,1fr)_320px]"}`}>
@@ -497,6 +504,7 @@ export function PreviewStep({
   onCheckout: () => void;
 }) {
   const t = useTranslations("wizard.preview");
+  const linkGift = useIsLinkGift();
   // One primary action at a time: while the greeting plays, its own controls
   // lead and Activate waits quietly; at the ending, Activate takes the lead.
   // Activate takes the lead once the greeting is complete — its finale at rest — never over the finale.
@@ -550,7 +558,7 @@ export function PreviewStep({
           </div>
         ) : atEnding ? (
           <div className="animate-rise mx-auto flex max-w-md flex-col gap-2 pt-3">
-            <p className="text-center text-caption text-ink-3">{t("readyBody")}</p>
+            <p className="text-center text-caption text-ink-3">{t(linkGift ? "readyBodyOnline" : "readyBody")}</p>
             <div className="flex gap-2">
               <Button variant="secondary" size="lg" onClick={onEdit} className="shrink-0" data-testid="preview-edit">
                 {t("editShort")}
@@ -605,6 +613,7 @@ export function CheckoutStep({
 }) {
   const t = useTranslations("wizard.checkout");
   const tt = useTranslations("themes");
+  const linkGift = useIsLinkGift();
   const locale = useLocale();
   const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId, paidHref);
   /** Explicit agreement to the terms; the Pay button stays disabled until it is given. */
@@ -729,7 +738,7 @@ export function CheckoutStep({
               {(["next1", "next2", "next3"] as const).map((k, i) => (
                 <li key={k} className="flex gap-3 text-body-sm text-ink">
                   <span className="w-4 shrink-0 font-serif text-ink-3 tabular-nums">{i + 1}</span>
-                  <span>{t(k)}</span>
+                  <span>{t(linkGift ? (`${k}Online` as const) : k)}</span>
                 </li>
               ))}
             </ol>

@@ -15,3 +15,4 @@ export * from "./analytics";
 export * from "./rate-limit";
 export * from "./checkout-consents";
 export * from "./partner-locations";
+export * from "./marketplace";

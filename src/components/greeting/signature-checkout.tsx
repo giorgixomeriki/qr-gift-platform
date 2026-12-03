@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsLinkGift } from "./gift-channel";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ErrorIcon, SecureIcon, SuccessIcon, TimeIcon } from "@/components/customer/icons";
@@ -50,6 +51,7 @@ export function SignatureCheckout({
   onEdit: () => void;
 }) {
   const t = useTranslations("wizard.checkout");
+  const linkGift = useIsLinkGift();
   const ts = useTranslations("wizard.sig");
   const tt = useTranslations("themes");
   const locale = useLocale();
@@ -144,7 +146,7 @@ export function SignatureCheckout({
               {(["next1", "next2", "next3"] as const).map((k, i) => (
                 <li key={k}>
                   <span className="sig-num">0{i + 1}</span>
-                  {t(k)}
+                  {t(linkGift ? (`${k}Online` as const) : k)}
                 </li>
               ))}
             </ol>

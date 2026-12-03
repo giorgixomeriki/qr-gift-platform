@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsLinkGift } from "./gift-channel";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { forwardRef, lazy, Suspense } from "react";
 import { useTranslations } from "next-intl";
@@ -39,6 +40,7 @@ export const RevealClosing = forwardRef<
   }
 >(function RevealClosing({ content, signOff, onPlayed, vintage = false, musicEmbed = NO_EMBED }, ref) {
   const t = useTranslations("greeting");
+  const linkGift = useIsLinkGift();
   let n = 0;
   const num = () => String(++n).padStart(2, "0");
   const hasKeepsakes = content.photos.length > 0 || !!content.video || !!content.audio || !!content.music;
@@ -120,7 +122,7 @@ export const RevealClosing = forwardRef<
           </span>
         )}
         <p className="sx-close__title">{t("closingTitle")}</p>
-        <p className="sx-close__body">{t("closingBody")}</p>
+        <p className="sx-close__body">{t(linkGift ? "closingBodyOnline" : "closingBody")}</p>
       </div>
     </section>
   );

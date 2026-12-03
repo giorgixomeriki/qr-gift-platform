@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
+import { publicPageMetadata } from "@/lib/site/seo";
 import { onlineGiftEnabled } from "@/lib/online-gift/flag";
 import { startOnlineGiftAction } from "@/lib/online-gift/actions";
 import { readRememberedGifts } from "@/lib/online-gift/session";
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("onlineGift");
-  return { title: { absolute: t("metaTitle") }, description: t("metaDescription"), robots: { index: onlineGiftEnabled(), follow: true } };
+  return publicPageMetadata({ path: "/gift", title: t("metaTitle"), description: t("metaDescription"), absoluteTitle: true, indexable: onlineGiftEnabled() });
 }
 
 type Remembered = { token: string; status: "draft" | "ready" | "closed" };
