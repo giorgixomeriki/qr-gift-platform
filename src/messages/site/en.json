@@ -8,7 +8,7 @@
       "terms": "Terms and conditions",
       "privacy": "Privacy policy",
       "refunds": "Delivery and refunds",
-      "home": "QR Starr home page",
+      "home": "QR STARR home page",
       "primaryLabel": "Main",
       "menuLabel": "Site menu",
       "openMenu": "Open menu",
@@ -73,13 +73,13 @@
   },
   "about": {
     "metaTitle": "About us",
-    "metaDescription": "QR Starr turns a QR card that travels with a gift into a personal digital greeting: a message, photos, video and a voice note, opened with one scan.",
-    "eyebrow": "About QR Starr",
+    "metaDescription": "QR STARR turns a QR card that travels with a gift into a personal digital greeting: a message, photos, video and a voice note, opened with one scan.",
+    "eyebrow": "About QR STARR",
     "title": "A personal greeting inside every gift",
-    "lead": "QR Starr connects a physical card that travels with a gift to a digital greeting the sender creates on their phone. The recipient scans the card and the greeting opens: a written message, photos, a video and a voice note, in a design the sender chose.",
+    "lead": "QR STARR connects a physical card that travels with a gift to a digital greeting the sender creates on their phone. The recipient scans the card and the greeting opens: a written message, photos, a video and a voice note, in a design the sender chose.",
     "stepsLabel": "How it works, in four steps",
     "steps": [
-      { "title": "Pick up a card", "text": "A partner shop includes a QR Starr card with your flowers, cake or gift." },
+      { "title": "Pick up a card", "text": "A partner shop includes a QR STARR card with your flowers, cake or gift." },
       { "title": "Create your greeting", "text": "Scan the card and write a message. Add photos, a video or a voice note, and choose a design." },
       { "title": "Preview and activate", "text": "See exactly what the recipient will see, then pay the one-time activation fee." },
       { "title": "They scan, it opens", "text": "The recipient scans the same card and your greeting opens on their phone." }
@@ -87,9 +87,9 @@
     "sections": [
       {
         "id": "what-is-qr-starr",
-        "title": "What QR Starr is",
+        "title": "What QR STARR is",
         "blocks": [
-          { "type": "p", "text": "QR Starr is a digital greeting service. Each QR Starr card carries its own QR code which, once activated, opens one personal greeting created by the person giving the gift." },
+          { "type": "p", "text": "QR STARR is a digital greeting service. Each QR STARR card carries its own QR code which, once activated, opens one personal greeting created by the person giving the gift." },
           { "type": "p", "text": "There is no app to install and no account to create. Senders and recipients use the camera and browser already on their phone." }
         ]
       },
@@ -178,9 +178,9 @@
   },
   "service": {
     "metaTitle": "How it works",
-    "metaDescription": "What you buy with QR Starr, what a greeting can contain, how activation works and when the greeting becomes available.",
+    "metaDescription": "What you buy with QR STARR, what a greeting can contain, how activation works and when the greeting becomes available.",
     "eyebrow": "Product and service",
-    "title": "How QR Starr works",
+    "title": "How QR STARR works",
     "lead": "What you buy, what your greeting can hold, and when it becomes available to the person you are giving it to.",
     "contentsLabel": "What a greeting can hold",
     "contents": [
@@ -194,9 +194,9 @@
         "id": "what-you-buy",
         "title": "What you buy",
         "blocks": [
-          { "type": "p", "text": "You buy the **activation of one digital greeting on one QR Starr card**. The activation fee is a one-time payment, shown in Georgian lari (GEL) before you pay. See [Pricing](/pricing)." },
+          { "type": "p", "text": "You buy the **activation of one digital greeting on one QR STARR card**. The activation fee is a one-time payment, shown in Georgian lari (GEL) before you pay. See [Pricing](/pricing)." },
           { "type": "p", "text": "The physical card comes with your gift from the partner shop." },
-          { "type": "p", "text": "The only amount QR Starr charges is the activation fee. The partner shop sets its own terms for the card." }
+          { "type": "p", "text": "The only amount QR STARR charges is the activation fee. The partner shop sets its own terms for the card." }
         ]
       },
       {
@@ -239,7 +239,7 @@
         "blocks": [
           { "type": "p", "text": "Before paying, you see a preview of the greeting exactly as the recipient will see it. The activation fee is paid once, and nothing is charged until you complete payment." },
           { "type": "p", "text": "If a payment fails, nothing is activated and you can try again." },
-          { "type": "p", "text": "Payment is made on the secure payment page of JSC Bank of Georgia, with any payment method the bank offers there. QR Starr never receives your card details." }
+          { "type": "p", "text": "Payment is made on the secure payment page of JSC Bank of Georgia, with any payment method the bank offers there. QR STARR never receives your card details." }
         ]
       },
       {
@@ -286,7 +286,7 @@
   },
   "pricing": {
     "metaTitle": "Pricing",
-    "metaDescription": "The price of activating a QR Starr digital greeting, in Georgian lari (GEL).",
+    "metaDescription": "The price of activating a QR STARR digital greeting, in Georgian lari (GEL).",
     "eyebrow": "Pricing",
     "title": "Simple, one-time pricing",
     "lead": "One activation fee per greeting, shown in Georgian lari (GEL) before you pay. No subscription.",
@@ -303,7 +303,7 @@
           {
             "type": "list",
             "items": [
-              "Activation of one digital greeting on one QR Starr card.",
+              "Activation of one digital greeting on one QR STARR card.",
               "A written message, up to {{fact.photoCount}} photos, one video and one voice note, in one of {{fact.themeCount}} designs.",
               "A preview before you pay.",
               "Opening by scanning the card, as often as the recipient likes."
@@ -351,7 +351,7 @@
         "id": "physical-card",
         "title": "The physical card",
         "blocks": [
-          { "type": "p", "text": "The QR Starr card comes with your gift from the partner shop. QR Starr’s fee is the activation fee shown above." },
+          { "type": "p", "text": "The QR STARR card comes with your gift from the partner shop. QR STARR’s fee is the activation fee shown above." },
           { "type": "p", "text": "The partner shop sets its own terms for the card." }
         ]
       }
@@ -359,10 +359,10 @@
   },
   "contact": {
     "metaTitle": "Contact",
-    "metaDescription": "QR Starr merchant information and customer support contacts.",
+    "metaDescription": "QR STARR merchant information and customer support contacts.",
     "eyebrow": "Contact",
     "title": "Merchant information and support",
-    "lead": "Who runs QR Starr, and how to reach us.",
+    "lead": "Who runs QR STARR, and how to reach us.",
     "detailsTitle": "Merchant information",
     "sections": [
       {
@@ -400,7 +400,7 @@
         "id": "partners",
         "title": "Partners",
         "blocks": [
-          { "type": "p", "text": "Would you like to offer QR Starr greetings with your gifts? Email {{merchant.supportEmail}}." }
+          { "type": "p", "text": "Would you like to offer QR STARR greetings with your gifts? Email {{merchant.supportEmail}}." }
         ]
       }
     ]
@@ -950,13 +950,13 @@
     ]
   },
   "landing": {
-    "metaTitle": "QR Starr — your words, inside the gift",
-    "metaDescription": "A QR Starr card travels with flowers, cakes and gifts. One scan opens a personal greeting: your message, photos, a video and your voice, in a design you chose.",
+    "metaTitle": "QR STARR — your words, inside the gift",
+    "metaDescription": "A QR STARR card travels with flowers, cakes and gifts. One scan opens a personal greeting: your message, photos, a video and your voice, in a design you chose.",
     "hero": {
       "eyebrow": "Digital greeting cards for real gifts",
       "titleA": "Your words,",
       "titleB": "inside the gift.",
-      "lead": "A QR Starr card travels with flowers, cakes and gifts. One scan opens your personal greeting: a letter, photos, a video and your voice, in a design you chose.",
+      "lead": "A QR STARR card travels with flowers, cakes and gifts. One scan opens your personal greeting: a letter, photos, a video and your voice, in a design you chose.",
       "primary": "See how it works",
       "secondary": "For florists and gift shops",
       "assurances": [
@@ -964,7 +964,7 @@
         "Preview before you pay",
         "Georgian and English"
       ],
-      "visualLabel": "A QR Starr card beside a phone showing an opened greeting",
+      "visualLabel": "A QR STARR card beside a phone showing an opened greeting",
       "sampleTag": "Example",
       "sampleTo": "For Ana",
       "sampleText": "Every ordinary day is better with you.",
@@ -972,8 +972,8 @@
       "sampleVoice": "Voice note",
       "cardLine": "Scan me",
       "cardHint": "A greeting is waiting inside",
-      "recipientHint": "Received a QR Starr card? Scan its code with your phone’s camera, and your greeting opens on its own.",
-      "photoAlt": "Dark burgundy roses wrapped in champagne paper with a wine ribbon, a QR Starr card tied to the bouquet, and a phone showing the greeting it opens: a letter, photos and a voice note",
+      "recipientHint": "Received a QR STARR card? Scan its code with your phone’s camera, and your greeting opens on its own.",
+      "photoAlt": "Dark burgundy roses wrapped in champagne paper with a wine ribbon, a QR STARR card tied to the bouquet, and a phone showing the greeting it opens: a letter, photos and a voice note",
       "badgeScan": "Opens in the phone’s browser",
       "badgeVoice": "Voice note",
       "secondaryLink": "For florists and gift shops",
@@ -1014,11 +1014,11 @@
     },
     "steps": {
       "eyebrow": "How it works",
-      "title": "Three steps, from shop to smile",
+      "title": "Three steps, from the shop to their phone",
       "items": [
         {
           "title": "Choose a gift with a card",
-          "text": "Partner florists, bakeries and gift shops include a QR Starr card with flowers, cakes and gifts."
+          "text": "Partner florists, bakeries and gift shops include a QR STARR card with flowers, cakes and gifts."
         },
         {
           "title": "Scan it and make it yours",
@@ -1032,7 +1032,7 @@
       "more": "The full details: what a greeting holds, activation and limits",
       "alts": [
         "A florist arranging peonies in soft light",
-        "A QR Starr card tucked into an envelope sealed with wax",
+        "A QR STARR card tucked into an envelope sealed with wax",
         "A woman reading at a café table beside a bouquet of tulips"
       ]
     },
@@ -1138,7 +1138,7 @@
     "partners": {
       "eyebrow": "For florists, bakeries and gift shops",
       "title": "Give every gift you sell a personal voice",
-      "lead": "QR Starr cards travel with your flowers, cakes and gifts. Your customers add the personal greeting on their own phones, and the card does the rest.",
+      "lead": "QR STARR cards travel with your flowers, cakes and gifts. Your customers add the personal greeting on their own phones, and the card does the rest.",
       "items": [
         {
           "title": "A personal touch, ready to go",
@@ -1160,7 +1160,7 @@
       "terms": "Partnership terms are agreed individually.",
       "primary": "Become a partner",
       "secondary": "Partner sign in",
-      "sheetLabel": "A printed sheet of QR Starr cards",
+      "sheetLabel": "A printed sheet of QR STARR cards",
       "cards": [
         {
           "title": "In the workshop",
@@ -1196,7 +1196,7 @@
       ],
       "note": "The price for your card is shown on its start screen and again at checkout, before you pay.",
       "more": "Pricing details",
-      "compositeAlt": "A QR Starr card on a wax-sealed envelope, laid on an antique lace valentine"
+      "compositeAlt": "A QR STARR card on a wax-sealed envelope, laid on an antique lace valentine"
     },
     "trust": {
       "eyebrow": "Peace of mind",
@@ -1222,7 +1222,7 @@
       "faqTitle": "Questions people ask",
       "faq": [
         {
-          "q": "Where do I get a QR Starr card?",
+          "q": "Where do I get a QR STARR card?",
           "a": "From a partner shop: the card comes with your flowers, cake or gift."
         },
         {
@@ -1245,7 +1245,7 @@
     },
     "finale": {
       "title": "Next time, let the gift speak in your words.",
-      "body": "Ask for a QR Starr card at a partner shop, or bring QR Starr to yours.",
+      "body": "Ask for a QR STARR card at a partner shop, or bring QR STARR to yours.",
       "primary": "How it works",
       "secondary": "Become a partner",
       "photoAlt": "Hands passing a gift box tied with red ribbon across a café table",
@@ -1277,11 +1277,11 @@
       "screen": "On their phone",
       "slider": "Compare the card on paper with the greeting on the phone",
       "value": "{value}% of the greeting shown",
-      "paperAlt": "A sealed letter on a writing desk with a QR Starr card beside it"
+      "paperAlt": "A sealed letter on a writing desk with a QR STARR card beside it"
     },
     "locations": {
       "eyebrow": "Partner shops",
-      "title": "Where to Find QR STARR",
+      "title": "Where to find QR STARR",
       "lead": "QR STARR cards wait at our partner shops, next to the flowers and gifts they belong with. Find the one nearest you.",
       "searchLabel": "Search by shop, city or district",
       "searchPlaceholder": "e.g. Vake or flowers",

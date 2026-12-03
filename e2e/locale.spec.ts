@@ -19,7 +19,7 @@ test.describe("KA/EN locale switching", () => {
     await page.goto(`/g/${publicToken}`);
     // No locale cookie yet: Georgian regardless of the browser's
     // Accept-Language (Chromium sends en-US) — the product default.
-    await expect(page.getByTestId("sender-entry")).toContainText("აალაპარაკეთ");
+    await expect(page.getByTestId("sender-entry")).toContainText("აალაპარაკე ეს საჩუქარი");
     // A brief settle: each locale switch is a Server Action (cookie write +
     // revalidatePath) followed by an RSC re-render — under `next dev`'s
     // on-demand compilation, firing the next action immediately can race an
@@ -37,6 +37,6 @@ test.describe("KA/EN locale switching", () => {
     await expect(page.getByTestId("sender-entry")).toContainText("Make this gift speak");
 
     await page.getByTestId("locale-ka").click();
-    await expect(page.getByTestId("sender-entry")).toContainText("აალაპარაკეთ");
+    await expect(page.getByTestId("sender-entry")).toContainText("აალაპარაკე ეს საჩუქარი");
   });
 });

@@ -42,6 +42,6 @@ export function Logo({ className = "", tone = "ink" }: { className?: string; ton
 export function BrandLockup({ className = "h-9 w-auto" }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- static SVG; next/image adds nothing for a vector
-    <img src="/brand/qr-starr-lockup.svg" alt="QR Starr" width={198} height={68} decoding="async" className={`block select-none ${className}`} draggable={false} />
+    <img src="/brand/qr-starr-lockup.svg" alt="QR STARR" width={198} height={68} decoding="async" className={`block select-none ${className}`} draggable={false} />
   );
 }

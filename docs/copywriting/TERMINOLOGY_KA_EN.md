@@ -99,7 +99,7 @@ Rules:
 - Quotation marks in Georgian: „…“. In English: “…” (curly), as the site already does.
 - Georgian ordinals: 43-ე, 1-ლი. Numbers take a singular noun: 3 ფოტო, 5 დღე (the catalogs do this
   correctly; ICU plurals are needed only in English).
-- Latin-script names take hyphenated case endings: Spotify-ის, YouTube-ზე, QR Starr-ის.
+- Latin-script names take hyphenated case endings: Spotify-ის, YouTube-ზე, QR STARR-ის.
 
 ## 6. Owner decisions (approved 2026-12-03)
 

@@ -168,7 +168,7 @@ test("scan → admin transfer → partner inventory updates at once (no acceptan
     await expect(page.getByTestId("dashboard-scan-assign")).toContainText("QR ბარათების სკანირება და მინიჭება");
 
     // Client-side navigation into the scanner (camera policy must allow it from another admin document).
-    await page.getByRole("link", { name: "ინვენტარი" }).first().click();
+    await page.getByRole("link", { name: "მარაგი" }).first().click();
     await expect(page.getByTestId("admin-inventory-page")).toBeVisible();
     await page.getByTestId("scan-assign-cta").click();
     await expect(page.getByTestId("scan-assign")).toBeVisible();

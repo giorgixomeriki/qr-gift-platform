@@ -88,7 +88,7 @@ test.describe("Theme picker", () => {
     await openPicker(page);
     await choose(page, "celebration");
     await page.getByTestId("locale-ka").click();
-    await expect(page.getByTestId("theme-step")).toContainText("როგორი იყოს ეს საჩუქარი?");
+    await expect(page.getByTestId("theme-step")).toContainText("რა განწყობა ჰქონდეს მილოცვას?");
     await expect(page.getByTestId("theme-option-celebration")).toHaveAttribute("aria-checked", "true");
   });
 

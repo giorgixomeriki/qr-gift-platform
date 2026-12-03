@@ -52,7 +52,7 @@ for (const locale of ["ka", "en"] as const) {
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(msg(locale, ns, "title"));
         await expect(page.locator("h1")).toHaveCount(1);
-        await expect(page).toHaveTitle(new RegExp(`^${msg(locale, ns, "metaTitle").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · QR Starr$`));
+        await expect(page).toHaveTitle(new RegExp(`^${msg(locale, ns, "metaTitle").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · QR STARR$`));
         await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", msg(locale, ns, "metaDescription"));
         await expect(page.getByRole("main")).toBeVisible();
         await expect(page.getByTestId("site-footer")).toBeVisible();

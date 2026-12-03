@@ -1,10 +1,10 @@
-# QR STARR — Copy audit (read-only)
+# QR STARR — Copy audit
 
 - **Date:** 2026-12-03 · **Commit audited:** d4b38f7 (= live production tip, `feat/render-low-cost-hosting`)
 - **Method:** full side-by-side read of `src/messages/{ka,en}.json` (1,480 keys each) and
   `src/messages/site/{ka,en}.json` (277 keys each, excluding the three policy bodies — see Scope);
   scripted key/placeholder parity; claims checked against code constants; grep for hard-coded copy.
-- **No application copy was changed.** Every "Proposed" text below is a proposal awaiting approval.
+- The audit itself changed no copy; see "Implementation status" for what was applied afterwards.
 - Priorities: **P0** misleading financial/legal/security/critical communication · **P1** significant
   UX problem, wrong outcome, serious language error · **P2** brand inconsistency, awkward localization,
   unclear terminology · **P3** minor style.
@@ -25,6 +25,25 @@ Verified OK: key parity 0 missing/0 extra in both catalog pairs; placeholder par
 branches differ, which is correct for Georgian); `npm run verify:site-content` 65/65; prices are never
 hard-coded (formatter `N ₾`, DB-resolved); hard-coded limits that exist today match the code
 (photos 3, voice 60 s, backdrop 15 MB, batch 2,000, handover 500, availability 12 months).
+
+## Implementation status (2026-12-03, branch `docs/copywriting-system`, local)
+
+Owner decisions D-1…D-10 approved 2026-12-03. The findings below were implemented in the copy commit
+that follows this document; "Proposed" texts further down are the original audit proposals — the
+implemented wording is in the catalogs and may differ where register (D-1) or payment-state checks
+required it.
+
+| Status | Findings |
+|---|---|
+| **Done** | P0 CA-001 · P1 CA-002, CA-003 (code: `{hours}` from `DRAFT_RELEASE_MIN_IDLE_HOURS`), CA-004 (consumer namespaces → შენ; partner/admin/info pages stay თქვენ), CA-005 · P2 CA-007, CA-008, CA-009 (catalog running text → QR STARR), CA-010, CA-011, CA-012 (about page; `home.*` is unused), CA-013 (ადრესატი, kept "ნახა" = "viewed" to match the metric), CA-014, CA-015, CA-016 (partner note only), CA-018 (except the banner), CA-019, CA-020, CA-021, CA-022, CA-023, CA-025, CA-026, CA-027, CA-028, CA-029, CA-030, CA-031, CA-032 (code: `common.close` passed down), CA-034 (EN "Gallery print", not "Fine print", which means small legal text) · P3 CA-035…CA-042, CA-044…CA-051, CA-055 |
+| **Deferred — owner/legal approval** | CA-006 (pricing/how-it-works commercial terms), CA-016/CA-018 in `nav.mfaPausedBanner` (protected MFA-pause banner), CA-024 (VAT wording, lawyer), CA-052 (time claim), CA-053 (recipient "Made with"), "QR Starr" and „ხმოვანი შეტყობინება“ inside policies, `wizard.checkout.legal.*`, `confirmation-html.ts`, `site.footer.copyright`, `src/app/manifest.ts` |
+| **Deferred — low value / code work** | CA-033 (dense admin tables), CA-043 (`home.*` namespace is unused), CA-054 (interpolating limits needs code changes) |
+
+Payment-state rule applied (CA-005): "you haven't been charged" stays only where the state proves it —
+`paymentFailed` (server verdict FAILED/CANCELED or simulated failure) and `closedBody` (checkout
+closed before any payment was created). It was removed from `cancelledMessage` (set from the return
+URL, not a server verdict) and `errorGeneric` (shown for several failure points, not all before a
+payment exists).
 
 ---
 
