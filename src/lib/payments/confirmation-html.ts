@@ -19,6 +19,8 @@ export type ConfirmationData = {
     policiesEffectiveDate: string | null;
     sha256: string;
     statements: [string, string] | string[] | null;
+    /** SHA-256 of the documents shown and of the whole legal package (consents since migrations/0036). */
+    documentVersions?: { legalVersion: string; terms: string; privacy: string; refunds: string } | null;
   } | null;
   seller: { name: string; idCode: string | null; legalAddress: string | null; supportEmail: string | null } | null;
   /** Full Terms + Delivery and Refunds text as accepted (Consumer Rights Protection Law Art. 12(6)). */
@@ -35,18 +37,20 @@ const L = {
     support: "კონტაქტი",
     order: "შეკვეთის ნომერი",
     service: "მომსახურება",
-    serviceValue: "ციფრული მილოცვის გააქტიურება QR Starr-ის ბარათზე",
+    serviceValue: "ციფრული მილოცვის გააქტიურება (QR Starr-ის ბარათზე ან ონლაინ მილოცვის ბმულით)",
     amount: "გადახდილი თანხა",
     paidAt: "გადახდის დრო",
     activatedAt: "გააქტიურების დრო (მიწოდების დაწყება)",
     opensAt: "ადრესატისთვის გახსნის დრო",
     opensNow: "გააქტიურებისთანავე",
-    availableUntil: "ბარათზე ხელმისაწვდომია",
+    availableUntil: "მილოცვა ხელმისაწვდომია",
     statusRefunded: "სტატუსი: თანხა დაბრუნებულია",
     legal: "მოქმედი პირობები",
     legalValue: (d: string | null) => (d ? `წესები და პირობები, კონფიდენციალურობის პოლიტიკა, მიწოდებისა და თანხის დაბრუნების პოლიტიკა — ძალაშია ${d}-დან` : "წესები და პირობები, კონფიდენციალურობის პოლიტიკა, მიწოდებისა და თანხის დაბრუნების პოლიტიკა"),
     consents: "გადახდამდე მონიშნული თანხმობები",
     consentAt: "თანხმობის დრო",
+    versions: "დოკუმენტების ვერსიები (SHA-256)",
+    versionNames: { terms: "წესები და პირობები", privacy: "კონფიდენციალურობის პოლიტიკა", refunds: "მიწოდება და თანხის დაბრუნება", legalVersion: "სრული პაკეტი" },
     noStatements: "თანხმობა ჩაწერილია, თუმცა მისი ტექსტი მიმდინარე ვერსიისგან განსხვავდება; ტექსტის ანაბეჭდი (SHA-256):",
     noConsent: "ამ შეკვეთისთვის თანხმობის ჩანაწერი ვერ მოიძებნა.",
     withdrawal: "ციფრული შინაარსი არამყარი მატარებლით მოგეწოდათ: ხელშეკრულების შესრულება გააქტიურებისთანავე დაიწყო თქვენი წინასწარი თანხმობით, და იცოდით, რომ ამით კარგავდით ხელშეკრულებაზე უარის თქმის უფლებას. თანხის დაბრუნების შემთხვევები და თქვენი კანონიერი უფლებები აღწერილია მიწოდებისა და თანხის დაბრუნების პოლიტიკაში.",
@@ -66,18 +70,20 @@ const L = {
     support: "Contact",
     order: "Order reference",
     service: "Service",
-    serviceValue: "Activation of a digital greeting on a QR Starr card",
+    serviceValue: "Activation of a digital greeting (on a QR Starr card or as an online greeting link)",
     amount: "Amount paid",
     paidAt: "Paid at",
     activatedAt: "Activated at (supply started)",
     opensAt: "Opens for the recipient at",
     opensNow: "On activation",
-    availableUntil: "Available on the card until",
+    availableUntil: "The greeting is available until",
     statusRefunded: "Status: refunded",
     legal: "Terms that apply",
     legalValue: (d: string | null) => (d ? `Terms and Conditions, Privacy Policy, Delivery and Refunds policy — in effect from ${d}` : "Terms and Conditions, Privacy Policy, Delivery and Refunds policy"),
     consents: "Consents ticked before payment",
     consentAt: "Consent given at",
+    versions: "Document versions (SHA-256)",
+    versionNames: { terms: "Terms and conditions", privacy: "Privacy policy", refunds: "Delivery and refunds", legalVersion: "Whole package" },
     noStatements: "Consent is recorded, but its wording differs from the current version; fingerprint of the accepted text (SHA-256):",
     noConsent: "No consent record was found for this order.",
     withdrawal: "Supply of the digital content started on activation with your prior consent, so the right of withdrawal no longer applies. When you can get a refund, and your rights under the law, are set out in the Delivery and Refunds policy.",
@@ -132,9 +138,13 @@ export function renderConfirmationHtml(d: ConfirmationData, now: Date = new Date
   if (!d.consent) consentBlock = `<p>${esc(t.noConsent)}</p>`;
   else {
     const at = `<p class="m">${esc(t.consentAt)}: ${esc(when(d.consent.acceptedAt, locale))} (${t.tz})</p>`;
+    const v = d.consent.documentVersions;
+    const versions = v
+      ? `<p class="m">${esc(t.versions)}:</p><ul class="m">${(["terms", "privacy", "refunds", "legalVersion"] as const).map((k) => `<li>${esc(t.versionNames[k])}: <code>${esc(v[k])}</code></li>`).join("")}</ul>`
+      : "";
     consentBlock = d.consent.statements
-      ? `<ul>${d.consent.statements.map((s) => `<li>☑ ${esc(s)}</li>`).join("")}</ul>${at}`
-      : `<p>${esc(t.noStatements)}</p><p class="m"><code>${esc(d.consent.sha256)}</code></p>${at}`;
+      ? `<ul>${d.consent.statements.map((s) => `<li>☑ ${esc(s)}</li>`).join("")}</ul>${at}${versions}`
+      : `<p>${esc(t.noStatements)}</p><p class="m"><code>${esc(d.consent.sha256)}</code></p>${at}${versions}`;
   }
   return `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
