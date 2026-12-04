@@ -13,6 +13,8 @@ const postgres = require("postgres") as typeof import("postgres");
 const { sql } = require("drizzle-orm") as typeof import("drizzle-orm");
 const { withAdminContext, withPublicContext } = require("../src/db/client") as typeof import("../src/db/client");
 const mp = require("../src/lib/marketplace/service") as typeof import("../src/lib/marketplace/service");
+const flags = require("../src/lib/marketplace/flag") as typeof import("../src/lib/marketplace/flag");
+const platforms = require("../src/lib/marketplace/platforms") as typeof import("../src/lib/marketplace/platforms");
 const { startGreeting } = require("../src/lib/greetings/start") as typeof import("../src/lib/greetings/start");
 const { updateGreetingMessage } = require("../src/lib/greetings/content") as typeof import("../src/lib/greetings/content");
 const { getOrCreateCheckoutOrder } = require("../src/lib/payments/checkout") as typeof import("../src/lib/payments/checkout");
@@ -37,6 +39,10 @@ const { renderGiftCardPdf } = require("../src/lib/online-gift/card-pdf") as type
  *  J. Reporting: GEL channel metrics and admin card metrics unchanged; USD summary separate.
  *  K. Refund Model C unchanged for greetings without a marketplace order.
  *  L. Audit history; printable card has no customer content.
+ *  M. Multi-marketplace (0037): per-channel id formats in app and database,
+ *     case-insensitive duplicates, fees, manual payment evidence, reserved
+ *     webhook methods inert, per-channel flags, full flow for Fiverr / Gumroad /
+ *     Payhip / manual without any bank order or payment, per-channel reporting.
  */
 
 const migrationsUrl = process.env.MIGRATIONS_DATABASE_URL;
@@ -81,6 +87,8 @@ async function main() {
 
   const channelsBefore = await asAdmin((tx) => getChannelMetrics(tx));
   const cardsBefore = await asAdmin((tx) => getAdminMetrics(tx));
+  const bankRows = async () => (await su`select (select count(*) from orders)::int as o, (select count(*) from payments)::int as p`)[0]!;
+  const bankBefore = await bankRows();
 
   console.log("\n--- A. Privileges ---");
   {
@@ -219,7 +227,9 @@ async function main() {
       v?.status === "VERIFIED" &&
         v.verified_by === adminId &&
         v.verification_method === "ADMIN_MANUAL" &&
-        Object.keys(v.verification_evidence).every((k) => ["receipt_paid", "receipt_status", "amount_matches", "checked_in"].includes(k)),
+        Object.keys(v.verification_evidence).every((k) => ["receipt_paid", "receipt_status", "amount_matches", "currency_matches", "fee_checked", "checked_in", "payment_method"].includes(k)) &&
+        v.verification_evidence.checked_in === "SELLER_PANEL" &&
+        v.verification_evidence.payment_method === "MARKETPLACE",
     );
     check("C4. Verification is immutable", await rejects(() => asAdmin((tx) => tx.execute(sql`update marketplace_orders set verified_at = now() - interval '1 day' where id = ${id}`)), /immutable/));
     check(
@@ -391,6 +401,203 @@ async function main() {
     check("L1. Audit history holds every step, with the actor", expected.every((a) => actions.includes(a)) && history.every((h) => h.actorId === adminId), actions.join(","));
     const pdf = await renderGiftCardPdf(qr.publicToken, "en");
     check("L2. Printable card is a PDF without the message", pdf.subarray(0, 5).toString() === "%PDF-" && !pdf.includes(Buffer.from(MESSAGE)));
+  }
+
+
+  console.log("\n--- M. Multi-marketplace (0037) ---");
+  {
+    const rnd = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"[b % 34]).join("");
+    const order = (marketplace: "FIVERR" | "GUMROAD" | "PAYHIP" | "MANUAL", externalOrderId: string, extra: Partial<typeof base> & { fee?: string } = {}) => ({
+      ...base,
+      marketplace,
+      externalOrderId,
+      currency: "EUR",
+      amount: "25.00",
+      ...extra,
+    });
+    const parse = (v: Record<string, unknown>) => mp.recordOrderSchema.safeParse({ ...base, ...v });
+
+    // M1. Application formats + normalization
+    const fo = parse({ marketplace: "FIVERR", externalOrderId: " #fo81a2b3c4d5 " });
+    check("M1a. Fiverr id normalized (#, case, spaces) and accepted", fo.success && fo.data.externalOrderId === "FO81A2B3C4D5");
+    check("M1b. Fiverr refuses an Etsy-style numeric id", !parse({ marketplace: "FIVERR", externalOrderId: "3456789012" }).success);
+    check("M1c. Etsy refuses a Fiverr-style id", !parse({ marketplace: "ETSY", externalOrderId: "FO81A2B3C4D5" }).success);
+    check("M1d. Only Etsy accepts a transaction id", !parse({ marketplace: "FIVERR", externalOrderId: "FO81A2B3C4D5", externalTransactionId: "123" }).success);
+    check("M1e. Gumroad sale id with == padding accepted, case kept", (() => { const r = parse({ marketplace: "GUMROAD", externalOrderId: "aBc-DeF_12==" }); return r.success && r.data.externalOrderId === "aBc-DeF_12=="; })());
+    check("M1f. Gumroad refuses spaces / other symbols", !parse({ marketplace: "GUMROAD", externalOrderId: "abc def 12" }).success && !parse({ marketplace: "GUMROAD", externalOrderId: "abc@def12" }).success);
+    check("M1g. Payhip refuses ids shorter than 4", !parse({ marketplace: "PAYHIP", externalOrderId: "AB1" }).success);
+    const man = parse({ marketplace: "MANUAL", externalOrderId: "man-2026-001" });
+    check("M1h. Manual reference upper-cased; must start with MAN-", man.success && man.data.externalOrderId === "MAN-2026-001" && !parse({ marketplace: "MANUAL", externalOrderId: "2026-001" }).success);
+    check("M1i. Fee above the amount refused by the schema", !parse({ fee: "13.00" }).success && parse({ fee: "3.10" }).success);
+    check("M1j. Unknown marketplace refused", !parse({ marketplace: "AMAZON", externalOrderId: "123456" }).success);
+    check(
+      "M1k. platforms.ts and the database agree on every sample",
+      await (async () => {
+        const samples: [string, string][] = [["ETSY", "123"], ["ETSY", "FO123456"], ["FIVERR", "FO123456"], ["FIVERR", "FX123456"], ["GUMROAD", "abcDEF=="], ["GUMROAD", "ab"], ["PAYHIP", "Ab-12"], ["PAYHIP", "a b c d"], ["MANUAL", "MAN-ABC"], ["MANUAL", "MAN-a"]];
+        for (const [m, idv] of samples) {
+          const app = platforms.validOrderId(m as never, idv);
+          const db = !(await rejects(async () => {
+            await su.begin(async (t) => {
+              await t`insert into marketplace_orders (marketplace, external_order_id, listing_ref, product_kind, currency, gross_amount_minor, created_by) values (${m}, ${idv}, 'x', 'STANDARD', 'USD', 1, ${adminId})`;
+              throw new Error("rollback-ok");
+            });
+          }, /check constraint|23514/));
+          if (app !== db) return false;
+        }
+        return true;
+      })(),
+    );
+
+    // M2. Database refuses bad formats even bypassing the app
+    const dbInsert = (m: string, idv: string, txn: string | null = null) =>
+      su`insert into marketplace_orders (marketplace, external_order_id, external_transaction_id, listing_ref, product_kind, currency, gross_amount_minor, created_by) values (${m}, ${idv}, ${txn}, 'x', 'STANDARD', 'USD', 100, ${adminId})`;
+    check("M2a. DB refuses a Fiverr id without FO", await rejects(() => dbInsert("FIVERR", "12345678"), /check constraint|23514/));
+    check("M2b. DB refuses a transaction id outside Etsy", await rejects(() => dbInsert("GUMROAD", "abcdef12", "123"), /check constraint|23514/));
+    check("M2c. DB refuses an unknown marketplace", await rejects(() => dbInsert("AMAZON", "123456"), /check constraint|23514/));
+    check("M2d. DB refuses a manual id without MAN-", await rejects(() => dbInsert("MANUAL", "ORDER-1"), /check constraint|23514/));
+
+    // M3. Duplicates
+    const gum = "GumSale" + rnd(8);
+    const gumId = await asAdmin((tx) => mp.recordOrder(tx, adminId, order("GUMROAD", gum, { fee: "2.75" })));
+    check("M3a. Same Gumroad sale in another case is a duplicate", await rejects(() => asAdmin((tx) => mp.recordOrder(tx, adminId, order("GUMROAD", gum.toLowerCase()))), /duplicate/));
+    check("M3b. Same Gumroad sale refused by the DB index directly", await rejects(() => dbInsert("GUMROAD", gum.toUpperCase()), /marketplace_orders_external_unique|23505/));
+    const shared = "AB" + rnd(8);
+    const payId = await asAdmin((tx) => mp.recordOrder(tx, adminId, order("PAYHIP", shared)));
+    check("M3c. The same id on another channel is a different order", typeof (await asAdmin((tx) => mp.recordOrder(tx, adminId, order("GUMROAD", shared)))) === "string");
+    check(
+      "M3d. Existing Etsy receipt still unique (0034 rule kept)",
+      await rejects(() => asAdmin((tx) => mp.recordOrder(tx, adminId, base)), /duplicate/),
+    );
+
+    // M4. Fees
+    const [g0] = await su`select marketplace_fee_minor as f from marketplace_orders where id = ${gumId}`;
+    check("M4a. Fee recorded with the order (minor units)", g0?.f === 275);
+    check("M4b. A recorded fee cannot be changed (service)", await rejects(() => asAdmin((tx) => mp.recordFee(tx, adminId, gumId, "1.00")), /fee_already_recorded/));
+    check("M4c. A recorded fee cannot be changed (database)", await rejects(() => su`update marketplace_orders set marketplace_fee_minor = 1 where id = ${gumId}`, /fee is recorded once/));
+    check("M4d. A fee above the gross refused (service)", await rejects(() => asAdmin((tx) => mp.recordFee(tx, adminId, payId, "25.01")), /invalid/));
+    check("M4e. A fee above the gross refused (database)", await rejects(() => su`update marketplace_orders set marketplace_fee_minor = 2501 where id = ${payId}`, /check constraint|23514/));
+    await asAdmin((tx) => mp.recordFee(tx, adminId, payId, "1.50"));
+    check("M4f. A missing fee can be added once later, audited", (await su`select marketplace_fee_minor as f from marketplace_orders where id = ${payId}`)[0]?.f === 150 && (await asAdmin((tx) => mp.getOrderHistory(tx, payId))).some((h) => h.action === "MARKETPLACE_FEE_RECORDED"));
+    const canceledId = await asAdmin((tx) => mp.recordOrder(tx, adminId, order("PAYHIP", "CX" + rnd(8))));
+    await asAdmin((tx) => mp.cancelOrder(tx, adminId, canceledId, "NOT_PAID"));
+    check("M4g. No fee on a canceled order", await rejects(() => asAdmin((tx) => mp.recordFee(tx, adminId, canceledId, "1.00"))));
+
+    // M5. Verification evidence per channel
+    const manId = await asAdmin((tx) => mp.recordOrder(tx, adminId, order("MANUAL", "MAN-" + rnd(8), { currency: "GEL", amount: "40.00" })));
+    check("M5a. Manual order cannot be verified without a payment method", await rejects(() => asAdmin((tx) => mp.verifyOrder(tx, adminId, manId, { paid: true, amountMatches: true, checkedIn: "BANK_STATEMENT" })), /invalid/));
+    check("M5b. Manual order cannot claim the seller panel", await rejects(() => asAdmin((tx) => mp.verifyOrder(tx, adminId, manId, { paid: true, amountMatches: true, checkedIn: "SELLER_PANEL", paymentMethod: "BANK_TRANSFER" })), /invalid/));
+    check(
+      "M5c. DB: manual order verified as MARKETPLACE payment refused",
+      await rejects(
+        () => asAdmin((tx) => tx.execute(sql`update marketplace_orders set status = 'VERIFIED', verification_method = 'ADMIN_MANUAL', verified_by = ${adminId}, verified_at = now(), verification_evidence = '{"receipt_paid":true,"payment_method":"MARKETPLACE"}' where id = ${manId}`)),
+        /how it was paid/,
+      ),
+    );
+    check(
+      "M5d. DB: a marketplace order cannot claim a bank transfer",
+      await rejects(
+        () => asAdmin((tx) => tx.execute(sql`update marketplace_orders set status = 'VERIFIED', verification_method = 'ADMIN_MANUAL', verified_by = ${adminId}, verified_at = now(), verification_evidence = '{"receipt_paid":true,"payment_method":"BANK_TRANSFER"}' where id = ${payId}`)),
+        /paid on the marketplace/,
+      ),
+    );
+    check(
+      "M5e. DB: unknown evidence values refused (checked_in, payment_method)",
+      (await rejects(() => su`update marketplace_orders set verification_evidence = '{"checked_in":"buyer@example.com"}' where id = ${payId}`, /check constraint|23514/)) &&
+        (await rejects(() => su`update marketplace_orders set verification_evidence = '{"payment_method":"BOG"}' where id = ${payId}`, /check constraint|23514/)),
+    );
+    check("M5f. Fiverr cannot be verified from a bank statement", await rejects(async () => {
+      const f = await asAdmin((tx) => mp.recordOrder(tx, adminId, order("FIVERR", "FO" + rnd(10))));
+      await asAdmin((tx) => mp.verifyOrder(tx, adminId, f, { paid: true, amountMatches: true, checkedIn: "BANK_STATEMENT" }));
+    }, /invalid/));
+
+    // M6. Reserved webhook / API methods are inert
+    check(
+      "M6a. Runtime cannot verify by GUMROAD_PING (reserved)",
+      await rejects(() => asAdmin((tx) => tx.execute(sql`update marketplace_orders set status = 'VERIFIED', verification_method = 'GUMROAD_PING', verified_at = now() where id = ${gumId}`)), /manual check|42501/),
+    );
+    check(
+      "M6b. Runtime cannot verify by PAYHIP_WEBHOOK (reserved)",
+      await rejects(() => asAdmin((tx) => tx.execute(sql`update marketplace_orders set status = 'VERIFIED', verification_method = 'PAYHIP_WEBHOOK', verified_at = now() where id = ${payId}`)), /manual check|42501/),
+    );
+    check(
+      "M6c. A webhook method belongs to its own channel only",
+      await rejects(() => su`update marketplace_orders set status = 'VERIFIED', verification_method = 'GUMROAD_PING', verified_at = now() where id = ${payId}`, /check constraint|23514/),
+    );
+    check("M6d. No webhook route exists in the app", !require("node:fs").existsSync("src/app/api/webhooks/marketplace") && !require("node:fs").existsSync("src/app/api/marketplace"));
+
+    // M7. Per-channel flags
+    {
+      const saved = { ...process.env };
+      const reset = () => {
+        for (const k of ["MARKETPLACE_ORDERS_ENABLED", ...platforms.MARKETPLACES.map((m) => platforms.PLATFORMS[m].flag)]) delete process.env[k];
+      };
+      reset();
+      const none = flags.enabledMarketplaces().length === 0;
+      process.env.MARKETPLACE_FIVERR_ENABLED = "1";
+      const channelWithoutModule = flags.marketplaceChannelEnabled("FIVERR");
+      process.env.MARKETPLACE_ORDERS_ENABLED = "1";
+      const onlyFiverr = JSON.stringify(flags.enabledMarketplaces()) === JSON.stringify(["FIVERR"]);
+      const etsyOff = !flags.marketplaceChannelEnabled("ETSY");
+      reset();
+      Object.assign(process.env, saved);
+      check("M7a. Nothing is on by default", none);
+      check("M7b. A channel flag alone does nothing without the module flag", !channelWithoutModule);
+      check("M7c. Channels are independent (Fiverr on, Etsy still off)", onlyFiverr && etsyOff);
+      check("M7d. Each channel has its own distinct flag", new Set(platforms.MARKETPLACES.map((m) => platforms.PLATFORMS[m].flag)).size === platforms.MARKETPLACES.length);
+    }
+
+    // M8. Full flow per new channel: no bank order, no payment, ever
+    const flows: [string, "FIVERR" | "GUMROAD" | "PAYHIP" | "MANUAL", import("../src/lib/marketplace/service").VerifyInput][] = [
+      ["Fiverr", "FIVERR", { paid: true, amountMatches: true, checkedIn: "SELLER_PANEL" }],
+      ["Gumroad", "GUMROAD", { paid: true, amountMatches: true, checkedIn: "MARKETPLACE_EMAIL" }],
+      ["Payhip", "PAYHIP", { paid: true, amountMatches: true, checkedIn: "PAYMENT_PROVIDER" }],
+      ["Manual", "MANUAL", { paid: true, amountMatches: true, checkedIn: "BANK_STATEMENT", paymentMethod: "BANK_TRANSFER" }],
+    ];
+    for (const [label, m, attest] of flows) {
+      const ref = m === "FIVERR" ? "FO" + rnd(10) : m === "MANUAL" ? "MAN-" + rnd(8) : "Sale" + rnd(10);
+      const oid = await asAdmin((tx) => mp.recordOrder(tx, adminId, order(m, ref, { fee: m === "MANUAL" ? "0" : "5.00" })));
+      await asAdmin((tx) => mp.verifyOrder(tx, adminId, oid, attest));
+      const q = await asAdmin((tx) => mp.createOrderQr(tx, oid));
+      const st = await startGreeting(q.publicToken);
+      await updateGreetingMessage(st.greetingId, st.editToken, MESSAGE);
+      const checkoutRefused = await rejects(() => getOrCreateCheckoutOrder(st.greetingId, st.editToken), /marketplace/);
+      await asAdmin((tx) => mp.activateOrder(tx, oid));
+      await asAdmin((tx) => mp.markFulfilled(tx, adminId, oid));
+      const n = (await su`select (select count(*) from orders where greeting_id = ${st.greetingId})::int as o, (select count(*) from payments p join orders o on o.id = p.order_id where o.greeting_id = ${st.greetingId})::int as p`)[0]!;
+      const [row] = await su`select status, verification_evidence as e from marketplace_orders where id = ${oid}`;
+      const r = await resolveQrState(q.publicToken);
+      check(
+        `M8. ${label}: verified → QR → activated → delivered; checkout refused; 0 orders / 0 payments`,
+        checkoutRefused && n.o === 0 && n.p === 0 && row?.status === "FULFILLED" && r.kind === "active" && row.e.checked_in === attest.checkedIn && row.e.payment_method === (attest.paymentMethod ?? "MARKETPLACE"),
+        JSON.stringify({ checkoutRefused, n, status: row?.status, kind: r.kind }),
+      );
+      check(`M8. ${label}: second activation is a no-op`, (await asAdmin((tx) => mp.activateOrder(tx, oid))).activated === false);
+    }
+
+    // M9. Reporting per channel and currency
+    const summary = await asAdmin((tx) => mp.getMarketplaceSummary(tx));
+    const key = (s: { marketplace: string; currency: string }) => `${s.marketplace}/${s.currency}`;
+    check("M9a. Summary rows are per channel AND currency", new Set(summary.map(key)).size === summary.length && ["FIVERR/EUR", "GUMROAD/EUR", "PAYHIP/EUR", "MANUAL/GEL", "MANUAL/EUR", "ETSY/USD"].every((k) => summary.some((s) => key(s) === k)), summary.map(key).join(","));
+    const exp = (await su`select marketplace, currency,
+        coalesce(sum(gross_amount_minor) filter (where status <> 'CANCELED'),0)::bigint as g,
+        coalesce(sum(refunded_amount_minor),0)::bigint as r,
+        coalesce(sum(marketplace_fee_minor) filter (where status <> 'CANCELED'),0)::bigint as f
+      from marketplace_orders group by 1,2`).map((x) => ({ k: `${x.marketplace}/${x.currency}`, net: Number(x.g) - Number(x.r) - Number(x.f), fees: Number(x.f) }));
+    check("M9b. Net = gross − refunds − fees for every row; cancelled excluded", exp.every((e) => { const s = summary.find((x) => key(x) === e.k); return !!s && s.net === e.net && s.fees === e.fees; }));
+    const payRow = summary.find((s) => key(s) === "PAYHIP/EUR");
+    check("M9c. Cancelled Payhip order counted as canceled, not in gross", !!payRow && payRow.canceled >= 1 && payRow.gross % 2500 === 0);
+    check("M9d. Orders without a fee are flagged, not hidden", summary.some((s) => s.feesMissing > 0));
+    const monthly = await asAdmin((tx) => mp.getMarketplaceMonthly(tx, 6));
+    const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tbilisi", year: "numeric", month: "2-digit" }).format(new Date());
+    check("M9e. Monthly report has this month's rows per channel", ["FIVERR", "GUMROAD", "PAYHIP", "MANUAL"].every((m) => monthly.some((r) => r.month === thisMonth && r.marketplace === m)), JSON.stringify(monthly.slice(0, 3)));
+    const filtered = await asAdmin((tx) => mp.listOrders(tx, { marketplace: "FIVERR" }));
+    check("M9f. Order list filters by channel", filtered.length > 0 && filtered.every((o) => o.marketplace === "FIVERR"));
+
+    // M10. Channel isolation from BOG
+    const channelsNow = await asAdmin((tx) => getChannelMetrics(tx));
+    check("M10a. GEL channel metrics still unchanged after every channel's flow", JSON.stringify(channelsNow) === JSON.stringify(channelsBefore));
+    const bankAfter = await bankRows();
+    check("M10b. Whole suite created no bank order and no payment anywhere", bankAfter.o === bankBefore.o && bankAfter.p === bankBefore.p, JSON.stringify({ bankBefore, bankAfter }));
   }
 
   console.log(`\n${passed} passed, ${failed} failed`);

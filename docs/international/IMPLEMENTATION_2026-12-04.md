@@ -27,6 +27,7 @@ Worktree `/Users/Shared/qr-gift-platform-international`, branch `feat/internatio
 | `INTERNATIONAL_LANDING_ENABLED=1` | Shows and indexes `/en/digital-greetings` (also needs `ONLINE_GIFT_ENABLED=1`) | unset |
 | `ETSY_SHOP_URL` | Optional https etsy.com link on the landing; only after the shop exists | unset |
 | `MARKETPLACE_ORDERS_ENABLED=1` | Admin → Marketplace orders | unset; enable only after Etsy's written answer |
+| `MARKETPLACE_ETSY_ENABLED=1` (+ `_FIVERR_`, `_GUMROAD_`, `_PAYHIP_`, `_MANUAL_`) | Per-channel switch, added by 0037 (`marketplaces/MULTI_MARKETPLACE_ADMIN.md`) | all unset; each needs the module flag too |
 No payment, refund, price, commission, auth or consent setting is touched.
 
 ## 3. Verification (local, isolated DB `qr_marketplace_verify` on the shared local stack; to be dropped when the stack runs again)
@@ -41,5 +42,5 @@ No payment, refund, price, commission, auth or consent setting is touched.
 1. Owner reviews this worktree (preview on request) → approve commit + push.
 2. Release R1 (SEO + wording + landing code, flags off): deploy; no migration needed for R1 if 0034 is split out, otherwise 0034 is applied too (inert).
 3. Search Console: submit `https://qrapp.ge/sitemap.xml` (owner account).
-4. After Etsy's written yes: `MARKETPLACE_ORDERS_ENABLED=1`, one internal test order with a fake receipt **on staging only**.
+4. After Etsy's written yes: `MARKETPLACE_ORDERS_ENABLED=1` + `MARKETPLACE_ETSY_ENABLED=1` (0037), one internal test order with a fake receipt **on staging only**.
 5. After BOG confirms foreign cards + checkout opens: `INTERNATIONAL_LANDING_ENABLED=1`.
