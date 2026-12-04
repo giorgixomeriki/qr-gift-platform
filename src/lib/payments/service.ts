@@ -14,6 +14,7 @@ import { pilotPriceOverrideMinor, assertOrderAmountCurrent } from "./pilot-price
 import { requestChargeRefund } from "./refunds";
 import { assertOrderInPaymentScope } from "./scope";
 import { logServerError } from "@/lib/log";
+import { money, notifyOps, shortId } from "@/lib/ops/telegram";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 
 type Order = typeof orders.$inferSelect;
@@ -57,6 +58,12 @@ async function recordPaymentAnomaly(orderId: string, action: string, metadata: R
   await withPaymentActivation(orderId, (tx) =>
     recordAuditLog(tx, { actorType: "SYSTEM", action, targetType: "order", targetId: orderId, metadata }),
   ).catch((err) => logServerError("recordPaymentAnomaly", err, { orderId, action }));
+  const m = metadata as { reportedAmountMinor?: number; reportedCurrency?: string; expectedAmountMinor?: number; expectedCurrency?: string };
+  const amounts =
+    typeof m.reportedAmountMinor === "number" && typeof m.expectedAmountMinor === "number"
+      ? [`bank: ${money(m.reportedAmountMinor, m.reportedCurrency)} · order: ${money(m.expectedAmountMinor, m.expectedCurrency)}`]
+      : [];
+  notifyOps("critical", action, [`order ${shortId(orderId)}`, ...amounts, "Nothing was activated. Check the BOG receipt; do not refund or retry by hand."]);
 }
 
 /**
@@ -524,18 +531,40 @@ export async function settleConfirmedPayment(
 ): Promise<{ status: Order["status"]; activated: boolean; duplicateRefund?: "REFUNDED" | "REFUND_PENDING" }> {
   const { order, outcome } = confirmation;
   if (outcome === "DUPLICATE_CAPTURE") {
+    if (!confirmation.alreadyProcessed) notifyOps("critical", "DUPLICATE_CAPTURE", [
+      `order ${shortId(order.id)} · second charge ${shortId(confirmation.paymentId)}`,
+      `amount ${money(order.grossAmountMinor, order.currency)}`,
+      "Automatic refund is attempted only if BOG_REFUNDS_ENABLED; otherwise refund by hand (runbook).",
+    ]);
     const { status } = await refundCapturedPayment(order.id, confirmation.paymentId!);
     return { status: order.status, activated: false, duplicateRefund: status };
   }
   if (outcome === "REFUND_REQUIRED") {
     if (confirmation.alreadyProcessed && order.status === "REFUNDED") return { status: "REFUNDED", activated: false };
+    if (!confirmation.alreadyProcessed) {
+      notifyOps("critical", "CHARGED_BUT_NOT_SELLABLE", [
+        `order ${shortId(order.id)} · reason ${confirmation.blocker ?? "unknown"}`,
+        `amount ${money(order.grossAmountMinor, order.currency)}`,
+        "The customer was charged for an order that cannot be activated. A refund is required.",
+      ]);
+    }
     const { status } = await refundIneligiblePayment(order.id);
     return { status, activated: false };
   }
   if (!confirmation.alreadyProcessed) {
     await recordAnalyticsEvent({ eventType: "PAYMENT_SUCCEEDED", orderId: order.id, greetingId: order.greetingId }, { partnerId: order.partnerId });
   }
-  const { activated } = await activatePaidOrder(order.id);
+  let activated: boolean;
+  try {
+    ({ activated } = await activatePaidOrder(order.id));
+  } catch (err) {
+    notifyOps("critical", "ACTIVATION_FAILED", [
+      `order ${shortId(order.id)} is PAID but its greeting/QR did not activate`,
+      `amount ${money(order.grossAmountMinor, order.currency)}`,
+      "Reconciliation retries this hourly (PAID_NOT_ACTIVATED). Do not charge again.",
+    ]);
+    throw err;
+  }
   if (activated) {
     await recordAnalyticsEvent({ eventType: "QR_ACTIVATED", qrCodeId: order.qrCodeId, greetingId: order.greetingId }, { partnerId: order.partnerId });
   }
@@ -550,6 +579,23 @@ export async function settleConfirmedPayment(
  * arrives later is still honoured (confirmPaymentSuccess).
  */
 export async function recordProviderFailure(input: { provider: PaymentProviderKey; providerPaymentId: string; orderId: string }): Promise<{ orderStatus: Order["status"] }> {
+  let firstFailure: { amountMinor: number; currency: string } | null = null;
+  const result = await recordProviderFailureTx(input, (p) => (firstFailure = p));
+  if (firstFailure) {
+    const f = firstFailure as { amountMinor: number; currency: string };
+    notifyOps("info", "PAYMENT_FAILED", [
+      `order ${shortId(input.orderId)} · ${input.provider} attempt ${shortId(input.providerPaymentId)}`,
+      `amount ${money(f.amountMinor, f.currency)} · order now ${result.orderStatus}`,
+      "Declined or abandoned at the bank. No money taken; the customer can pay again.",
+    ]);
+  }
+  return result;
+}
+
+async function recordProviderFailureTx(
+  input: { provider: PaymentProviderKey; providerPaymentId: string; orderId: string },
+  onFirstFailure: (p: { amountMinor: number; currency: string }) => void,
+): Promise<{ orderStatus: Order["status"] }> {
   return withPaymentActivation(input.orderId, async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, input.orderId)).for("update").limit(1);
     if (!order) throw new PaymentConfirmationError(`Order ${input.orderId} not found`);
@@ -562,7 +608,12 @@ export async function recordProviderFailure(input: { provider: PaymentProviderKe
       throw new PaymentConfirmationError(`Payment ${input.providerPaymentId} does not belong to order ${input.orderId}`);
     }
     if (payment.status === "PENDING") {
-      await tx.update(payments).set({ status: "FAILED" }).where(eq(payments.id, payment.id));
+      const changed = await tx
+        .update(payments)
+        .set({ status: "FAILED" })
+        .where(and(eq(payments.id, payment.id), eq(payments.status, "PENDING")))
+        .returning({ id: payments.id });
+      if (changed.length > 0) onFirstFailure({ amountMinor: payment.amountMinor, currency: payment.currency });
     }
     if (order.status !== "PENDING_PAYMENT") return { orderStatus: order.status };
     const [stillPending] = await tx

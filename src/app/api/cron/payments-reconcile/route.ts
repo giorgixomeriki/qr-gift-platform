@@ -4,6 +4,23 @@ import { logServerError } from "@/lib/log";
 import { runPaymentReconciliation } from "@/lib/payments/reconcile";
 import { buildReconcileAlert, dispatchReconcileAlert } from "@/lib/payments/reconcile-alerts";
 import { recordReconcileRun } from "@/lib/payments/reconcile-heartbeat";
+import { maybeSendDailyReport, maybeSendLimitWarning } from "@/lib/payments/daily-report";
+import { sendOpsAlert } from "@/lib/ops/telegram";
+
+/**
+ * Dead-man switch: tell the external monitor this run happened (or failed).
+ * If runs stop altogether (scheduler, app or database down) the monitor
+ * alerts on its own. Never throws; never logs the URL (it is a secret).
+ */
+async function pingHealthcheck(ok: boolean): Promise<void> {
+  const url = env.RECONCILE_HEALTHCHECK_URL;
+  if (!url) return;
+  try {
+    await fetch(ok ? url : `${url.replace(/\/+$/, "")}/fail`, { method: "POST", signal: AbortSignal.timeout(5_000) });
+  } catch {
+    logServerError("reconcileHealthcheck", new Error("healthcheck ping failed"));
+  }
+}
 
 /**
  * Scheduled payment reconciliation (BOG plan §3.8): repairs only what the
@@ -60,6 +77,9 @@ export async function GET(request: Request) {
       repairFailures: alert.repairs.failed,
       durationMs: Date.now() - started,
     });
+    await maybeSendDailyReport(adminUserId, alert.total);
+    await maybeSendLimitWarning(adminUserId);
+    await pingHealthcheck(true);
     return Response.json(
       { anomalies: report.anomalies.length, repaired: alert.repairs.succeeded, repairFailures: alert.repairs.failed, remaining: alert.total, alerted },
       { headers },
@@ -67,6 +87,12 @@ export async function GET(request: Request) {
   } catch (err) {
     logServerError("paymentReconcile", err);
     await recordReconcileRun(adminUserId, { ok: false, anomalies: 0, remaining: 0, repaired: 0, repairFailures: 0, durationMs: Date.now() - started });
+    await sendOpsAlert("critical", "RECONCILIATION_FAILED", [
+      `error: ${err instanceof Error ? err.name : "unknown"}`,
+      "The hourly payment reconciliation did not complete. Lost callbacks are not being repaired until it runs again.",
+      "Check Render logs (scope paymentReconcile) and Supabase Cron.",
+    ]);
+    await pingHealthcheck(false);
     return Response.json({ error: "reconciliation failed" }, { status: 500, headers });
   } finally {
     inFlight = false;

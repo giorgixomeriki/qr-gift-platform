@@ -6,6 +6,7 @@ import { auditLogs } from "@/db/schema";
 import { recordAuditLog } from "@/lib/audit";
 import { env } from "@/lib/env";
 import { logServerError } from "@/lib/log";
+import { sendOpsAlert, telegramConfigured } from "@/lib/ops/telegram";
 import type { PaymentAnomalyKind } from "./service";
 import type { ReconcileReport } from "./reconcile";
 
@@ -81,6 +82,16 @@ export function formatAlertText(alert: ReconcileAlert): string {
   return `[QR Starr payments ${alert.severity.toUpperCase()}] ${alert.total} open: ${kinds}. Repairs: ${alert.repairs.succeeded} ok, ${alert.repairs.failed} failed. Details: npm run payments:reconcile.`;
 }
 
+/** Telegram body: one line per anomaly kind, then repairs and the short refs. */
+export function alertLines(alert: ReconcileAlert): string[] {
+  return [
+    ...alert.byKind.map((k) => `${k.severity === "critical" ? "‼️" : "•"} ${k.kind} ×${k.count}`),
+    `repairs: ${alert.repairs.succeeded} ok, ${alert.repairs.failed} failed`,
+    alert.refs.length ? `orders: ${alert.refs.join(" ")}` : "",
+    "Details: Admin → Payments, or npm run payments:reconcile (read-only report).",
+  ].filter(Boolean);
+}
+
 /**
  * Sends the alert if it is actionable and new (not the same set as an alert in
  * the last 24 hours), and records that it went. Never throws: a broken alert
@@ -88,7 +99,7 @@ export function formatAlertText(alert: ReconcileAlert): string {
  */
 export async function dispatchReconcileAlert(adminUserId: string, alert: ReconcileAlert): Promise<boolean> {
   const url = env.PAYMENT_ALERT_WEBHOOK_URL;
-  if (!url || !alert.actionable) return false;
+  if ((!url && !telegramConfigured()) || !alert.actionable) return false;
   try {
     const repeated = await withAdminContext(adminUserId, async (tx) => {
       const [latest] = await tx
@@ -101,13 +112,19 @@ export async function dispatchReconcileAlert(adminUserId: string, alert: Reconci
     });
     if (repeated) return false;
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: formatAlertText(alert), alert }),
-      signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
-    });
-    if (!response.ok) throw new Error(`alert webhook answered ${response.status}`);
+    // Telegram first (never throws); then the generic webhook, if configured.
+    const viaTelegram = telegramConfigured() ? await sendOpsAlert(alert.severity, "Payment reconciliation", alertLines(alert)) : false;
+    if (url) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: formatAlertText(alert), alert }),
+        signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
+      });
+      if (!response.ok && !viaTelegram) throw new Error(`alert webhook answered ${response.status}`);
+    } else if (!viaTelegram) {
+      return false;
+    }
 
     await withAdminContext(adminUserId, (tx) =>
       recordAuditLog(tx, {

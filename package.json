@@ -54,6 +54,7 @@
     "verify:voice": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-voice.ts",
     "verify:bog-adapter": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-bog-adapter.ts",
     "verify:bog-integration": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-bog-integration.ts",
+    "verify:ops-alerts": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-ops-alerts.ts",
     "verify:reconciliation": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-reconciliation.ts",
     "verify:ops-preflight": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-ops-preflight.ts",
     "verify:partner-locations": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-partner-locations.ts",

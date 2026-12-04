@@ -150,6 +150,29 @@ const envSchema = z.object({
   // Treat it as a secret. Unset: alerts go to the structured log only.
   PAYMENT_ALERT_WEBHOOK_URL: z.string().url().optional(),
 
+  // Optional Telegram operations alerts (lib/ops/telegram.ts, docs/ops/PAYMENT_MONITORING.md).
+  // Both must be set to send; either missing = alerts go to the structured log only.
+  // The bot token is a credential (it is part of the API URL): never log it.
+  TELEGRAM_BOT_TOKEN: z
+    .string()
+    .regex(/^[0-9]{5,16}:[A-Za-z0-9_-]{30,64}$/, "TELEGRAM_BOT_TOKEN: the token BotFather gives (<digits>:<key>)")
+    .optional(),
+  TELEGRAM_ALERT_CHAT_ID: z.string().regex(/^-?[0-9]{3,20}$/, "TELEGRAM_ALERT_CHAT_ID: a numeric chat id").optional(),
+  // Test hook only (a local sink). Production leaves it unset.
+  TELEGRAM_API_BASE_URL: z.string().url().default("https://api.telegram.org"),
+  // Optional dead-man switch (e.g. a free healthchecks.io check): pinged after every
+  // reconciliation run (`/fail` on a failed run), so a scheduler or app that stops
+  // running raises an alert from outside this app. Treat it as a secret.
+  RECONCILE_HEALTHCHECK_URL: z.string().url().optional(),
+  // Daily financial report (lib/payments/daily-report.ts), sent by the first
+  // reconciliation run in this UTC hour (default 5 = 09:17 Tbilisi).
+  PAYMENT_DAILY_REPORT_UTC_HOUR: z.coerce.number().int().min(0).max(23).default(5),
+  // BOG acquiring limits (GEL, tetri), for the report's usage lines and the
+  // 80% warning. From BOG's written terms of 2026-12-04; change here, not in code.
+  BOG_LIMIT_DAILY_MINOR: z.coerce.number().int().positive().default(100_000),
+  BOG_LIMIT_MONTHLY_MINOR: z.coerce.number().int().positive().default(500_000),
+  BOG_LIMIT_TRANSACTION_MINOR: z.coerce.number().int().positive().default(50_000),
+
   // Staging-only ownership fence (lib/payments/scope.ts). When set, this
   // deployment contacts the payment provider (create, verify, refund) and
   // reconciles ONLY for orders owned by this partner; anything else is
