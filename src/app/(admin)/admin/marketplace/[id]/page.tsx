@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { formatMinorAmount } from "@/lib/format/money";
 import { EDIT_TOKEN_COOKIE_OPTIONS } from "@/lib/security/edit-token";
-import { marketplaceOrdersEnabled } from "@/lib/marketplace/flag";
+import { marketplaceChannelEnabled, marketplaceOrdersEnabled } from "@/lib/marketplace/flag";
+import { MANUAL_PAYMENT_METHODS, PLATFORMS } from "@/lib/marketplace/platforms";
 import { CLOSING_REASONS, getOrderHistory, getOrderView, MarketplaceError } from "@/lib/marketplace/service";
 import {
   activateMarketplaceOrderAction,
@@ -16,13 +17,14 @@ import {
   fulfilledAction,
   openMarketplaceEditorAction,
   previewSentAction,
+  recordMarketplaceFeeAction,
   recordMarketplaceRefundAction,
   reopenForChangesAction,
   verifyMarketplaceOrderAction,
 } from "@/lib/marketplace/actions";
 import { statusTone } from "../status";
 
-/** One marketplace order: its receipt facts, the next step, delivery files, cancel/refund and the audit history. */
+/** One marketplace order (any channel, 0037): its facts, the next step, fee, delivery files, cancel/refund and the audit history. */
 export const dynamic = "force-dynamic";
 
 export default async function MarketplaceOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; error?: string }> }) {
@@ -54,6 +56,9 @@ export default async function MarketplaceOrderPage({ params, searchParams }: { p
   const noticeKey = notice && t.has(`notices.${notice}`) ? notice : null;
   const errorKey = error ? (t.has(`errors.${error}`) ? error : "failed") : null;
   const editDays = Math.round(EDIT_TOKEN_COOKIE_OPTIONS.maxAge / 86_400);
+  const channelOn = marketplaceChannelEnabled(o.marketplace);
+  const spec = PLATFORMS[o.marketplace];
+  const closed = s === "CANCELED" || s === "REFUNDED";
   const bind = <A extends unknown[]>(fn: (id: string, ...rest: A) => Promise<never>) => fn.bind(null, o.id);
 
   return (
@@ -65,7 +70,7 @@ export default async function MarketplaceOrderPage({ params, searchParams }: { p
           </Link>
         }
         title={t("detailTitle", {
-          receipt: `${o.marketplace} ${o.externalOrderId}`,
+          receipt: `${t(`channels.${o.marketplace}`)} ${o.externalOrderId}`,
         })}
         actions={
           <>
@@ -76,21 +81,53 @@ export default async function MarketplaceOrderPage({ params, searchParams }: { p
       />
       {noticeKey && <Notice tone="success">{t(`notices.${noticeKey}`)}</Notice>}
       {errorKey && <Notice tone="danger">{t(`errors.${errorKey}`)}</Notice>}
+      {!channelOn && !closed && <Notice tone="warning">{t("channelOff")}</Notice>}
 
       <Panel title={t("facts")}>
         <dl className="grid gap-x-8 gap-y-3 text-body-sm sm:grid-cols-2">
           <Fact label={t("receiptId")} value={`${o.externalOrderId}${o.externalTransactionId ? ` / ${o.externalTransactionId}` : ""}`} />
           <Fact label={t("listing")} value={`${o.listingRef} · ${t(`kind${o.productKind}`)}`} />
+          <Fact label={t("marketplace")} value={t(`channels.${o.marketplace}`)} />
           <Fact label={t("amount")} value={money(o.grossAmountMinor)} />
+          <Fact label={t("feeTitle")} value={o.marketplaceFeeMinor === null ? t("feeNotRecorded") : money(o.marketplaceFeeMinor)} />
+          <Fact label={t("net")} value={money(o.grossAmountMinor - o.refundedAmountMinor - (o.marketplaceFeeMinor ?? 0))} />
           <Fact label={t("verifiedBy")} value={o.verifiedAt ? o.verifiedAt.toISOString().slice(0, 16).replace("T", " ") + " UTC" : t("notVerified")} />
           <Fact label={t("greeting")} value={o.greetingStatus ?? t("noGreeting")} />
           {o.refundedAmountMinor > 0 && <Fact label={t("refunded")} value={money(o.refundedAmountMinor)} />}
         </dl>
       </Panel>
 
-      {s === "RECORDED" && (
+      {s === "RECORDED" && channelOn && (
         <Panel title={t("verifyTitle")} description={t("verifyBody")} testId="mp-verify">
           <form action={bind(verifyMarketplaceOrderAction)} className="flex flex-col gap-3">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={fieldLabel}>
+                {t("checkedIn")}
+                <select name="checkedIn" required className={control} defaultValue={spec.checkedIn[0]} data-testid="mp-checked-in">
+                  {spec.checkedIn.map((c) => (
+                    <option key={c} value={c}>
+                      {t(`checkedInOptions.${c}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {o.marketplace === "MANUAL" && (
+                <label className={fieldLabel}>
+                  {t("paymentMethod")}
+                  <select name="paymentMethod" required className={control} defaultValue="" data-testid="mp-payment-method">
+                    <option value="" disabled>
+                      —
+                    </option>
+                    {MANUAL_PAYMENT_METHODS.map((m) => (
+                      <option key={m} value={m}>
+                        {t(`paymentMethods.${m}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            {o.marketplace === "MANUAL" && <p className="text-caption text-ink-3">{t("manualNote")}</p>}
             <Check name="attestPaid" label={t("attestPaid")} />
             <Check name="attestAmount" label={t("attestAmount")} />
             <div>
@@ -100,7 +137,7 @@ export default async function MarketplaceOrderPage({ params, searchParams }: { p
         </Panel>
       )}
 
-      {(s === "VERIFIED" || s === "IN_PROGRESS") && (
+      {(s === "VERIFIED" || s === "IN_PROGRESS") && channelOn && (
         <Panel title={t("editorTitle")} description={t("editorBody", { days: editDays })} testId="mp-editor">
           <form action={bind(openMarketplaceEditorAction)}>
             <Button type="submit">{o.greetingId ? t("continueEditor") : t("openEditor")}</Button>
@@ -128,7 +165,7 @@ export default async function MarketplaceOrderPage({ params, searchParams }: { p
         </Panel>
       )}
 
-      {(s === "IN_PROGRESS" || s === "PREVIEW_SENT") && o.greetingId && (
+      {(s === "IN_PROGRESS" || s === "PREVIEW_SENT") && o.greetingId && channelOn && (
         <Panel title={t("activateTitle")} description={t("activateBody")} testId="mp-activate">
           <form action={bind(activateMarketplaceOrderAction)} className="flex flex-col gap-3">
             <Check name="confirmActivate" label={t("confirmActivate")} />
@@ -154,6 +191,20 @@ export default async function MarketplaceOrderPage({ params, searchParams }: { p
               </Button>
             </form>
           )}
+        </Panel>
+      )}
+
+      {o.marketplaceFeeMinor === null && !closed && (
+        <Panel title={t("feeTitle")} description={t("feeBody")} testId="mp-fee-panel">
+          <form action={bind(recordMarketplaceFeeAction)} className="flex flex-wrap items-end gap-3">
+            <label className={fieldLabel}>
+              {t("fee")} ({o.currency})
+              <input name="fee" required inputMode="decimal" pattern="[0-9]{1,6}(\.[0-9]{1,2})?" placeholder="3.00" className={control} data-testid="mp-fee-input" />
+            </label>
+            <Button type="submit" variant="secondary">
+              {t("recordFee")}
+            </Button>
+          </form>
         </Panel>
       )}
 

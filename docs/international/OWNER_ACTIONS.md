@@ -21,7 +21,7 @@ Never paste passwords, one-time codes, ID numbers or card details into chat. Ent
 8. [ ] Tax advisor and lawyer questions (`LEGAL_AND_TAX_CHECKLIST.md` B and C).
 
 ## After the answers (you only)
-9. [ ] Etsy yes → create the seller account, shop name, Payoneer, identity verification, tax form, set-up fee (you accept the terms yourself). Then we enable `MARKETPLACE_ORDERS_ENABLED=1`.
+9. [ ] Etsy yes → create the seller account, shop name, Payoneer, identity verification, tax form, set-up fee (you accept the terms yourself). Then we enable `MARKETPLACE_ORDERS_ENABLED=1` **and** `MARKETPLACE_ETSY_ENABLED=1` (since 0037 every channel has its own flag; see `marketplaces/MULTI_MARKETPLACE_ADMIN.md`).
 10. [ ] BOG yes → run one small real foreign-card payment (and refund, once refunds are approved). Then decide on `INTERNATIONAL_LANDING_ENABLED=1` and opening checkout.
 11. [ ] Google Search Console: verify qrapp.ge and submit `https://qrapp.ge/sitemap.xml` (after deploy).
 12. [ ] Create Instagram / TikTok / Pinterest business accounts when a destination is live; publish from `/Users/Shared/qr-starr-marketing-international/` (nothing is published yet).

@@ -8,16 +8,19 @@ import { startGreeting } from "@/lib/greetings/start";
 import { resolveQrState } from "@/lib/qr/resolve-state";
 import { editTokenCookieName, EDIT_TOKEN_COOKIE_OPTIONS } from "@/lib/security/edit-token";
 import { logServerError } from "@/lib/log";
-import { marketplaceOrdersEnabled } from "./flag";
+import { marketplaceChannelEnabled, marketplaceOrdersEnabled } from "./flag";
+import { CHECKED_IN, isMarketplace, MANUAL_PAYMENT_METHODS, type CheckedIn, type ManualPaymentMethod } from "./platforms";
 import {
   activateOrder,
   cancelOrder,
   CLOSING_REASONS,
   createOrderQr,
+  getOrder,
   markFulfilled,
   markPreviewSent,
   MarketplaceError,
   recordOrder,
+  recordFee,
   recordOrderSchema,
   recordRefund,
   reopenForChanges,
@@ -26,10 +29,13 @@ import {
 } from "./service";
 
 /**
- * Admin → Marketplace orders. Every action: feature flag, admin with a real
- * second factor (financial: the MFA pause does not apply), then the service
- * (which the database re-checks). Results come back as ?notice= / ?error= on
- * the page — no client state, no optimistic updates.
+ * Admin → Marketplace orders. Every action: module feature flag, admin with a
+ * real second factor (financial: the MFA pause does not apply), then the
+ * service (which the database re-checks). Recording, verifying, opening the
+ * editor and activating also need the order's own channel flag (flag.ts);
+ * delivery, fees, cancel and refund do not, so a channel can be switched off
+ * without stranding orders already paid. Results come back as ?notice= /
+ * ?error= on the page — no client state, no optimistic updates.
  */
 const BASE = "/admin/marketplace";
 
@@ -51,18 +57,30 @@ function reasonOf(formData: FormData): ClosingReason {
   return r as ClosingReason;
 }
 
+/** Throws channel_disabled unless the order's marketplace is switched on. */
+async function requireChannel(tx: Parameters<Parameters<typeof requireAdmin>[0]>[0], id: string) {
+  const order = await getOrder(tx, id);
+  if (!marketplaceChannelEnabled(order.marketplace)) throw new MarketplaceError("channel_disabled");
+}
+
 export async function recordMarketplaceOrderAction(formData: FormData): Promise<never> {
   guard();
+  const marketplace = formData.get("marketplace");
+  if (!isMarketplace(marketplace) || !marketplaceChannelEnabled(marketplace)) redirect(`${BASE}?error=channel_disabled`);
   const parsed = recordOrderSchema.safeParse({
-    marketplace: formData.get("marketplace"),
-    externalOrderId: formData.get("externalOrderId"),
-    externalTransactionId: formData.get("externalTransactionId") ?? "",
+    marketplace,
+    externalOrderId: String(formData.get("externalOrderId") ?? ""),
+    externalTransactionId: String(formData.get("externalTransactionId") ?? ""),
     listingRef: formData.get("listingRef"),
     productKind: formData.get("productKind"),
     currency: formData.get("currency"),
     amount: formData.get("amount"),
+    fee: String(formData.get("fee") ?? ""),
   });
-  if (!parsed.success) redirect(`${BASE}?error=invalid`);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    redirect(`${BASE}?error=${field === "externalOrderId" || field === "externalTransactionId" ? "id_format" : field === "fee" ? "fee" : "invalid"}`);
+  }
   let id: string;
   try {
     id = await requireAdmin((tx, adminUserId) => recordOrder(tx, adminUserId, parsed.data), { financial: true });
@@ -86,11 +104,22 @@ async function step(id: string, scope: string, notice: string, fn: Parameters<ty
 }
 
 export async function verifyMarketplaceOrderAction(id: string, formData: FormData): Promise<never> {
+  const checkedIn = String(formData.get("checkedIn") ?? "");
+  const paymentMethod = String(formData.get("paymentMethod") ?? "");
   const attest = {
     paid: formData.get("attestPaid") === "on",
     amountMatches: formData.get("attestAmount") === "on",
+    checkedIn: (CHECKED_IN as readonly string[]).includes(checkedIn) ? (checkedIn as CheckedIn) : undefined,
+    paymentMethod: (MANUAL_PAYMENT_METHODS as readonly string[]).includes(paymentMethod) ? (paymentMethod as ManualPaymentMethod) : undefined,
   };
-  return step(id, "verifyMarketplaceOrderAction", "verified", (tx, admin) => verifyOrder(tx, admin, id, attest));
+  return step(id, "verifyMarketplaceOrderAction", "verified", async (tx, admin) => {
+    await requireChannel(tx, id);
+    await verifyOrder(tx, admin, id, attest);
+  });
+}
+
+export async function recordMarketplaceFeeAction(id: string, formData: FormData): Promise<never> {
+  return step(id, "recordMarketplaceFeeAction", "fee", (tx, admin) => recordFee(tx, admin, id, String(formData.get("fee") ?? "").trim()));
 }
 
 /**
@@ -104,9 +133,13 @@ export async function openMarketplaceEditorAction(id: string): Promise<never> {
   const path = `${BASE}/${encodeURIComponent(id)}`;
   let token: string;
   try {
-    const qr = await requireAdmin((tx) => createOrderQr(tx, id), {
-      financial: true,
-    });
+    const qr = await requireAdmin(
+      async (tx) => {
+        await requireChannel(tx, id);
+        return createOrderQr(tx, id);
+      },
+      { financial: true },
+    );
     token = qr.publicToken;
     const state = await resolveQrState(token);
     if (state.kind === "available") {
@@ -137,6 +170,7 @@ export async function activateMarketplaceOrderAction(id: string, formData: FormD
     redirect(`${BASE}/${encodeURIComponent(id)}?error=attestation_required`);
   }
   return step(id, "activateMarketplaceOrderAction", "activated", async (tx) => {
+    await requireChannel(tx, id);
     await activateOrder(tx, id);
   });
 }

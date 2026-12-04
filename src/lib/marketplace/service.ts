@@ -6,22 +6,37 @@ import { auditLogs, greetings, marketplaceOrders, qrCodes, type MarketplaceOrder
 import { recordAuditLog } from "@/lib/audit";
 import { generatePublicToken } from "@/lib/security/public-token";
 import { isUniqueViolation } from "@/lib/payments/service";
+import { MANUAL_PAYMENT_METHODS, MARKETPLACES, normalizeOrderId, PLATFORMS, validOrderId, validTransactionId, type CheckedIn, type ManualPaymentMethod, type Marketplace } from "./platforms";
 
 /**
- * External marketplace orders (migrations/0034). Every function runs inside
- * an admin transaction (requireAdmin, financial: MFA) — the RLS policies are
- * admin-only and the database trigger enforces the status flow, immutability
- * and who verified what; this module adds input validation, audit history and
- * readable errors. Nothing here touches orders, payments, the ledger or BOG.
+ * External marketplace orders (migrations/0034, widened by 0037 to Etsy,
+ * Fiverr, Gumroad, Payhip and manual orders). Every function runs inside an
+ * admin transaction (requireAdmin, financial: MFA). The RLS policies are
+ * admin-only and the database trigger enforces the status flow, immutability,
+ * per-marketplace id formats and who verified what; this module adds input
+ * validation, audit history and readable errors. Channel feature flags are
+ * checked by the callers (actions.ts), so this module stays testable.
+ * Nothing here touches orders, payments, the ledger or BOG.
  */
 
-export const MARKETPLACES = ["ETSY"] as const;
+export { MARKETPLACES } from "./platforms";
 export const CLOSING_REASONS = ["BUYER_CANCELED", "NOT_PAID", "DUPLICATE", "SELLER_CANCELED", "MARKETPLACE_REFUND", "CHARGEBACK", "GOODWILL"] as const;
 export type ClosingReason = (typeof CLOSING_REASONS)[number];
 
 export class MarketplaceError extends Error {
   constructor(
-    public readonly code: "invalid" | "duplicate" | "not_found" | "not_verified" | "not_ready" | "no_message" | "closed_channel" | "bad_transition" | "attestation_required",
+    public readonly code:
+      | "invalid"
+      | "duplicate"
+      | "not_found"
+      | "not_verified"
+      | "not_ready"
+      | "no_message"
+      | "closed_channel"
+      | "bad_transition"
+      | "attestation_required"
+      | "channel_disabled"
+      | "fee_already_recorded",
     message?: string,
   ) {
     super(message ?? code);
@@ -29,31 +44,44 @@ export class MarketplaceError extends Error {
   }
 }
 
-const digits = z
+const money = z
   .string()
   .trim()
-  .regex(/^[0-9]{1,20}$/);
+  .regex(/^[0-9]{1,6}(\.[0-9]{1,2})?$/);
 
-/** What the admin copies from the marketplace receipt. Amount in major units ("12.99"), converted here. */
-export const recordOrderSchema = z.object({
-  marketplace: z.enum(MARKETPLACES),
-  externalOrderId: digits,
-  externalTransactionId: digits.optional().or(z.literal("").transform(() => undefined)),
-  listingRef: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9 ._/-]{1,80}$/),
-  productKind: z.enum(["STANDARD", "CUSTOM"]),
-  currency: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{3}$/),
-  amount: z
-    .string()
-    .trim()
-    .regex(/^[0-9]{1,6}(\.[0-9]{1,2})?$/),
-});
+/**
+ * What the admin copies from the marketplace receipt. Amounts in major units
+ * ("12.99"), converted here. The order reference is normalized and checked
+ * against the marketplace's own format (platforms.ts; the database repeats it).
+ */
+export const recordOrderSchema = z
+  .object({
+    marketplace: z.enum(MARKETPLACES),
+    externalOrderId: z.string().max(64),
+    externalTransactionId: z
+      .string()
+      .trim()
+      .max(32)
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    listingRef: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9 ._/-]{1,80}$/),
+    productKind: z.enum(["STANDARD", "CUSTOM"]),
+    currency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/),
+    amount: money,
+    fee: money.optional().or(z.literal("").transform(() => undefined)),
+  })
+  .transform((v) => ({ ...v, externalOrderId: normalizeOrderId(v.marketplace, v.externalOrderId) }))
+  .refine((v) => validOrderId(v.marketplace, v.externalOrderId), { path: ["externalOrderId"], message: "format" })
+  .refine((v) => validTransactionId(v.marketplace, v.externalTransactionId), { path: ["externalTransactionId"], message: "format" })
+  .refine((v) => v.fee === undefined || toMinor(v.fee) <= toMinor(v.amount), { path: ["fee"], message: "above_gross" });
+export type RecordOrderInput = Omit<z.infer<typeof recordOrderSchema>, "externalTransactionId" | "fee"> & { externalTransactionId?: string; fee?: string };
 
 export function toMinor(amount: string): number {
   const [whole, frac = ""] = amount.split(".");
@@ -69,14 +97,17 @@ function translate(err: unknown): never {
     if (m.startsWith("marketplace_order_not_ready") || m.startsWith("marketplace_qr_not_draft") || m.startsWith("marketplace_greeting_not_draft")) throw new MarketplaceError("not_ready", m);
     if (m.startsWith("marketplace_greeting_has_no_message")) throw new MarketplaceError("no_message");
     if (m.startsWith("marketplace_channel_closed")) throw new MarketplaceError("closed_channel");
+    if (/fee is recorded once/.test(m)) throw new MarketplaceError("fee_already_recorded");
     if (e.code === "23514" || e.code === "42501") throw new MarketplaceError("bad_transition", m);
   }
   throw err;
 }
 
-export async function recordOrder(tx: Tx, adminUserId: string, input: z.infer<typeof recordOrderSchema>): Promise<string> {
+export async function recordOrder(tx: Tx, adminUserId: string, input: RecordOrderInput): Promise<string> {
   const amountMinor = toMinor(input.amount);
   if (amountMinor <= 0) throw new MarketplaceError("invalid", "amount");
+  const feeMinor = input.fee === undefined ? null : toMinor(input.fee);
+  if (feeMinor !== null && feeMinor > amountMinor) throw new MarketplaceError("invalid", "fee");
   try {
     // A savepoint, so a duplicate leaves the admin transaction usable.
     const id = await tx.transaction(async (sp) => {
@@ -90,6 +121,7 @@ export async function recordOrder(tx: Tx, adminUserId: string, input: z.infer<ty
           productKind: input.productKind,
           currency: input.currency,
           grossAmountMinor: amountMinor,
+          marketplaceFeeMinor: feeMinor,
           createdBy: adminUserId,
         })
         .returning({ id: marketplaceOrders.id });
@@ -99,6 +131,7 @@ export async function recordOrder(tx: Tx, adminUserId: string, input: z.infer<ty
       marketplace: input.marketplace,
       externalOrderId: input.externalOrderId,
       amountMinor,
+      feeMinor,
       currency: input.currency,
     });
     return id;
@@ -108,9 +141,29 @@ export async function recordOrder(tx: Tx, adminUserId: string, input: z.infer<ty
   }
 }
 
-/** Manual verification: the admin confirms, in the marketplace's own seller panel, that this receipt is paid and the amount matches. */
-export async function verifyOrder(tx: Tx, adminUserId: string, id: string, attest: { paid: boolean; amountMatches: boolean }): Promise<void> {
+export type VerifyInput = {
+  paid: boolean;
+  amountMatches: boolean;
+  /** Where the admin checked payment; must be one this marketplace allows. Default: seller panel (Etsy, as before 0037). */
+  checkedIn?: CheckedIn;
+  /** MANUAL orders only: how the buyer paid (never a BOG checkout; that is a normal order). */
+  paymentMethod?: ManualPaymentMethod;
+};
+
+/** Manual verification: the admin confirms, in the marketplace's own seller panel (or bank statement for MANUAL), that this order is paid and the amount matches. */
+export async function verifyOrder(tx: Tx, adminUserId: string, id: string, attest: VerifyInput): Promise<void> {
   if (!attest.paid || !attest.amountMatches) throw new MarketplaceError("attestation_required");
+  const order = await getOrder(tx, id);
+  const spec = PLATFORMS[order.marketplace];
+  const checkedIn = attest.checkedIn ?? spec.checkedIn[0]!;
+  if (!spec.checkedIn.includes(checkedIn)) throw new MarketplaceError("invalid", "checked_in");
+  let paymentMethod: string = "MARKETPLACE";
+  if (order.marketplace === "MANUAL") {
+    if (!attest.paymentMethod || !(MANUAL_PAYMENT_METHODS as readonly string[]).includes(attest.paymentMethod)) throw new MarketplaceError("invalid", "payment_method");
+    paymentMethod = attest.paymentMethod;
+  } else if (attest.paymentMethod) {
+    throw new MarketplaceError("invalid", "payment_method");
+  }
   await update(tx, id, {
     status: "VERIFIED",
     verificationMethod: "ADMIN_MANUAL",
@@ -119,12 +172,29 @@ export async function verifyOrder(tx: Tx, adminUserId: string, id: string, attes
     verificationEvidence: {
       receipt_paid: true,
       amount_matches: true,
-      checked_in: "SELLER_PANEL",
+      currency_matches: true,
+      fee_checked: order.marketplaceFeeMinor !== null,
+      checked_in: checkedIn,
+      payment_method: paymentMethod,
     },
   });
   await audit(tx, adminUserId, "MARKETPLACE_ORDER_VERIFIED", id, {
     method: "ADMIN_MANUAL",
+    marketplace: order.marketplace,
+    checkedIn,
+    paymentMethod,
   });
+}
+
+/** Records what the marketplace kept, once (the database refuses a second value). */
+export async function recordFee(tx: Tx, adminUserId: string, id: string, amount: string): Promise<void> {
+  if (!/^[0-9]{1,6}(\.[0-9]{1,2})?$/.test(amount)) throw new MarketplaceError("invalid", "fee");
+  const order = await getOrder(tx, id);
+  if (order.marketplaceFeeMinor !== null) throw new MarketplaceError("fee_already_recorded");
+  const feeMinor = toMinor(amount);
+  if (feeMinor > order.grossAmountMinor) throw new MarketplaceError("invalid", "fee");
+  await update(tx, id, { marketplaceFeeMinor: feeMinor });
+  await audit(tx, adminUserId, "MARKETPLACE_FEE_RECORDED", id, { feeMinor, currency: order.currency });
 }
 
 /** Mints the order's QR (once) and returns its public token; the caller then starts the greeting. */
@@ -249,7 +319,7 @@ export type MarketplaceOrderView = MarketplaceOrder & {
   refundSuspended: boolean;
 };
 
-export async function listOrders(tx: Tx, limit = 100): Promise<MarketplaceOrderView[]> {
+export async function listOrders(tx: Tx, opts: { marketplace?: Marketplace; limit?: number } = {}): Promise<MarketplaceOrderView[]> {
   const rows = await tx
     .select({
       order: marketplaceOrders,
@@ -262,8 +332,9 @@ export async function listOrders(tx: Tx, limit = 100): Promise<MarketplaceOrderV
     .from(marketplaceOrders)
     .leftJoin(qrCodes, eq(qrCodes.id, marketplaceOrders.qrCodeId))
     .leftJoin(greetings, eq(greetings.qrCodeId, marketplaceOrders.qrCodeId))
+    .where(opts.marketplace ? eq(marketplaceOrders.marketplace, opts.marketplace) : undefined)
     .orderBy(desc(marketplaceOrders.createdAt))
-    .limit(limit);
+    .limit(opts.limit ?? 100);
   return rows.map((r) => ({
     ...r.order,
     publicToken: r.publicToken,
@@ -315,10 +386,32 @@ export async function getOrderHistory(tx: Tx, id: string) {
     .orderBy(auditLogs.createdAt);
 }
 
-/** Marketplace figures, per currency — never mixed into the GEL channel metrics. */
-export async function getMarketplaceSummary(tx: Tx) {
+/**
+ * Figures per marketplace AND currency — never mixed into the GEL channel
+ * metrics, never summed across currencies. Revenue = gross of every order
+ * that was not cancelled; net = revenue − refunds − recorded fees. Orders
+ * whose fee is not recorded yet are counted (feesMissing), so a net figure is
+ * never presented as complete when it is not.
+ */
+export type MarketplaceSummaryRow = {
+  marketplace: Marketplace;
+  currency: string;
+  orders: number;
+  live: number;
+  open: number;
+  canceled: number;
+  refunded: number;
+  gross: number;
+  refunds: number;
+  fees: number;
+  net: number;
+  feesMissing: number;
+  medianHours: number | null;
+};
+
+export async function getMarketplaceSummary(tx: Tx): Promise<MarketplaceSummaryRow[]> {
   const rows = (await tx.execute(sql`
-    select currency,
+    select marketplace, currency,
            count(*)::int as orders,
            count(*) filter (where status in ('ACTIVATED', 'FULFILLED', 'PARTIALLY_REFUNDED'))::int as live,
            count(*) filter (where status in ('RECORDED', 'VERIFIED', 'IN_PROGRESS', 'PREVIEW_SENT'))::int as open,
@@ -326,9 +419,12 @@ export async function getMarketplaceSummary(tx: Tx) {
            count(*) filter (where status = 'REFUNDED')::int as refunded,
            coalesce(sum(gross_amount_minor) filter (where status <> 'CANCELED'), 0)::bigint as gross,
            coalesce(sum(refunded_amount_minor), 0)::bigint as refunds,
+           coalesce(sum(marketplace_fee_minor) filter (where status <> 'CANCELED'), 0)::bigint as fees,
+           count(*) filter (where status <> 'CANCELED' and marketplace_fee_minor is null)::int as fees_missing,
            percentile_cont(0.5) within group (order by extract(epoch from (fulfilled_at - verified_at)) / 3600.0)
              filter (where fulfilled_at is not null) as median_hours
-      from marketplace_orders group by currency order by currency`)) as unknown as {
+      from marketplace_orders group by marketplace, currency order by marketplace, currency`)) as unknown as {
+    marketplace: Marketplace;
     currency: string;
     orders: number;
     live: number;
@@ -337,12 +433,51 @@ export async function getMarketplaceSummary(tx: Tx) {
     refunded: number;
     gross: string | number;
     refunds: string | number;
+    fees: string | number;
+    fees_missing: number;
     median_hours: number | null;
   }[];
-  return rows.map((r) => ({
-    ...r,
-    gross: Number(r.gross),
-    refunds: Number(r.refunds),
-    medianHours: r.median_hours == null ? null : Number(r.median_hours),
-  }));
+  return rows.map((r) => {
+    const gross = Number(r.gross);
+    const refunds = Number(r.refunds);
+    const fees = Number(r.fees);
+    return {
+      marketplace: r.marketplace,
+      currency: r.currency,
+      orders: r.orders,
+      live: r.live,
+      open: r.open,
+      canceled: r.canceled,
+      refunded: r.refunded,
+      gross,
+      refunds,
+      fees,
+      net: gross - refunds - fees,
+      feesMissing: r.fees_missing,
+      medianHours: r.median_hours == null ? null : Number(r.median_hours),
+    };
+  });
+}
+
+/** Monthly revenue per marketplace and currency (Tbilisi calendar months), newest first. Cancelled orders excluded. */
+export async function getMarketplaceMonthly(tx: Tx, months = 6) {
+  const m = Math.min(Math.max(Math.trunc(months), 1), 24);
+  const rows = (await tx.execute(sql`
+    select to_char(date_trunc('month', created_at at time zone 'Asia/Tbilisi'), 'YYYY-MM') as month,
+           marketplace, currency,
+           count(*)::int as orders,
+           coalesce(sum(gross_amount_minor), 0)::bigint as gross,
+           coalesce(sum(refunded_amount_minor), 0)::bigint as refunds,
+           coalesce(sum(marketplace_fee_minor), 0)::bigint as fees
+      from marketplace_orders
+     where status <> 'CANCELED'
+       and created_at >= (date_trunc('month', now() at time zone 'Asia/Tbilisi') - make_interval(months => ${m - 1})) at time zone 'Asia/Tbilisi'
+     group by 1, marketplace, currency
+     order by 1 desc, marketplace, currency`)) as unknown as { month: string; marketplace: Marketplace; currency: string; orders: number; gross: string | number; refunds: string | number; fees: string | number }[];
+  return rows.map((r) => {
+    const gross = Number(r.gross);
+    const refunds = Number(r.refunds);
+    const fees = Number(r.fees);
+    return { month: r.month, marketplace: r.marketplace, currency: r.currency, orders: r.orders, gross, refunds, fees, net: gross - refunds - fees };
+  });
 }
