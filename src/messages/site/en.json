@@ -416,7 +416,7 @@
         "id": "what-you-buy",
         "title": "What you buy",
         "blocks": [
-          { "type": "p", "text": "The activation fee makes your digital greeting available on one QR Starr card. The amount is shown in Georgian lari (GEL) before you pay. See [Pricing](/pricing)." }
+          { "type": "p", "text": "The activation fee makes your digital greeting available on one QR Starr card, or, for an online greeting, through its private link and QR code. The amount is shown in Georgian lari (GEL) before you pay. See [Pricing](/pricing)." }
         ]
       },
       {
@@ -424,7 +424,7 @@
         "title": "Physical QR cards",
         "blocks": [
           { "type": "p", "text": "QR Starr cards are handed out by our partner shops together with the gift you buy from them. QR Starr does not post or ship physical items to customers. Questions about the card itself, or about the gift, go to the shop that provided it." },
-          { "type": "p", "text": "The only amount QR Starr charges is the activation fee for the greeting, shown before you pay. The partner shop sets its own terms for the card." }
+          { "type": "p", "text": "The only amount QR Starr charges is the activation fee for the greeting, shown before you pay. The partner shop sets its own terms for the card. An online greeting has no physical card and nothing is posted: the private link, its QR code and a printable card (PDF) are available as soon as the greeting is activated." }
         ]
       },
       {
@@ -464,7 +464,7 @@
         "title": "After activation",
         "blocks": [
           { "type": "p", "text": "Your greeting is digital content delivered immediately at your request, and it can’t be changed once it is activated." },
-          { "type": "p", "text": "Before paying, you separately ask us to start performing the contract immediately, by activating the greeting, and acknowledge that you thereby lose the right to withdraw from the contract. This also applies if you chose a later opening time for the recipient. After activation, the fee is therefore refunded only in the cases set out in this policy or where the law requires it." },
+          { "type": "p", "text": "Before paying, you separately ask us to start performing the contract immediately, by activating the greeting (on the card or as an online greeting link), and acknowledge that you thereby lose the right to withdraw from the contract. This also applies if you chose a later opening time for the recipient. After activation, the fee is therefore refunded only in the cases set out in this policy or where the law requires it." },
           { "type": "p", "text": "This policy does not limit your rights as a consumer under Georgian law." }
         ]
       },
@@ -554,7 +554,7 @@
     "metaDescription": "What personal data QR Starr processes, why, who can see it, how long it is kept and how to exercise your rights.",
     "eyebrow": "Policy",
     "title": "Privacy policy",
-    "lead": "This policy explains what personal data QR Starr processes when you create, pay for or open a greeting, or use a partner account, and the rights you have.",
+    "lead": "This policy explains what personal data QR Starr processes when you create, pay for or open a greeting, or use a partner account, and the rights you have. Planned changes from 20 December 2026 are announced in “Changes to this policy” below.",
     "sections": [
       {
         "id": "controller",
@@ -746,7 +746,8 @@
         "title": "Changes to this policy",
         "blocks": [
           { "type": "p", "text": "We will publish any changes on this page with a new effective date." },
-          { "type": "p", "text": "We announce material changes on this page at least 14 days before they take effect, unless a change is required by law." }
+          { "type": "p", "text": "We announce material changes on this page at least 14 days before they take effect, unless a change is required by law." },
+          { "type": "callout", "tone": "important", "title": "Planned changes from 20 December 2026", "text": "This policy will then: state expressly that it also covers online greetings delivered by link, and that “card” also means an online greeting’s private link and QR code; state our response times for your requests (10 working days; a request to restrict (block) processing: 3 working days; in special cases up to 10 more working days, with reasons) and that requests are free of charge; and mention that if you live in another country, you may also complain to that country’s data protection authority. These changes do not change what data we collect, why we use it, who receives it or how long we keep it. Until then, the text on this page applies." }
         ]
       }
     ]
@@ -756,7 +757,7 @@
     "metaDescription": "The terms for creating, paying for and opening QR Starr digital greetings.",
     "eyebrow": "Policy",
     "title": "Terms and conditions",
-    "lead": "These terms apply when you use qrapp.ge to create, activate or open a digital greeting on a QR Starr card.",
+    "lead": "These terms apply when you use qrapp.ge to create, activate or open a digital greeting, either on a QR Starr card from a partner shop or as an online greeting delivered by link.",
     "sections": [
       {
         "id": "who-we-are",
@@ -776,6 +777,8 @@
             "type": "list",
             "items": [
               "A QR Starr card is a physical card with a QR code, which you receive from one of our partner shops.",
+              "An online greeting is created directly on qrapp.ge, without a physical card. After activation you receive a private link, its QR code and a printable card (PDF), which you can send or print yourself.",
+              "In these terms, “card” also means the private link and QR code of an online greeting.",
               "By scanning an unused card you can create a **digital greeting**: a written message, up to {{fact.photoCount}} photos, one video and one voice note, in a design you choose.",
               "To make the greeting available on the card you pay a one-time **activation fee**, shown in Georgian lari (GEL) before you pay.",
               "The greeting is delivered digitally and immediately: it is activated on the card as soon as payment is confirmed. The recipient opens it by scanning the same card, straight away or, if you chose an opening date and time, from that moment.",
@@ -827,7 +830,7 @@
         "title": "How the contract is concluded",
         "blocks": [
           { "type": "list", "ordered": true, "items": [
-            "Scan an unused QR Starr card and create your greeting.",
+            "Scan an unused QR Starr card, or start an online greeting on qrapp.ge, and create your greeting.",
             "Preview it exactly as the recipient will see it. Until you pay, you can go back and change or correct anything.",
             "At checkout, check the price and these terms, then complete the payment on the payment page.",
             "Once your payment is confirmed, the greeting is activated and you see a confirmation on screen. From there you can download a confirmation of your payment and contract."
@@ -841,7 +844,7 @@
         "id": "withdrawal",
         "title": "Right of withdrawal",
         "blocks": [
-          { "type": "p", "text": "The greeting is digital content supplied not on a tangible medium. Before paying, you separately ask us to start performing the contract immediately after payment, by activating the greeting on the card, and you acknowledge that you thereby lose the right to withdraw from the contract. This also applies if you chose a later opening time for the recipient: performance starts at activation, and the opening time only sets when the recipient can open the greeting. You can stop at any time before payment is completed, at no cost. When you do get a refund is set out in [Delivery and refunds](/delivery-and-refunds)." },
+          { "type": "p", "text": "The greeting is digital content supplied not on a tangible medium. Before paying, you separately ask us to start performing the contract immediately after payment, by activating the greeting (on the card or as an online greeting link), and you acknowledge that you thereby lose the right to withdraw from the contract. This also applies if you chose a later opening time for the recipient: performance starts at activation, and the opening time only sets when the recipient can open the greeting. You can stop at any time before payment is completed, at no cost. When you do get a refund is set out in [Delivery and refunds](/delivery-and-refunds)." },
           { "type": "p", "text": "Nothing in these terms limits your rights as a consumer under Georgian law." }
         ]
       },
@@ -928,8 +931,8 @@
         "id": "law-and-disputes",
         "title": "Applicable law and disputes",
         "blocks": [
-          { "type": "p", "text": "These terms are governed by the law of Georgia. If something goes wrong, please contact us first; most issues can be resolved quickly." },
-          { "type": "p", "text": "If a dispute cannot be resolved with us directly, it is decided by the competent court of Georgia under the general rules of jurisdiction. Nothing in these terms limits the mandatory rights you have as a consumer, including your right to turn to the bodies responsible for consumer protection." }
+          { "type": "p", "text": "These terms are governed by the law of Georgia. If you live outside Georgia, this choice of law does not deprive you of the protection of mandatory consumer law of your country of residence, where that law applies to you. Prices are in Georgian lari (GEL); if your card is in another currency, your card issuer converts the amount and may charge its own fee, and QR Starr charges no conversion fee. If something goes wrong, please contact us first; most issues can be resolved quickly." },
+          { "type": "p", "text": "If a dispute cannot be resolved with us directly, it is decided by the competent court of Georgia under the general rules of jurisdiction. Nothing in these terms limits the mandatory rights you have as a consumer, including your right to apply to the Georgian Competition and Consumer Agency (LEPL), the body responsible for consumer protection in Georgia." }
         ]
       },
       {

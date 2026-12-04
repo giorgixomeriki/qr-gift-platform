@@ -1,14 +1,14 @@
 import "server-only";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { withEditableGreeting } from "@/db/client";
-import { checkoutConsents, greetings, orders } from "@/db/schema";
+import { checkoutConsents, greetings, legalTexts, orders } from "@/db/schema";
+import { parsePolicyText } from "@/lib/legal/versions";
 import { isOriginalSender } from "@/lib/greetings/recipient";
 import { greetingAvailableUntil } from "@/lib/greetings/availability";
 import { checkoutSeller } from "@/lib/merchant/info";
 import { getMerchantInfo } from "@/lib/merchant/server";
 import { consentTextSha256 } from "./checkout";
 import { renderConfirmationHtml, type ConfirmationData } from "./confirmation-html";
-import { confirmationDocuments } from "./confirmation-documents";
 import kaMessages from "@/messages/ka.json";
 import enMessages from "@/messages/en.json";
 
@@ -39,12 +39,37 @@ export async function loadPurchaseConfirmation(greetingId: string, editToken: st
       .limit(1);
     if (!order?.paidAt) return null;
     const [consent] = await tx
-      .select({ acceptedAt: checkoutConsents.acceptedAt, locale: checkoutConsents.locale, sha: checkoutConsents.consentTextSha256, effective: checkoutConsents.policiesEffectiveDate })
+      .select({
+        acceptedAt: checkoutConsents.acceptedAt,
+        locale: checkoutConsents.locale,
+        sha: checkoutConsents.consentTextSha256,
+        effective: checkoutConsents.policiesEffectiveDate,
+        legalVersion: checkoutConsents.legalVersion,
+        termsSha: checkoutConsents.termsSha256,
+        privacySha: checkoutConsents.privacySha256,
+        refundsSha: checkoutConsents.refundsSha256,
+      })
       .from(checkoutConsents)
       .where(eq(checkoutConsents.orderId, order.id))
       .orderBy(desc(checkoutConsents.acceptedAt))
       .limit(1);
     const consentLocale = consent?.locale === "en" ? "en" : "ka";
+    // The exact texts this consent cites, from the immutable store (migrations/0036): what the buyer accepted,
+    // whatever the copy says today.
+    const cited = consent ? [consent.sha, consent.termsSha, consent.privacySha, consent.refundsSha].filter((h): h is string => !!h) : [];
+    const stored = new Map(
+      cited.length
+        ? (await tx.select({ sha256: legalTexts.sha256, content: legalTexts.content }).from(legalTexts).where(inArray(legalTexts.sha256, cited))).map((r) => [r.sha256, r.content])
+        : [],
+    );
+    const storedConsent = consent ? stored.get(consent.sha) : undefined;
+    const storedDoc = (sha: string | null | undefined) => {
+      const content = sha ? stored.get(sha) : undefined;
+      if (!content) return null;
+      const p = parsePolicyText(content);
+      return { title: p.title, sections: p.sections.map((sec) => ({ title: sec.title.replace(/^\d+\.\s*/, ""), lines: sec.lines })) };
+    };
+    const acceptedDocs = consent?.termsSha && consent.refundsSha ? [storedDoc(consent.termsSha), storedDoc(consent.refundsSha)] : null;
     const legal = (consentLocale === "en" ? enMessages : kaMessages).wizard.checkout.legal;
     const info = getMerchantInfo();
     const seller = checkoutSeller(info, consentLocale);
@@ -64,16 +89,21 @@ export async function loadPurchaseConfirmation(greetingId: string, editToken: st
             locale: consentLocale,
             policiesEffectiveDate: consent.effective,
             sha256: consent.sha,
-            // Shown only when the recorded hash proves these are the sentences that were accepted.
-            statements: consent.sha === consentTextSha256(consentLocale) ? [legal.consent, legal.activationConsent] : null,
+            // The sentences exactly as accepted: from the immutable store, else (store not reachable) the
+            // current copy only when the recorded hash proves it is the same text.
+            statements: storedConsent ? storedConsent.split("\n") : consent.sha === consentTextSha256(consentLocale) ? [legal.consent, legal.activationConsent] : null,
+            documentVersions:
+              consent.legalVersion && consent.termsSha && consent.privacySha && consent.refundsSha
+                ? { legalVersion: consent.legalVersion, terms: consent.termsSha, privacy: consent.privacySha, refunds: consent.refundsSha }
+                : null,
           }
         : null,
       seller,
-      // Only the version the buyer accepted: every text change ships with a new effective date.
-      documents:
-        (consent?.effective ?? null) === (info.values.legalEffectiveDate ?? null)
-          ? confirmationDocuments(info, consentLocale, `${(order.amountMinor / 100).toFixed(2)} ${order.currency}`)
-          : undefined,
+      // Only the version the buyer accepted: the stored texts it cites (since 0036). A consent without
+      // document hashes (before 0036) shows no document text: the current copy may differ from what was
+      // accepted even under the same effective date (the 2026-12 amendments did), and must never be
+      // presented as accepted. Those buyers keep their exact consent sentences, time, date and hash.
+      documents: acceptedDocs && acceptedDocs.every((d) => d !== null) ? (acceptedDocs as NonNullable<(typeof acceptedDocs)[number]>[]) : undefined,
     };
   });
 }

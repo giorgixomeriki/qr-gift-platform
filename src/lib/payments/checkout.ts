@@ -1,7 +1,8 @@
 import "server-only";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { withEditableGreeting, withPaymentActivation } from "@/db/client";
-import { checkoutConsents, orders, payments, qrCodes } from "@/db/schema";
+import { checkoutConsents, legalTexts, orders, payments, qrCodes } from "@/db/schema";
+import { consentEvidence, consentText, sha256Hex } from "@/lib/legal/versions";
 import { isFullCheckoutConsent, type CheckoutConsents } from "./checkout-codes";
 import { verifyGreetingEditAccess } from "@/lib/greetings/access";
 import { startCheckout, activatePaidOrder, confirmPaymentSuccess, markPaymentFailed, createPaymentAttempt, verifyAndReconcileOrder, settleConfirmedPayment, isUniqueViolation } from "./service";
@@ -10,10 +11,7 @@ import { recordAnalyticsEvent } from "@/lib/analytics";
 import { env } from "@/lib/env";
 import { assertCheckoutOpen } from "./checkout-gate";
 import { assertOrderInPaymentScope } from "./scope";
-import { createHash } from "node:crypto";
 import { loadMerchantInfo } from "@/lib/merchant/info";
-import kaMessages from "@/messages/ka.json";
-import enMessages from "@/messages/en.json";
 
 type Order = typeof orders.$inferSelect;
 
@@ -172,11 +170,6 @@ export async function getOrCreateCheckoutOrder(
   }
 }
 
-/** Both checkout consents, exactly as shown (terms + immediate activation / withdrawal acknowledgement). */
-const CONSENT_TEXT = {
-  ka: `${kaMessages.wizard.checkout.legal.consent}\n${kaMessages.wizard.checkout.legal.activationConsent}`,
-  en: `${enMessages.wizard.checkout.legal.consent}\n${enMessages.wizard.checkout.legal.activationConsent}`,
-} as const;
 
 export { ALL_CHECKOUT_CONSENTS, isFullCheckoutConsent, type CheckoutConsents } from "./checkout-codes";
 
@@ -187,9 +180,9 @@ export class ConsentRequiredError extends Error {
   }
 }
 
-/** SHA-256 of the exact consent sentences the buyer saw (both, newline-joined), per language. */
+/** SHA-256 of the exact consent sentences the buyer saw (both, newline-joined), per language (lib/legal/versions.ts). */
 export function consentTextSha256(locale: "ka" | "en"): string {
-  return createHash("sha256").update(CONSENT_TEXT[locale], "utf8").digest("hex");
+  return sha256Hex(consentText(locale));
 }
 
 /**
@@ -254,15 +247,28 @@ async function acceptCheckoutTermsLocked(
   if (verdict.kind === "OPEN") throw new PaymentInProgressError();
   if (verdict.kind === "CLOSED" && verdict.orderStatus !== "PENDING_PAYMENT") throw new CheckoutEntryError("The previous payment attempt ended; start again");
 
-  await withEditableGreeting(greetingId, (tx) =>
-    tx.insert(checkoutConsents).values({
+  // The exact texts the buyer is bound by (consent sentences + Terms, Privacy, Delivery and Refunds as
+  // published), stored immutably in legal_texts and cited by hash from the consent row, in one transaction:
+  // a consent row never exists without its texts (lib/legal/versions.ts, migrations/0036).
+  const merchant = loadMerchantInfo(process.env);
+  const evidence = consentEvidence(merchant, locale);
+  await withEditableGreeting(greetingId, async (tx) => {
+    await tx
+      .insert(legalTexts)
+      .values(evidence.texts.map(({ kind, locale: l, content, sha256 }) => ({ kind, locale: l, content, sha256 })))
+      .onConflictDoNothing({ target: legalTexts.sha256 });
+    await tx.insert(checkoutConsents).values({
       orderId: open.order.id,
       greetingId,
       locale,
-      consentTextSha256: consentTextSha256(locale),
-      policiesEffectiveDate: loadMerchantInfo(process.env).values.legalEffectiveDate,
-    }),
-  );
+      consentTextSha256: evidence.consentSha256,
+      policiesEffectiveDate: merchant.values.legalEffectiveDate,
+      legalVersion: evidence.legalVersion,
+      termsSha256: evidence.termsSha256,
+      privacySha256: evidence.privacySha256,
+      refundsSha256: evidence.refundsSha256,
+    });
+  });
 
   if (env.PAYMENTS_PROVIDER === "TEST") return { orderId: open.order.id };
   const redirectUrl = await createPaymentAttempt(open.order, open.qrPublicToken, locale);
