@@ -1,26 +1,55 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import type { MusicEmbedFlags } from "@/lib/music/flag";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { preload } from "react-dom";
-import { ChevronLeft, RotateCcw } from "lucide-react";
+import { ChevronDown, ChevronLeft, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { prefetchMotion } from "@/components/themes/scenes/runtime";
+import { PetalDrift } from "@/components/themes/petal-drift";
 import { ThemeWorld } from "@/components/themes/theme-world";
-import { Spark, SPARK_PATH } from "@/components/ui/logo";
+import { DesignProvider } from "@/components/themes/design-context";
+import { ClosingDrift, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
+import { DEFAULT_DESIGN, openingFilm, designAttrs, designVars, groundIsDark, roomBase, type CustomDesign } from "@/lib/designs/custom-design";
+import { TYPE_PAIRS } from "@/lib/templates/vocabulary";
+import { Spark } from "@/components/ui/logo";
 import { DEFAULT_TEMPLATE_ID, getTemplate, restAssets } from "@/lib/templates/catalog";
 import { roomVars } from "@/lib/templates/room";
-import { COMPOSITIONS } from "@/lib/templates/vocabulary";
+import { ASSETS, COMPOSITIONS, ROOM_TEXTURE_ASSETS } from "@/lib/templates/vocabulary";
 import { getThemeWorld, worldVars } from "@/lib/themes/worlds";
 import { tick } from "@/lib/client/haptics";
 import { useChromeTint } from "@/lib/client/use-chrome-tint";
+import { RevealClosing } from "./reveal-closing";
+import { RevealEnvelope } from "./reveal-envelope";
 import { VoicePlayer } from "./voice-player";
+import { OurSong } from "./our-song";
+import type { MusicMeta, MusicRef } from "@/lib/music/link";
+import type { EventCountdown } from "@/lib/greetings/countdown";
+import { EventCountdownCard } from "@/components/countdown/event-countdown";
+import { useGreetingSound } from "@/components/sound/use-greeting-sound";
+import { eventsFor, type SoundPlan } from "@/lib/sound/vocabulary";
 import "./reveal.css";
+import "./reveal-signature.css";
+import "./envelope-luxe.css";
+
+const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
 
 export type GreetingRenderContent = {
   message: string | null;
   photos: { id: string; url: string }[];
   video: { url: string } | null;
-  audio: { url: string } | null;
+  /** `refresh` re-signs the voice URL (signed URLs expire; the voice beat may come much later). */
+  audio: { url: string; refresh?: () => Promise<string | null> } | null;
+  /** "Our Song": a validated Spotify/YouTube reference (lib/music/link.ts). Optional: older callers and greetings have none. */
+  music?: MusicRef | null;
+  /** Provider title/artwork for the song, fetched server-side per view (lib/music/metadata.ts); null = show our own sleeve. */
+  musicMeta?: MusicMeta | null;
+  /** Celebration Countdown (lib/greetings/countdown.ts): a countdown to another day, its own beat before the ending. */
+  countdown?: EventCountdown | null;
+  /** Create Your Own (lib/designs/custom-design.ts): the sender's design. Ignored by every other world. */
+  design?: CustomDesign | null;
+  /** Create Your Own: the uploaded background, a fresh signed URL (private media, like the photos). */
+  backdrop?: { url: string } | null;
 };
 
 type Beat =
@@ -29,10 +58,18 @@ type Beat =
   | { kind: "photo"; index: number }
   | { kind: "video" }
   | { kind: "audio" }
+  | { kind: "music" }
+  | { kind: "countdown" }
   | { kind: "ending" };
 
-/** The seal gives under the finger before the world opens. */
-const SEAL_PRESS_MS = 180;
+/**
+ * The envelope opens before the world takes over: the seal gives, the flap
+ * folds back and the chosen card rises out (reveal-signature.css; the
+ * luxury envelope's 3D turn is in envelope-luxe.css). Short
+ * enough to feel like a gesture, not a wait; reduced motion skips it.
+ */
+const ENVELOPE_OPEN_MS = 1100;
+const ENVELOPE_OPEN_REDUCED_MS = 180;
 /** If a scene never reports rest (a stalled runtime), the letter still arrives this long after the scene should have ended. */
 const REST_GRACE_MS = 1800;
 /**
@@ -88,6 +125,11 @@ export function GreetingRenderer({
   onBeatChange,
   onContentPlayed,
   onEndingSettled,
+  musicEmbed = NO_EMBED,
+  serverNow,
+  continuation = false,
+  openingInterlude,
+  sound,
 }: {
   themeKey: string;
   /** The exact template version to render (a sent greeting's frozen version); latest when omitted. */
@@ -112,6 +154,25 @@ export function GreetingRenderer({
   onContentPlayed?: (type: "video" | "audio") => void;
   /** True once the ending's finale has come to rest (the greeting is complete); false on any other beat. */
   onEndingSettled?: (settled: boolean) => void;
+  /** SPOTIFY_EMBED_ENABLED, decided server-side; off by default (see lib/music/flag.ts). */
+  musicEmbed?: MusicEmbedFlags;
+  /** The server's clock when the page rendered (recipient): the countdown beat counts from it, not the device clock. */
+  serverNow?: number;
+  /** Arrived from the Scheduled Reveal lock screen: the envelope is already in place, so it does not set down again. */
+  continuation?: boolean;
+  /**
+   * Lab only (components/cinematic): a full-screen interlude played over the
+   * opening envelope instead of the fixed ENVELOPE_OPEN_MS wait. It calls
+   * `reveal` when the letter should start arriving beneath it and `done` when
+   * it has gone. Absent (every production caller) = behaviour unchanged.
+   */
+  openingInterlude?: (controls: { reveal: () => void; done: () => void; pressedAt: number }) => React.ReactNode;
+  /**
+   * Motion sound design (lib/sound): this greeting's resolved sound plan, decided server-side
+   * (MOTION_SOUND_ENABLED, the sender's settings, legacy greetings). Absent/null = no sound, no
+   * control, nothing fetched — behaviour unchanged.
+   */
+  sound?: SoundPlan | null;
 }) {
   const t = useTranslations("greeting");
   const tt = useTranslations("themes");
@@ -119,6 +180,14 @@ export function GreetingRenderer({
   const template = (themeVersion !== undefined && getTemplate(themeKey, themeVersion)) || getTemplate(themeKey) || getTemplate(DEFAULT_TEMPLATE_ID)!;
   const world = getThemeWorld(template.id, template.version);
   const composition = COMPOSITIONS[world.composition];
+  // Create Your Own: the sender's design dresses the room, envelope, seal and world (same document in preview and for the recipient).
+  const studio = world.composition === "studio";
+  const design = content.design ?? DEFAULT_DESIGN;
+  // The letter can be one of the eight curated worlds, exactly as that theme draws it (its scene, ink and finale).
+  const letterTemplate = studio && design.letter.world ? getTemplate(design.letter.world) : undefined;
+  const worldKey = letterTemplate?.id ?? template.id;
+  const worldVersion = letterTemplate ? letterTemplate.version : template.version;
+  const finale = letterTemplate?.spec.finale ?? template.spec.finale;
 
   const beats = useMemo<Beat[]>(() => {
     const list: Beat[] = [{ kind: "opening" }];
@@ -126,12 +195,15 @@ export function GreetingRenderer({
     content.photos.forEach((_, index) => list.push({ kind: "photo", index }));
     if (content.video) list.push({ kind: "video" });
     if (content.audio) list.push({ kind: "audio" });
+    if (content.music) list.push({ kind: "music" });
+    if (content.countdown) list.push({ kind: "countdown" });
     list.push({ kind: "ending" });
     return list;
   }, [content]);
 
   const [beatIndex, setBeatIndex] = useState(0);
   const [pressing, setPressing] = useState(false);
+  const [interlude, setInterlude] = useState(false);
   /** Bumped each time the greeting is opened, so the world's scene plays again on replay. */
   const [runId, setRunId] = useState(0);
   /** The message does not fit the card: it is presented as a letter once the world is at rest. */
@@ -142,10 +214,27 @@ export function GreetingRenderer({
   const beat = beats[beatIndex] ?? beats[0]!;
   const playedRef = useRef<Set<string>>(new Set());
   const stageRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef<HTMLElement>(null);
   const beatAtRef = useRef(0);
+  const [pressedAt, setPressedAt] = useState(0);
+  const reduceMotion = useSyncExternalStore(subscribeReducedMotion, reducedMotion, () => false);
+  const ts = useTranslations("greeting.sound");
+  const filmVariant = !openingInterlude ? null : studio ? openingFilm(design)?.variant ?? null : "C3";
+  const soundEvents = useMemo(
+    () =>
+      eventsFor({
+        composition: letterTemplate?.spec.composition ?? world.composition,
+        finale,
+        film: filmVariant === "B" ? "stardust" : filmVariant ? "petals" : null,
+      }),
+    [letterTemplate, world.composition, finale, filmVariant],
+  );
+  const soundLabels = useMemo(() => ({ name: ts("label"), on: ts("on"), off: ts("off") }), [ts]);
+  const greetingSound = useGreetingSound({ plan: sound, rootRef, beat: beat.kind, events: soundEvents, labels: soundLabels });
 
   // Full screen, the browser around the greeting takes the room's colour.
-  useChromeTint(embedded ? null : template.spec.room.base);
+  useChromeTint(embedded ? null : studio ? roomBase(design) : template.spec.room.base);
 
   /** Mirrors the guard as `disabled` on Continue/Previous (the ref is the synchronous check). */
   const [guard, setGuard] = useState(false);
@@ -160,19 +249,29 @@ export function GreetingRenderer({
     beatAtRef.current = performance.now();
     setBeatIndex((i) => Math.max(1, i - 1));
   }
+  function arrive() {
+    setPressing(false);
+    setAtRest(false);
+    setRunId((n) => n + 1);
+    beatAtRef.current = performance.now();
+    setBeatIndex((i) => Math.min(i + 1, beats.length - 1));
+  }
   function open() {
     if (pressing) return;
+    greetingSound.unlock();
     tick();
     setPressing(true);
-    window.setTimeout(() => {
-      setPressing(false);
-      setAtRest(false);
-      setRunId((n) => n + 1);
-      beatAtRef.current = performance.now();
-      setBeatIndex((i) => Math.min(i + 1, beats.length - 1));
-    }, SEAL_PRESS_MS);
+    if (openingInterlude) {
+      // The opening's time limits count from this press, not from when its code-split chunk arrives.
+      setPressedAt(performance.now());
+      setInterlude(true);
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(arrive, reduce ? ENVELOPE_OPEN_REDUCED_MS : ENVELOPE_OPEN_MS);
   }
   function restart() {
+    setInterlude(false);
     playedRef.current = new Set();
     setAtRest(false);
     setBeatIndex(0);
@@ -218,18 +317,38 @@ export function GreetingRenderer({
 
   // Safety: the letter must arrive even if a scene never reports rest.
   const onMessage = beat.kind === "message";
+  const sceneMs = letterTemplate ? COMPOSITIONS[letterTemplate.spec.composition].sceneMs : composition.sceneMs;
   useEffect(() => {
     if (!onMessage || atRest) return;
-    const timer = window.setTimeout(() => setAtRest(true), composition.sceneMs + REST_GRACE_MS);
+    const timer = window.setTimeout(() => setAtRest(true), sceneMs + REST_GRACE_MS);
     return () => window.clearTimeout(timer);
-  }, [onMessage, atRest, runId, composition.sceneMs]);
+  }, [onMessage, atRest, runId, sceneMs]);
 
-  // The world's rest-state assets and typefaces, asked for up front (its largest paint).
-  for (const { asset, high } of restAssets(template)) {
+  // The world's rest-state assets. The room's texture and the paper tooth paint at once (the
+  // envelope lies on them), so they are preloaded. The world's own artwork only paints once the
+  // envelope is opened: it is warmed while the browser is idle, so it neither competes with the
+  // first paint nor goes unused for seconds (Chrome warns about such preloads).
+  const assets = restAssets(template);
+  const roomTextureId = ROOM_TEXTURE_ASSETS[template.spec.room.texture];
+  const roomTexture = roomTextureId ? ASSETS[roomTextureId] : null;
+  const atOnce = new Set<string>([ASSETS["paper-tooth"].href, ...(roomTexture ? [roomTexture.href] : [])]);
+  for (const { asset, high } of assets) {
+    if (!atOnce.has(asset.href)) continue;
     preload(asset.href, { as: "image", type: asset.type, ...(high && { fetchPriority: "high" }), ...("crossOrigin" in asset && { crossOrigin: "anonymous" }) });
   }
-  preload(world.fontFiles.latin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
-  if (locale === "ka") preload(world.fontFiles.georgian, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  const laterHrefs = assets.filter(({ asset }) => !atOnce.has(asset.href)).map(({ asset }) => asset.href).join("|");
+  useEffect(() => {
+    if (!laterHrefs) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
+    const handle = idle(() => {
+      for (const href of laterHrefs.split("|")) new Image().src = href;
+    });
+    return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle as number);
+  }, [laterHrefs]);
+  const fontFiles = studio ? TYPE_PAIRS[design.letter.font].files : world.fontFiles;
+  preload(fontFiles.latin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  if (locale === "ka") preload(fontFiles.georgian, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  const roomDark = studio ? groundIsDark(design) : template.spec.room.dark;
 
   const isOpening = beat.kind === "opening";
   const isEnding = beat.kind === "ending";
@@ -238,16 +357,23 @@ export function GreetingRenderer({
   const contentBeats = beats.length - 1; // everything after the opening
 
   return (
+    <DesignProvider design={studio ? design : null} backdropUrl={studio ? content.backdrop?.url : null}>
     <div
+      ref={rootRef}
       className={`reveal relative isolate flex w-full flex-col overflow-hidden ${embedded ? "min-h-0 flex-1" : "h-dvh"}`}
-      style={{ ...worldVars(world), ...roomVars(template.spec.room) } as CSSProperties}
+      style={{ ...worldVars(world), ...roomVars(template.spec.room), ...(studio && designVars(design)) } as CSSProperties}
+      {...(studio && designAttrs(design, !!content.backdrop))}
       data-testid="greeting-renderer"
       data-mode={mode}
       data-beat={beat.kind}
       data-stage={isOpening ? (pressing ? "opening" : "closed") : "open"}
-      data-room={template.spec.room.dark ? "dark" : "light"}
+      data-room={roomDark ? "dark" : "light"}
       data-composition={world.composition}
+      data-continuation={(continuation && isOpening) || undefined}
     >
+      {studio && <StudioRoom />}
+      {COMPOSITIONS[world.composition].ambience === "falling-petals" && <PetalDrift />}
+      {studio && isEnding && endingRest && <ClosingDrift design={design} />}
       <header className="px-page relative z-20 flex flex-col gap-3 pt-[max(0.875rem,var(--safe-top))]">
         <div className="flex min-h-9 items-center gap-3">
           {chrome}
@@ -260,6 +386,7 @@ export function GreetingRenderer({
               ))}
             </div>
           )}
+          {greetingSound.toggle}
         </div>
         {senderBanner && (
           <div className="flex justify-center" data-testid="sender-banner">
@@ -268,28 +395,26 @@ export function GreetingRenderer({
         )}
       </header>
 
-      <div ref={stageRef} tabIndex={-1} className="reveal__stage relative z-10 flex flex-1 flex-col items-center justify-center outline-none">
+      <div ref={stageRef} tabIndex={-1} className="reveal__stage relative z-10 flex flex-1 flex-col items-center justify-center outline-none" data-ending={isEnding || undefined}>
         {isOpening && (
-          <div className="reveal__frame">
-            <ThemeWorld key="sealed" themeKey={template.id} version={template.version} opening={openingLine} message={content.message ?? ""} sealed className="reveal__world" />
-            {/* The world's closed state: its opening line and a seal in its accent. The seal is a
-                large pointer target; the labelled Open button below is the accessible control. */}
-            <div className="reveal__cover">
-              <p className="reveal__opening">{openingLine}</p>
-              <button type="button" className="reveal__seal" onClick={open} disabled={pressing} tabIndex={-1} aria-hidden data-pressed={pressing || undefined}>
-                <svg viewBox="0 0 24 24">
-                  <path d={SPARK_PATH} />
-                </svg>
-              </button>
-            </div>
+          // The Signature opening: a sealed stationery envelope lying in the chosen world's room.
+          <div className="sx-opening">
+            <span className="sx-light" aria-hidden />
+            <p className="sx-opening__line">{openingLine}</p>
+            <RevealEnvelope
+              state={pressing ? "opening" : "sealed"}
+              addressee={t("forYou")}
+              onOpen={open}
+              ornament={studio ? <EnvelopeOrnament /> : undefined}
+            />
           </div>
         )}
 
         {beat.kind === "message" && content.message && (
           <div key={`message-${runId}`} className="reveal__frame" data-testid="greeting-message-beat" data-reading={(long && atRest) || undefined}>
             <ThemeWorld
-              themeKey={template.id}
-              version={template.version}
+              themeKey={worldKey}
+              version={worldVersion}
               opening={openingLine}
               message={content.message}
               active
@@ -311,13 +436,13 @@ export function GreetingRenderer({
         )}
 
         {beat.kind === "photo" && content.photos[beat.index] && (
-          <MediaFrame key={`photo-${beat.index}`} frame={world.mediaFrame} index={beat.index} testId="greeting-photo-beat">
+          <MediaFrame key={`photo-${beat.index}`} frame={studio ? design.photos.frame : world.mediaFrame} index={beat.index} testId="greeting-photo-beat">
             <Photo url={content.photos[beat.index]!.url} alt={t("photoAlt", { n: beat.index + 1, total: content.photos.length })} />
           </MediaFrame>
         )}
 
         {beat.kind === "video" && content.video && (
-          <MediaFrame key="video" frame={world.mediaFrame} index={0} testId="greeting-video-beat" still>
+          <MediaFrame key="video" frame={studio ? design.photos.frame : world.mediaFrame} index={0} testId="greeting-video-beat" still>
             <Video url={content.video.url} label={t("videoLabel")} onPlay={() => notifyPlayed("video")} />
           </MediaFrame>
         )}
@@ -326,26 +451,53 @@ export function GreetingRenderer({
           <div key="audio" className="reveal__audio reveal-enter" data-testid="greeting-audio-beat">
             <p className="reveal__line">{t("listen")}</p>
             <div className="reveal__audio-card">
-              <VoicePlayer src={content.audio.url} durationMs={null} title={t("voiceTitle")} onPlay={() => notifyPlayed("audio")} />
+              <VoicePlayer src={content.audio.url} refreshSrc={content.audio.refresh} durationMs={null} title={t("voiceTitle")} onPlay={() => notifyPlayed("audio")} />
             </div>
           </div>
         )}
 
-        {isEnding && (
-          <div key={`ending-${runId}`} className="reveal__frame" data-testid="greeting-ending-beat" data-finale={template.spec.finale}>
-            <ThemeWorld
-              themeKey={template.id}
-              version={template.version}
-              opening={endingLine}
-              message={content.message ?? ""}
-              finale={template.spec.finale}
-              active
-              onRest={() => setEndingRest(true)}
-              fit
-              className="reveal__world"
-            />
-            {endingLine && <p className="sr-only">{endingLine}</p>}
+        {beat.kind === "music" && content.music && (
+          <div key="music" className="reveal__music reveal-enter">
+            <OurSong music={content.music} meta={content.musicMeta} embedAllowed={!!content.music && musicEmbed[content.music.provider]} variant="beat" />
           </div>
+        )}
+
+        {beat.kind === "countdown" && content.countdown && (
+          <div key="countdown" className="reveal__countdown" data-testid="greeting-countdown-beat">
+            <EventCountdownCard countdown={content.countdown} serverNow={serverNow} />
+          </div>
+        )}
+
+        {isEnding && (
+          <>
+            {/* The world fills the first screen exactly as before the closing arrived, so nothing moves when it does. */}
+            <div className="sx-ending-screen">
+              <div key={`ending-${runId}`} className="reveal__frame" data-testid="greeting-ending-beat" data-finale={finale}>
+                <ThemeWorld
+                  themeKey={worldKey}
+                  version={worldVersion}
+                  opening={endingLine}
+                  message={content.message ?? ""}
+                  finale={finale}
+                  active
+                  onRest={() => setEndingRest(true)}
+                  fit
+                  className="reveal__world"
+                />
+                {endingLine && <p className="sr-only">{endingLine}</p>}
+              </div>
+              {/* Space for the cue is held from the start, so the world doesn't move when it arrives. */}
+              <div className="sx-cue-slot">
+                {endingRest && (
+                  <button type="button" className="sx-cue" onClick={() => closingRef.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" })} data-testid="greeting-to-closing">
+                    {t("toLetter")}
+                    <ChevronDown className="size-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+            </div>
+            {endingRest && <RevealClosing ref={closingRef} content={content} signOff={endingLine} onPlayed={notifyPlayed} vintage={(letterTemplate?.spec.composition ?? world.composition) === "keepsake"} musicEmbed={musicEmbed} />}
+          </>
         )}
       </div>
 
@@ -356,6 +508,8 @@ export function GreetingRenderer({
               {t("open")}
             </button>
             <p className="reveal__hint">{t("tapToOpen")}</p>
+            {/* Only where the cinematic opening exists, and only when the device asks for reduced motion (never on the server). */}
+            {openingInterlude && reduceMotion && <MotionNotice />}
           </div>
         )}
         {!isOpening && !isEnding && (
@@ -383,14 +537,46 @@ export function GreetingRenderer({
             {mode === "preview" && senderControls}
             {mode === "recipient" && (
               <p className="reveal__hint flex items-center justify-center gap-1.5">
-                <Spark className="size-3 text-[var(--w-accent)]" />
+                <Spark className="size-3 text-[var(--sx-accent)]" />
                 {t("madeWith")}
               </p>
             )}
           </div>
         )}
       </footer>
+      {interlude && openingInterlude?.({ reveal: arrive, done: () => setInterlude(false), pressedAt })}
     </div>
+    </DesignProvider>
+  );
+}
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+/** Informational only: the device's reduced-motion setting skips the cinematic opening. Nothing to confirm or change. */
+function MotionNotice() {
+  const t = useTranslations("greeting");
+  return (
+    <aside className="sx-motion-note" data-testid="motion-notice" aria-label={t("motionNoticeTitle")}>
+      <p className="sx-motion-note__title">{t("motionNoticeTitle")}</p>
+      <p className="sx-motion-note__body">{t("motionNoticeBody")}</p>
+      <details className="sx-motion-note__more">
+        <summary>{t("motionNoticeHow")}</summary>
+        <dl>
+          <dt>Android</dt>
+          <dd>{t("motionNoticeAndroid")}</dd>
+          <dt>iPhone</dt>
+          <dd>{t("motionNoticeIos")}</dd>
+        </dl>
+        <p className="sx-motion-note__body">{t("motionNoticeOptional")}</p>
+      </details>
+    </aside>
   );
 }
 

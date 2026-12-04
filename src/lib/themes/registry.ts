@@ -1,11 +1,10 @@
-import type { CSSProperties } from "react";
 import { DEFAULT_TEMPLATE_ID, getCollection, getTemplate, isSelectableTemplateId, TEMPLATES } from "@/lib/templates/catalog";
 import type { GreetingPalette, TemplateDefinition } from "@/lib/templates/schema";
 import type { ENTRANCES, PARTICLES } from "@/lib/templates/vocabulary";
 
 /**
  * Recipient renderer v1's view of a template: palette, entrance, particles
- * (GreetingRenderer, LivePreview, ThemeSwatch). Derived from the template
+ * (GreetingRenderer, LivePreview). Derived from the template
  * catalogue (src/lib/templates/) — the single source of truth for every
  * template; nothing is declared here any more.
  *
@@ -63,29 +62,3 @@ export function getThemeConfig(key: string, version?: number): ThemeConfig {
 
 /** The picker's collection, in display order. */
 export const SELECTABLE_THEMES: ThemeConfig[] = getCollection("launch").map(toConfig);
-
-/** Palette → the --g-* custom properties the greeting components consume. */
-export function themeVars(theme: ThemeConfig): CSSProperties {
-  const p = theme.palette;
-  return {
-    "--g-bg": p.background,
-    "--g-base": p.base,
-    "--g-ink": p.text,
-    "--g-ink-soft": p.textMuted,
-    "--g-accent": p.accent,
-    "--g-on-accent": p.onAccent,
-    "--g-card": p.card,
-    "--g-line": p.line,
-    "--g-envelope": p.envelope,
-    "--g-envelope-flap": p.envelopeFlap,
-    "--g-envelope-ink": p.envelopeInk,
-    "--g-seal": p.seal,
-    "--g-seal-ink": p.sealInk,
-    "--g-paper": p.paper,
-    "--g-paper-ink": p.paperInk,
-    "--g-paper-ink-soft": p.paperInkSoft,
-    "--g-edge": p.edge ?? "transparent",
-    "--g-liner": p.liner,
-    colorScheme: p.dark ? "dark" : "light",
-  } as CSSProperties;
-}

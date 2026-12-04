@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { partners, qrCodes, qrBatches, orders, partnerLedgerEntries, analyticsEvents } from "@/db/schema";
 
@@ -45,9 +45,12 @@ export async function getAdminMetrics(tx: Tx): Promise<AdminMetrics> {
       total: sql<number>`count(*)::int`,
       active: sql<number>`count(*) filter (where ${partners.status} = 'ACTIVE')::int`,
     })
-    .from(partners);
+    .from(partners)
+    // The direct online channel's house row (migrations/0033) is not a partner.
+    .where(eq(partners.isDirectOnline, false));
 
-  const [batchRow] = await tx.select({ count: sql<number>`count(*)::int` }).from(qrBatches);
+  // Physical cards only: direct online QRs are reported per channel (channel-metrics.ts).
+  const [batchRow] = await tx.select({ count: sql<number>`count(*)::int` }).from(qrBatches).where(eq(qrBatches.channel, "PHYSICAL_PARTNER"));
 
   const [qrRow] = await tx
     .select({
@@ -56,12 +59,14 @@ export async function getAdminMetrics(tx: Tx): Promise<AdminMetrics> {
       active: sql<number>`count(*) filter (where ${qrCodes.status} = 'ACTIVE')::int`,
       blocked: sql<number>`count(*) filter (where ${qrCodes.status} = 'BLOCKED')::int`,
     })
-    .from(qrCodes);
+    .from(qrCodes)
+    .where(eq(qrCodes.channel, "PHYSICAL_PARTNER"));
 
   const [salesRow] = await tx
     .select({ count: sql<number>`count(*)::int` })
     .from(orders)
-    .where(eq(orders.status, "PAID"));
+    .innerJoin(qrCodes, eq(qrCodes.id, orders.qrCodeId))
+    .where(and(eq(orders.status, "PAID"), eq(qrCodes.channel, "PHYSICAL_PARTNER")));
 
   const [commissionRow] = await tx
     .select({
@@ -87,7 +92,9 @@ export async function getAdminMetrics(tx: Tx): Promise<AdminMetrics> {
       checkoutStarted: sql<number>`count(distinct ${analyticsEvents.greetingId}) filter (where ${analyticsEvents.eventType} = 'CHECKOUT_STARTED')::int`,
       recipientViewed: sql<number>`count(distinct ${analyticsEvents.greetingId}) filter (where ${analyticsEvents.eventType} = 'RECIPIENT_VIEWED')::int`,
     })
-    .from(analyticsEvents);
+    .from(analyticsEvents)
+    // The card funnel (printed → scanned → … → opened) counts physical cards only.
+    .where(sql`${analyticsEvents.qrCodeId} is null or ${analyticsEvents.qrCodeId} in (select id from qr_codes where channel = 'PHYSICAL_PARTNER')`);
 
   return {
     partnerCount: partnerRow?.total ?? 0,

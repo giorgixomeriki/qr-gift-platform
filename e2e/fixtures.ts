@@ -42,6 +42,7 @@ export async function createAvailableQr() {
       await sql`delete from greeting_content where greeting_id in (select id from greetings where qr_code_id = ${qrId})`;
       await sql`delete from payments where order_id in (select id from orders where qr_code_id = ${qrId})`;
       await sql`delete from partner_ledger_entries where order_id in (select id from orders where qr_code_id = ${qrId})`;
+      await sql`delete from checkout_consents where order_id in (select id from orders where qr_code_id = ${qrId})`;
       await sql`delete from orders where qr_code_id = ${qrId}`;
       await sql`delete from greetings where qr_code_id = ${qrId}`;
       await sql`delete from qr_codes where id = ${qrId}`;
@@ -141,6 +142,12 @@ export async function commercialStateOf(publicToken: string) {
     latestOrderId: (row?.latest_order_id ?? null) as string | null,
     latestPaymentId: (row?.latest_payment_id ?? null) as string | null,
   };
+}
+
+/** Analytics event types recorded against a card, oldest first (asserting what a flow did or didn't record). */
+export async function analyticsEventsOf(publicToken: string) {
+  const rows = await sql`select e.event_type::text as t from analytics_events e join qr_codes q on q.id = e.qr_code_id where q.public_token = ${publicToken} order by e.created_at`;
+  return rows.map((r) => r.t as string);
 }
 
 export async function closeFixtures() {

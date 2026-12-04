@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { emitSound } from "@/lib/sound/bus";
 import { attachDepth, disposeScene, sceneContext, type SceneContext, type SceneFn } from "./primitives";
 import { loadMotion, type Motion } from "./runtime";
 
@@ -62,6 +63,10 @@ export function useThemeScene(
         },
       });
       play(ctx, tl);
+      // Sound cues ride the scene's own timeline — added after it is built and only within its length,
+      // so they never extend it (its rest, and everything waiting on onRest, keeps its time).
+      const end = tl.duration();
+      for (const { event, at } of ctx.cues) if (at <= end) tl.call(emitSound, [event, el], at);
       if (motion === "short") tl.timeScale(SHORT_SPEED);
       el.dataset.scene = "playing";
     };

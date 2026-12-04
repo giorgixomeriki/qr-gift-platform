@@ -11,8 +11,21 @@ import {
   finalizeMediaUpload,
   deleteContent,
   markPreviewViewed,
+  signDraftVoiceUrl,
+  setGreetingMusic,
+  removeGreetingMusic,
   ContentActionError,
+  MusicLinkError,
+  ScheduleInputError,
+  setGreetingSchedule,
+  setGreetingCountdown,
+  removeGreetingCountdown,
+  setGreetingDesign,
 } from "./content";
+import type { CustomDesign } from "@/lib/designs/custom-design";
+import type { CountdownInput, EventCountdown } from "./countdown";
+import type { MusicMeta, MusicParseError, MusicRef } from "@/lib/music/link";
+import { getSongMetadata } from "@/lib/music/spotify-metadata";
 import { getEditToken } from "./edit-token-cookie";
 import { editTokenCookieName, EDIT_TOKEN_COOKIE_OPTIONS } from "@/lib/security/edit-token";
 import type { SupportedContentType } from "@/lib/validation/content-types";
@@ -85,7 +98,7 @@ export async function updateMessageAction(greetingId: string, text: string): Pro
  */
 export async function requestUploadAction(
   greetingId: string,
-  input: { type: Extract<SupportedContentType, "photo" | "video" | "audio">; slot: number; mimeType: string; sizeBytes: number },
+  input: { type: Extract<SupportedContentType, "photo" | "video" | "audio" | "backdrop">; slot: number; mimeType: string; sizeBytes: number },
 ): Promise<ActionResult<{ contentId: string; uploadUrl: string }>> {
   try {
     await enforceRateLimit({ key: `media-upload:${greetingId}`, limit: 30, windowSeconds: 60 });
@@ -117,6 +130,50 @@ export async function deleteContentAction(greetingId: string, contentId: string)
   }
 }
 
+/** A fresh signed URL for the draft's voice message (signDraftVoiceUrl); edit token required. */
+export async function refreshDraftVoiceUrlAction(greetingId: string): Promise<ActionResult<{ url: string | null }>> {
+  try {
+    await enforceRateLimit({ key: `voice-url-draft:${greetingId}`, limit: 20, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    return { ok: true, data: { url: await signDraftVoiceUrl(greetingId, token) } };
+  } catch (err) {
+    return errorResult("refreshDraftVoiceUrlAction", err, { greetingId });
+  }
+}
+
+/**
+ * "Our Song". Keyed by greetingId like uploads: a sender sets a song a
+ * handful of times at most. A rejected link returns its reason code (the
+ * client words it in the sender's language) and is not logged as an error —
+ * a mistyped link is ordinary input, not a fault.
+ */
+export async function setMusicAction(
+  greetingId: string,
+  link: string,
+): Promise<{ ok: true; data: MusicRef; meta?: MusicMeta | null } | { ok: false; error: string; code?: MusicParseError }> {
+  try {
+    await enforceRateLimit({ key: `greeting-music:${greetingId}`, limit: 20, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    const music = await setGreetingMusic(greetingId, token, typeof link === "string" ? link : "");
+    // Saved first; the card's title/artwork (only while that provider's metadata flag is on) is best-effort.
+    return { ok: true, data: music, meta: await getSongMetadata(music) };
+  } catch (err) {
+    if (err instanceof MusicLinkError) return { ok: false, error: err.message, code: err.code };
+    return errorResult("setMusicAction", err, { greetingId });
+  }
+}
+
+export async function removeMusicAction(greetingId: string): Promise<ActionResult> {
+  try {
+    await enforceRateLimit({ key: `greeting-music:${greetingId}`, limit: 20, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    await removeGreetingMusic(greetingId, token);
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return errorResult("removeMusicAction", err, { greetingId });
+  }
+}
+
 export async function viewPreviewAction(greetingId: string): Promise<ActionResult> {
   try {
     const token = await getEditToken(greetingId);
@@ -129,6 +186,50 @@ export async function viewPreviewAction(greetingId: string): Promise<ActionResul
 
 export { ContentActionError };
 
+type ScheduleResult<T> = { ok: true; data: T } | { ok: false; error: string; code?: ScheduleInputError["code"] };
+
+/**
+ * Scheduled Reveal: set (date + time + IANA zone) or clear (null) when the
+ * recipient may open the greeting. A refused date is ordinary input — it
+ * comes back with a `code` for localized copy, not as a logged fault.
+ */
+export async function setScheduleAction(
+  greetingId: string,
+  input: { date: string; time: string; timeZone: string } | null,
+): Promise<ScheduleResult<{ unlockAt: string | null; timeZone: string | null }>> {
+  try {
+    await enforceRateLimit({ key: `greeting-schedule:${greetingId}`, limit: 30, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    return { ok: true, data: await setGreetingSchedule(greetingId, token, input) };
+  } catch (err) {
+    if (err instanceof ScheduleInputError) return { ok: false, error: err.message, code: err.code };
+    return errorResult("setScheduleAction", err, { greetingId });
+  }
+}
+
+/** Celebration Countdown: attach or replace the greeting's countdown. */
+export async function setCountdownAction(greetingId: string, input: CountdownInput): Promise<ScheduleResult<EventCountdown>> {
+  try {
+    await enforceRateLimit({ key: `greeting-schedule:${greetingId}`, limit: 30, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    return { ok: true, data: await setGreetingCountdown(greetingId, token, input) };
+  } catch (err) {
+    if (err instanceof ScheduleInputError) return { ok: false, error: err.message, code: err.code };
+    return errorResult("setCountdownAction", err, { greetingId });
+  }
+}
+
+export async function removeCountdownAction(greetingId: string): Promise<ActionResult> {
+  try {
+    await enforceRateLimit({ key: `greeting-schedule:${greetingId}`, limit: 30, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    await removeGreetingCountdown(greetingId, token);
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return errorResult("removeCountdownAction", err, { greetingId });
+  }
+}
+
 /** Server-side re-fetch the wizard uses after mutations that change content shape. */
 export async function getDraftStateAction(greetingId: string): Promise<ActionResult<Awaited<ReturnType<typeof loadDraftForEdit>>>> {
   try {
@@ -137,5 +238,20 @@ export async function getDraftStateAction(greetingId: string): Promise<ActionRes
     return { ok: true, data };
   } catch (err) {
     return errorResult("getDraftStateAction", err, { greetingId });
+  }
+}
+
+/**
+ * Create Your Own: autosave the sender's design. The Studio saves once edits
+ * settle, so a tight per-greeting limit only throttles a script; the server
+ * validates the whole document (setGreetingDesign) and never trusts the client.
+ */
+export async function setDesignAction(greetingId: string, design: unknown): Promise<ActionResult<CustomDesign>> {
+  try {
+    await enforceRateLimit({ key: `greeting-design:${greetingId}`, limit: 60, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    return { ok: true, data: await setGreetingDesign(greetingId, token, design) };
+  } catch (err) {
+    return errorResult("setDesignAction", err, { greetingId });
   }
 }

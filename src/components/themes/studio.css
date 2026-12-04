@@ -1,0 +1,899 @@
+/* ===========================================================================
+ * Create Your Own — შექმენი თავად (composition `studio`, docs/design/CREATE-YOUR-OWN.md).
+ * The sender's design document (lib/designs/custom-design.ts) reaches CSS only as
+ * the --cy-* / --w-* tokens of designVars() (validated colours, numbers, authored
+ * gradients) and as data-cy-* attributes naming ids — every rule below is authored
+ * here. Artwork is the eight worlds' own (Romantic, Wedding, Celebration, Luxury
+ * Vintage, Sakura Dream) plus original particle atlases (public/customer/cinematic/fx-*).
+ * Scoped by `.tw--studio` / `[data-composition="studio"]`: no other world matches.
+ * ======================================================================== */
+.tw--studio,
+[data-composition="studio"] {
+  --cy-linen: image-set(url(/customer/textures/linen-rough-256.avif) type("image/avif"), url(/customer/textures/linen-rough-256.webp) type("image/webp"));
+  --cy-parchment: image-set(url(/customer/vintage/parchment-fibre-512.avif) type("image/avif"), url(/customer/vintage/parchment-fibre-512.webp) type("image/webp"));
+  --cy-washi: image-set(url(/customer/sakura/washi-512.avif) type("image/avif"), url(/customer/sakura/washi-512.webp) type("image/webp"));
+  --cy-fuji: image-set(url(/customer/sakura/dusk-1080.avif) type("image/avif"), url(/customer/sakura/dusk-1080.webp) type("image/webp"));
+  --cy-fuji-small: image-set(url(/customer/sakura/dusk-720.avif) type("image/avif"), url(/customer/sakura/dusk-720.webp) type("image/webp"));
+  --cy-night: image-set(url(/customer/scenes/celebration-sky-rest.webp) type("image/webp"));
+  --cy-starlit: image-set(url(/customer/scenes/celebration-room.webp) type("image/webp"));
+  --cy-leaves: image-set(url(/customer/scenes/romantic-leaves-rest.webp) type("image/webp"));
+  --cy-bough: image-set(url(/customer/sakura/bough-900.avif) type("image/avif"), url(/customer/sakura/bough-900.webp) type("image/webp"));
+  --cy-sprig: image-set(url(/customer/sakura/sprig-520.avif) type("image/avif"), url(/customer/sakura/sprig-520.webp) type("image/webp"));
+  --cy-rose: image-set(url(/customer/vintage/redoute-rose-720.avif) type("image/avif"), url(/customer/vintage/redoute-rose-720.webp) type("image/webp"));
+  --cy-olive: image-set(url(/customer/engravings/olive-branch-640.avif) type("image/avif"), url(/customer/engravings/olive-branch-640.webp) type("image/webp"));
+  --cy-honeysuckle: image-set(url(/customer/engravings/honeysuckle-440.avif) type("image/avif"), url(/customer/engravings/honeysuckle-440.webp) type("image/webp"));
+  --cy-vine-h: image-set(url(/customer/vintage/linotype-vine-h.avif) type("image/avif"), url(/customer/vintage/linotype-vine-h.webp) type("image/webp"));
+  --cy-seigaiha: url(/customer/sakura/seigaiha.svg);
+  --cy-gold-leaf: linear-gradient(135deg, #8a6a34 0%, #e6cc8c 30%, #b8955a 55%, #f0dca8 76%, #8a6a34 100%);
+  /* Sakura Dream's washi mount, available to a design that chooses it (sakura-dream.css reads --sk-*). */
+  --sk-washi: var(--cy-washi);
+  --sk-sprig: var(--cy-sprig);
+  --sk-seigaiha: var(--cy-seigaiha);
+  --sk-ivory: var(--cy-paper);
+  --sk-petal: url(/customer/sakura/petal.svg);
+  --vt-rose: var(--cy-rose);
+}
+
+/* ---- Ground (shared by the world and the room) ------------------------------ */
+.tw--studio .tw__ground,
+.cy-room__ground {
+  background: var(--cy-ground);
+}
+:is(.tw--studio, .cy-room)[data-cy-bg="texture"] :is(.tw__ground, .cy-room__ground) {
+  background: var(--cy-tex) 0 0 / var(--cy-tex-size, 256px) var(--cy-tex-size, 256px), var(--cy-ground-color);
+  background-blend-mode: var(--cy-tex-blend, soft-light), normal;
+}
+[data-cy-texture="linen"] {
+  --cy-tex: var(--cy-linen);
+  --cy-tex-size: 192px;
+}
+[data-cy-texture="paper"] {
+  --cy-tex: var(--cx-paper-tooth);
+}
+[data-cy-texture="parchment"] {
+  --cy-tex: var(--cy-parchment);
+  --cy-tex-size: 320px;
+}
+[data-cy-texture="washi"] {
+  --cy-tex: var(--cy-washi);
+  --cy-tex-size: 220px;
+}
+:is(.tw--studio, .cy-room)[data-cy-bg="texture"] .tw__ground::after {
+  display: none;
+}
+:is(.tw--studio, .cy-room)[data-cy-bg="scene"] :is(.tw__ground, .cy-room__ground) {
+  background: var(--cy-scene) center 0 / cover no-repeat, var(--cy-room);
+}
+[data-cy-scene="fuji-dusk"] {
+  --cy-scene: var(--cy-fuji);
+}
+.tw--studio[data-cy-scene="fuji-dusk"]:not([data-near]) {
+  --cy-scene: var(--cy-fuji-small);
+}
+[data-cy-scene="night-sky"] {
+  --cy-scene: var(--cy-night);
+}
+[data-cy-scene="starlit-room"] {
+  --cy-scene: var(--cy-starlit);
+}
+[data-cy-scene="window-leaves"] {
+  --cy-scene: var(--cy-leaves);
+}
+:is(.tw--studio, .cy-room)[data-cy-bg="scene"][data-cy-scene="window-leaves"] :is(.tw__ground, .cy-room__ground) {
+  background:
+    var(--cy-leaves) center / cover no-repeat,
+    radial-gradient(120% 90% at 30% 20%, #f4ebdd 0%, #e6d6c0 60%, #cdb79a 100%);
+  background-blend-mode: multiply, normal;
+}
+:is(.tw--studio, .cy-room)[data-cy-bg="photo"] :is(.tw__ground, .cy-room__ground) {
+  background: #14110f;
+}
+/* The uploaded photograph: framed by the sender's focal point and zoom (Studio crop). */
+.cy__photo,
+.cy-room__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--cy-photo-x) var(--cy-photo-y);
+  transform: scale(var(--cy-photo-zoom));
+  transform-origin: var(--cy-photo-x) var(--cy-photo-y);
+  pointer-events: none;
+  user-select: none;
+}
+/* The veil keeps words legible on any ground: darker on dark grounds, lighter on light ones. */
+.cy__veil,
+.cy-room__veil {
+  position: absolute;
+  inset: 0;
+  background: rgb(10 8 12 / var(--cy-dim));
+  pointer-events: none;
+}
+[data-cy-dark="0"] :is(.cy__veil, .cy-room__veil) {
+  background: rgb(255 250 242 / var(--cy-dim));
+}
+[data-cy-bg="photo"] :is(.cy__veil, .cy-room__veil) {
+  background: linear-gradient(180deg, rgb(10 8 12 / calc(var(--cy-dim) + 0.2)), rgb(10 8 12 / var(--cy-dim)) 40%, rgb(10 8 12 / calc(var(--cy-dim) + 0.25)));
+}
+
+/* ---- The world ----------------------------------------------------------- */
+.tw--studio .tw__opening {
+  position: absolute;
+  left: 8cqw;
+  right: 8cqw;
+  top: 6cqw;
+  z-index: 2;
+  text-align: center;
+  color: var(--w-on-ground);
+  font-family: var(--cy-display);
+  font-size: 6.8cqw;
+  line-height: 1.2;
+  text-shadow: 0 0.2cqw 1.8cqw rgb(0 0 0 / 0.35);
+}
+.tw--studio[data-cy-dark="0"] .tw__opening {
+  text-shadow: 0 0.1cqw 1.2cqw rgb(255 255 255 / 0.6);
+}
+:lang(ka) .tw--studio .tw__opening {
+  font-size: 5.2cqw;
+  line-height: 1.4;
+}
+.tw--studio .tw__card {
+  left: 11cqw;
+  top: 30cqw;
+  width: 78cqw;
+  height: 84cqw;
+  z-index: 1;
+  rotate: -0.8deg;
+  border-radius: 0.4cqw;
+  background: var(--cy-paper);
+  box-shadow:
+    0 0.3cqw 0.6cqw rgb(0 0 0 / 0.28),
+    0 5cqw 10cqw -3cqw rgb(0 0 0 / 0.7);
+}
+.tw--studio .tw__message {
+  position: absolute;
+  left: 10cqw;
+  right: 10cqw;
+  top: 13cqw;
+  z-index: 1;
+  color: var(--cy-ink);
+  font-family: var(--cy-text);
+  font-size: 4.6cqw;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: pretty;
+}
+:lang(ka) .tw--studio .tw__message {
+  font-size: 3.9cqw;
+  line-height: 1.72;
+}
+.tw--studio .tw__mark {
+  left: calc(50% - 1.4cqw);
+  top: 6cqw;
+  width: 2.8cqw;
+  color: var(--cy-accent);
+}
+/* Paper stocks: one base colour (designVars) + its fibre. */
+.tw--studio[data-cy-paper="washi"] .tw__card::before {
+  background: var(--cy-washi) 0 0 / 200px 200px;
+  opacity: 0.95;
+}
+.tw--studio[data-cy-paper="parchment"] .tw__card::before {
+  background: var(--cy-parchment) 0 0 / 320px 320px;
+  opacity: 0.7;
+}
+.tw--studio[data-cy-paper="linen"] .tw__card::before {
+  background: var(--cy-linen) 0 0 / 160px 160px;
+  opacity: 0.6;
+}
+.tw--studio[data-cy-paper="vellum"] .tw__card {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.5), transparent 40%), var(--cy-paper);
+}
+.tw--studio[data-cy-paper="midnight"] .tw__card::before {
+  opacity: 0.25;
+}
+.tw:not([data-near]) .tw__card::before {
+  background-image: none;
+}
+/* Borders. */
+.cy__border {
+  position: absolute;
+  inset: 3cqw;
+  border-radius: 0.3cqw;
+  pointer-events: none;
+}
+[data-cy-border="hairline"] .cy__border {
+  border: 0.25cqw solid color-mix(in srgb, var(--cy-ink) 35%, transparent);
+}
+[data-cy-border="double-gold"] .cy__border {
+  border: 0.35cqw solid #c9a45c;
+  box-shadow:
+    inset 0 0 0 1.1cqw var(--cy-paper),
+    inset 0 0 0 1.35cqw rgb(201 164 92 / 0.75);
+}
+[data-cy-border="deckle"] .tw__card {
+  -webkit-mask: radial-gradient(circle at 50% 50%, #000 0.9cqw, transparent 0.95cqw) -0.6cqw -0.6cqw / 1.8cqw 1.8cqw round, linear-gradient(#000 0 0) 1cqw 1cqw / calc(100% - 2cqw) calc(100% - 2cqw) no-repeat;
+  mask: radial-gradient(circle at 50% 50%, #000 0.9cqw, transparent 0.95cqw) -0.6cqw -0.6cqw / 1.8cqw 1.8cqw round, linear-gradient(#000 0 0) 1cqw 1cqw / calc(100% - 2cqw) calc(100% - 2cqw) no-repeat;
+}
+[data-cy-border="seigaiha"] .cy__border {
+  inset: auto 3cqw 3cqw;
+  height: 10cqw;
+  background: var(--cy-seigaiha) 0 0 / 7.6cqw 3.8cqw repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.4cqw);
+  mask-image: linear-gradient(to bottom, transparent, #000 2.4cqw);
+  opacity: 0.85;
+}
+[data-cy-border="seigaiha"] .cy__border::before {
+  content: "";
+  position: absolute;
+  inset: 2.2cqw 0 auto;
+  height: 0.3cqw;
+  background: var(--cy-gold-leaf);
+}
+[data-cy-border="vine"] .cy__border::before,
+[data-cy-border="vine"] .cy__border::after {
+  content: "";
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  height: 7cqw;
+  background: var(--cy-accent);
+  opacity: 0.7;
+  -webkit-mask: var(--cy-vine-h) center / contain no-repeat;
+  mask: var(--cy-vine-h) center / contain no-repeat;
+}
+[data-cy-border="vine"] .cy__border::before {
+  top: 0;
+}
+[data-cy-border="vine"] .cy__border::after {
+  bottom: 0;
+  rotate: 180deg;
+}
+[data-cy-border="dots"] .cy__border {
+  border: 0.9cqw dotted color-mix(in srgb, var(--cy-accent) 55%, transparent);
+}
+/* The sender's seal pressed at the foot of the letter. */
+.cy__seal {
+  position: absolute;
+  right: 5cqw;
+  bottom: 5cqw;
+  z-index: 2;
+  width: 13cqw;
+  aspect-ratio: 1;
+}
+.cy__seal .cy-pseal {
+  width: 100%;
+}
+/* Artwork set into the world. */
+.cy__art {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+[data-cy-art="sakura-bough"] .cy__art {
+  right: -6cqw;
+  top: 14cqw;
+  width: 57cqw;
+  aspect-ratio: 1200 / 760;
+  background: var(--cy-bough) center / contain no-repeat;
+  transform-origin: 100% 0;
+}
+.tw:not([data-near])[data-cy-art="sakura-bough"] .cy__art {
+  background-image: var(--cy-sprig);
+}
+/* The Redouté plate is printed on white: it lies on the letter's corner and prints into the paper (multiply). */
+[data-cy-art="redoute-rose"] .cy__art {
+  left: 12cqw;
+  top: 80cqw;
+  width: 30cqw;
+  aspect-ratio: 1;
+  background: var(--cy-rose) center / contain no-repeat;
+  mix-blend-mode: multiply;
+  rotate: -10deg;
+}
+[data-cy-art="olive-branch"] .cy__art {
+  right: -15cqw;
+  top: -10cqw;
+  z-index: 0;
+  width: 60cqw;
+  aspect-ratio: 614 / 562;
+  background: var(--w-on-ground);
+  opacity: 0.4;
+  rotate: 172deg;
+  -webkit-mask: var(--cy-olive) center / contain no-repeat;
+  mask: var(--cy-olive) center / contain no-repeat;
+}
+[data-cy-art="honeysuckle"] .cy__art {
+  left: -6cqw;
+  top: -4cqw;
+  z-index: 0;
+  width: 54cqw;
+  aspect-ratio: 1;
+  background: var(--cy-accent);
+  opacity: 0.55;
+  -webkit-mask: var(--cy-honeysuckle) center / contain no-repeat;
+  mask: var(--cy-honeysuckle) center / contain no-repeat;
+}
+[data-cy-dark="1"][data-cy-art="honeysuckle"] .cy__art {
+  background: var(--w-on-ground);
+  opacity: 0.35;
+}
+[data-cy-art="vine-frame"] .cy__art {
+  inset: auto 4cqw 2cqw;
+  z-index: 0;
+  height: 9cqw;
+  background: var(--cy-accent);
+  opacity: 0.6;
+  -webkit-mask: var(--cy-vine-h) center / contain no-repeat;
+  mask: var(--cy-vine-h) center / contain no-repeat;
+}
+.tw--studio:not([data-near]) :is(.cy__photo, .cy__seal) {
+  display: none;
+}
+
+/* ---- Finale: the closing atmosphere -------------------------------------- */
+.cy__atmo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+.tw[data-finale="studio-close"]:not([data-scene="finale-pending"]) .cy__atmo {
+  opacity: 1;
+}
+.cy__atmo[data-atmosphere="candlelight"] {
+  background: radial-gradient(60% 45% at 50% 62%, rgb(255 200 140 / 0.85), transparent 70%), linear-gradient(180deg, rgb(40 14 8 / 0.5), transparent 60%);
+}
+.cy__atmo[data-atmosphere="starlit"] {
+  background: radial-gradient(80% 50% at 50% 0%, rgb(160 180 255 / 0.6), transparent 70%), linear-gradient(180deg, rgb(6 8 30 / 0.65), rgb(6 8 30 / 0.2));
+  mix-blend-mode: normal;
+  opacity: 0;
+}
+.tw[data-finale="studio-close"]:not([data-scene="finale-pending"]) .cy__atmo[data-atmosphere="starlit"] {
+  opacity: 0.55;
+}
+.cy__atmo[data-atmosphere="golden-hour"] {
+  background: linear-gradient(200deg, rgb(255 196 110 / 0.9), rgb(255 140 90 / 0.4) 45%, transparent 80%);
+}
+.cy__atmo[data-atmosphere="moonlit"] {
+  background: radial-gradient(40% 30% at 78% 10%, rgb(235 240 255 / 0.95), transparent 70%), linear-gradient(180deg, rgb(20 30 70 / 0.6), transparent);
+}
+.cy__atmo[data-atmosphere="rose-dusk"] {
+  background: linear-gradient(180deg, rgb(200 90 130 / 0.8), rgb(120 60 140 / 0.4) 50%, transparent);
+}
+.tw--studio .cy-drift {
+  z-index: 4;
+}
+
+/* ---- Particles (DesignDrift) ---------------------------------------------- */
+.cy-drift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cy-drift i {
+  position: absolute;
+  top: -8%;
+  left: var(--x);
+  width: var(--w);
+  aspect-ratio: 1;
+  background-size: 800% 400%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: cy-fall var(--d) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+.cy-drift[data-kind="hearts"] i,
+.cy-drift[data-kind="rising-lights"] i {
+  top: auto;
+  bottom: -8%;
+  animation-name: cy-rise;
+}
+.cy-drift[data-kind="rising-lights"] i {
+  width: calc(var(--w) * 0.5);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 236 190 / 0.95), rgb(255 200 120 / 0.35) 55%, transparent);
+  filter: blur(0.5px);
+}
+.cy-drift[data-kind="stars"] i {
+  top: calc(var(--x) * 0.7);
+  animation-name: cy-twinkle;
+}
+@keyframes cy-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  10% {
+    opacity: var(--o);
+  }
+  85% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sway), 115cqh, 0) rotate(300deg);
+  }
+}
+@keyframes cy-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  15% {
+    opacity: var(--o);
+  }
+  80% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sway), -110cqh, 0);
+  }
+}
+@keyframes cy-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: var(--o);
+    transform: scale(1) rotate(25deg);
+  }
+}
+.cy-drift {
+  container-type: size;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cy-drift {
+    display: none;
+  }
+}
+
+/* ===========================================================================
+ * Recipient + sender preview (greeting-renderer.tsx, reveal-envelope.tsx, chrome.tsx).
+ * ======================================================================== */
+.reveal[data-composition="studio"] {
+  --room: var(--cy-room);
+  --sx-paper: var(--cy-paper);
+  --sx-paper-ink: var(--cy-ink);
+  --sx-serif: var(--cy-display);
+  --sx-accent: var(--cy-accent);
+  --sk-washi: var(--cy-washi);
+}
+/* The room: the design's own ground, full screen behind everything (StudioRoom). */
+.cy-room {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cy-room__ground {
+  position: absolute;
+  inset: 0;
+}
+.reveal[data-composition="studio"] .sx-opening__line {
+  font-family: var(--cy-display);
+  color: var(--cy-on-ground);
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.45);
+}
+.reveal[data-composition="studio"][data-cy-dark="0"] .sx-opening__line {
+  text-shadow: 0 1px 10px rgb(255 255 255 / 0.6);
+}
+
+/* Envelope: the photographed envelope, tinted in the sender's colour (multiply keeps its paper and emboss). */
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"] :is(.sx-env__back, .sig-env__back):not([data-envelope="classic"] *) {
+  background-color: var(--cy-env);
+  background-blend-mode: var(--cy-env-blend, multiply);
+}
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"] :is(.sx-env__pocket, .sig-env__pocket):not([data-envelope="classic"] *) {
+  background: var(--cy-env-mat, linear-gradient(transparent, transparent)), url(/customer/envelope/photo/pocket-plain.webp) 0 0 / 100% 100% no-repeat, var(--cy-env);
+  background-blend-mode: var(--cy-env-mat-blend, normal), var(--cy-env-blend, multiply), normal;
+}
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"] :is(.sx-env__flap, .sig-env__flap):not([data-envelope="classic"] *) {
+  background: var(--cy-env-mat, linear-gradient(transparent, transparent)), url(/customer/envelope/photo/flap.webp) 0 0 / 100% 100% no-repeat, var(--cy-env);
+  background-blend-mode: var(--cy-env-mat-blend, normal), var(--cy-env-blend, multiply), normal;
+}
+/* Materials. */
+[data-cy-env-material="linen"] {
+  --cy-env-mat: var(--cy-linen) 0 0 / 120px 120px;
+  --cy-env-mat-blend: soft-light;
+}
+[data-cy-env-material="kraft"] {
+  --cy-env-mat: var(--cy-parchment) 0 0 / 160px 160px;
+  --cy-env-mat-blend: soft-light;
+}
+[data-cy-env-material="pearl"] {
+  --cy-env-mat: linear-gradient(120deg, rgb(255 255 255 / 0.45), rgb(220 230 255 / 0.15) 30%, rgb(255 225 240 / 0.35) 55%, rgb(255 255 255 / 0.1) 80%);
+  --cy-env-mat-blend: screen;
+}
+/* Velvet: a soft sheen across a deep colour (multiply keeps dark colours dark). */
+[data-cy-env-material="velvet"] {
+  --cy-env-mat: radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.22), transparent 55%);
+  --cy-env-mat-blend: screen;
+}
+/* Shapes: the flap's cut, and where the seal sits on its tip. */
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-shape="deep"] :is(.sx-env__flap, .sig-env__flap) {
+  height: 74%;
+}
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-shape="deep"] :is(.sx-env__seal, .sig-env__seal) {
+  top: 70%;
+}
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-shape="rounded"] :is(.sx-env__flap, .sig-env__flap) {
+  clip-path: ellipse(52% 100% at 50% 0);
+}
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-shape="straight"] :is(.sx-env__flap, .sig-env__flap) {
+  height: 36%;
+  clip-path: inset(0 0 0 0 round 0 0 3px 3px);
+}
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-shape="straight"] :is(.sx-env__seal, .sig-env__seal) {
+  top: 36%;
+}
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-shape="straight"] :is(.sx-env__pocket, .sig-env__pocket) {
+  clip-path: inset(30% 0 0 0);
+}
+/* Rounded and straight flaps are cut from the envelope's paper (the photographed flap is a V). */
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"]:is([data-cy-env-shape="rounded"], [data-cy-env-shape="straight"]) :is(.sx-env__flap, .sig-env__flap):not([data-envelope="classic"] *) {
+  background:
+    linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.14)),
+    var(--cy-env-mat, linear-gradient(transparent, transparent)),
+    url(/customer/envelope/photo/back.webp) 0 0 / 100% 170% no-repeat,
+    var(--cy-env);
+  background-blend-mode: normal, var(--cy-env-mat-blend, normal), var(--cy-env-blend, multiply), normal;
+}
+/* The flap shadows are drawn for the classic V. */
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"]:not([data-cy-env-shape="classic"]) :is(.sx-env__back, .sig-env__back)::after,
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"]:not([data-cy-env-shape="classic"]) :is(.sx-env__pocket, .sig-env__pocket)::before {
+  display: none;
+}
+/* The seal: the photographed wax, recoloured (designVars --cy-seal-filter). */
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"] :is(.sx-env__seal, .sig-env > .sig-env__seal):not([data-envelope="classic"] *)::before {
+  filter: var(--cy-seal-filter);
+}
+.cy-pseal {
+  display: block;
+  aspect-ratio: 1;
+  background: url(/customer/envelope/photo/seal.webp) center / 100% 100% no-repeat;
+}
+/* Ornaments over the pocket. */
+.cy-ornament {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.cy-ornament[data-ornament="gold-edge"] {
+  inset: 4%;
+  border: 1.5px solid rgb(201 164 92 / 0.9);
+  clip-path: polygon(0 calc(18% + 2px), 50% 64%, 100% calc(18% + 2px), 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 3px rgb(201 164 92 / 0.25);
+}
+.cy-ornament[data-ornament="sakura-sprig"]::after,
+.cy-ornament[data-ornament="rose"]::after,
+.cy-ornament[data-ornament="olive"]::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  bottom: 2%;
+  width: 44%;
+  aspect-ratio: 520 / 380;
+  background: var(--cy-sprig) center / contain no-repeat;
+  rotate: -8deg;
+  scale: -1 1;
+}
+.cy-ornament[data-ornament="rose"]::after {
+  mix-blend-mode: multiply;
+  width: 34%;
+  aspect-ratio: 1;
+  background-image: var(--cy-rose);
+  scale: 1;
+  rotate: -18deg;
+}
+.cy-ornament[data-ornament="olive"]::after {
+  width: 40%;
+  aspect-ratio: 614 / 562;
+  background: #8c7a4a;
+  -webkit-mask: var(--cy-olive) center / contain no-repeat;
+  mask: var(--cy-olive) center / contain no-repeat;
+  opacity: 0.75;
+  scale: 1;
+  rotate: 8deg;
+}
+.cy-ornament svg {
+  position: absolute;
+  fill: #d9b25e;
+  filter: drop-shadow(0 0 3px rgb(255 220 150 / 0.6));
+}
+.sx-env[data-state="opening"] .cy-ornament {
+  opacity: 0;
+  transition: opacity 300ms linear 500ms;
+}
+/* The sheet that rises out of the envelope: the sender's paper and ink. */
+.reveal[data-composition="studio"] .sx-env__sheet {
+  background:
+    var(--cx-paper-tooth) 0 0 / 256px 256px,
+    var(--cy-paper);
+}
+.reveal[data-composition="studio"] .sx-env__to {
+  font-family: var(--cy-display);
+  color: var(--cy-ink);
+}
+.reveal[data-composition="studio"] .sx-env__mark {
+  color: var(--cy-accent);
+}
+/* A long message, read as a letter: the sender's paper, ink and type. */
+.reveal[data-composition="studio"] .reveal__letter {
+  background:
+    linear-gradient(to top, var(--cy-paper) 55%, transparent) bottom / 100% 2.25rem no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.25), transparent) bottom / 100% 1.1rem no-repeat scroll,
+    var(--cy-paper);
+  color: var(--cy-ink);
+  font-family: var(--cy-text);
+}
+
+/* Photo transitions (the frames are the eight worlds' own: reveal.css, sakura-dream.css). */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-cy-transition="dissolve"] .reveal__photo[data-loaded] {
+    animation: cy-dissolve 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .reveal[data-cy-transition="zoom"] .reveal__photo[data-loaded] {
+    animation: cy-zoom 1600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .reveal[data-cy-transition="slide"] .reveal__media {
+    animation: cy-slide 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes cy-dissolve {
+  from {
+    opacity: 0;
+    filter: blur(10px) brightness(1.15);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes cy-zoom {
+  from {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cy-slide {
+  from {
+    opacity: 0;
+    transform: translateX(18%) rotate(2deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Music card skins (our-song.tsx reads --qs-*). */
+:is(.reveal, .cy-preview)[data-cy-music="noir"] .qs-song {
+  --qs-cream: #1c1a22;
+  --qs-ink: #f3e6c4;
+  --qs-wine: #c9a45c;
+  --qs-wine-2: #e6cc8c;
+  --qs-gold: #c9a45c;
+}
+:is(.reveal, .cy-preview)[data-cy-music="blush"] .qs-song {
+  --qs-cream: #fbe8e8;
+  --qs-ink: #4a1f2b;
+  --qs-wine: #c4607f;
+  --qs-wine-2: #d6455d;
+  --qs-gold: #c9a45c;
+}
+:is(.reveal, .cy-preview)[data-cy-music="gold"] .qs-song {
+  --qs-cream: #f6ecd4;
+  --qs-ink: #2f2a1f;
+  --qs-wine: #8c6a2c;
+  --qs-wine-2: #b8955a;
+  --qs-gold: #8c6a2c;
+}
+:is(.reveal, .cy-preview)[data-cy-music="sakura"] .qs-song {
+  --qs-cream: #f7efe6;
+  --qs-ink: #2b2541;
+  --qs-wine: #c4607f;
+  --qs-wine-2: #d98ba3;
+  --qs-gold: #b8955a;
+}
+:is(.reveal, .cy-preview)[data-cy-music="noir"] .qs-song__card {
+  background: var(--qs-cream);
+}
+
+/* The sender's Preview window (signature-wizard.tsx): the design's room in miniature. */
+.sig-window[data-composition="studio"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.sig-window[data-composition="studio"] .sig-window__line {
+  color: var(--cy-on-ground);
+  font-family: var(--cy-display);
+}
+
+/* ===========================================================================
+ * Premium studio (2026-11-30): realistic ready-made backgrounds and materials.
+ * Photographs: Unsplash License (docs/design/site-redesign/ASSETS.md); paintings: CC0 museum
+ * open access; velvet, satin, candlelight, moonlit, studio: rendered for QR Starr
+ * (docs/design/create-your-own/build/scenes.py).
+ * ======================================================================== */
+.tw--studio,
+[data-composition="studio"] {
+  --cy-velvet: image-set(url(/customer/studio/velvet-1080.webp) type("image/webp"));
+  --cy-satin: image-set(url(/customer/studio/satin-1080.webp) type("image/webp"));
+  --cy-gold-foil: image-set(url(/site/vintage/gold-foil-512.avif) type("image/avif"), url(/site/vintage/gold-foil-512.webp) type("image/webp"));
+}
+[data-cy-scene="vintage-roses"] {
+  --cy-scene: image-set(url(/site/photos/roses-vintage-1400.avif) type("image/avif"), url(/site/photos/roses-vintage-1400.webp) type("image/webp"));
+}
+[data-cy-scene="peonies"] {
+  --cy-scene: image-set(url(/site/photos/bouquet-peonies-800.avif) type("image/avif"), url(/site/photos/bouquet-peonies-800.webp) type("image/webp"));
+}
+[data-cy-scene="flower-stall"] {
+  --cy-scene: image-set(url(/site/photos/flower-stall-dusk-800.avif) type("image/avif"), url(/site/photos/flower-stall-dusk-800.webp) type("image/webp"));
+}
+[data-cy-scene="writing-desk"] {
+  --cy-scene: image-set(url(/site/photos/sealed-letter-900.avif) type("image/avif"), url(/site/photos/sealed-letter-900.webp) type("image/webp"));
+}
+[data-cy-scene="painted-bouquet"] {
+  --cy-scene: image-set(url(/site/vintage/ruotte-bouquet-800.avif) type("image/avif"), url(/site/vintage/ruotte-bouquet-800.webp) type("image/webp"));
+}
+[data-cy-scene="candlelight"] {
+  --cy-scene: image-set(url(/customer/studio/candlelight-1080.webp) type("image/webp"));
+}
+[data-cy-scene="moonlit"] {
+  --cy-scene: image-set(url(/customer/studio/moonlit-1080.webp) type("image/webp"));
+}
+[data-cy-scene="studio"] {
+  --cy-scene: image-set(url(/customer/studio/studio-1080.webp) type("image/webp"));
+}
+/* Tiles and selector windows take the small encodes. */
+.tw--studio:not([data-near])[data-cy-scene="candlelight"] {
+  --cy-scene: url(/customer/studio/candlelight-720.webp);
+}
+.tw--studio:not([data-near])[data-cy-scene="moonlit"] {
+  --cy-scene: url(/customer/studio/moonlit-720.webp);
+}
+.tw--studio:not([data-near])[data-cy-scene="vintage-roses"] {
+  --cy-scene: url(/site/photos/roses-vintage-800.webp);
+}
+/* The painted bouquet is a plate on cream: it sits centred on its own paper, never stretched. */
+:is(.tw--studio, .cy-room)[data-cy-bg="scene"][data-cy-scene="painted-bouquet"] :is(.tw__ground, .cy-room__ground) {
+  background: var(--cy-scene) center 30% / cover no-repeat, #efe6d4;
+}
+/* Fabrics: the rendered drape lights the sender's colour (overlay keeps the colour, adds folds and sheen). */
+:is(.tw--studio, .cy-room)[data-cy-bg="texture"][data-cy-texture="velvet"] :is(.tw__ground, .cy-room__ground) {
+  background: var(--cy-velvet) center / cover no-repeat, var(--cy-ground-color);
+  background-blend-mode: overlay, normal;
+}
+:is(.tw--studio, .cy-room)[data-cy-bg="texture"][data-cy-texture="satin"] :is(.tw__ground, .cy-room__ground) {
+  background: var(--cy-satin) center / cover no-repeat, var(--cy-ground-color);
+  background-blend-mode: soft-light, normal;
+}
+[data-cy-texture="gold-foil"] {
+  --cy-tex: var(--cy-gold-foil);
+  --cy-tex-size: 360px;
+  --cy-tex-blend: multiply;
+}
+
+/* Envelope materials. */
+[data-cy-env-material="satin"] {
+  --cy-env-mat: linear-gradient(115deg, transparent 18%, rgb(255 255 255 / 0.55) 34%, transparent 46%, rgb(255 255 255 / 0.28) 64%, transparent 78%);
+  --cy-env-mat-blend: soft-light;
+}
+[data-cy-env-material="matte"] {
+  --cy-env-mat: linear-gradient(rgb(128 128 128 / 0.25), rgb(128 128 128 / 0.25));
+  --cy-env-mat-blend: saturation;
+}
+[data-cy-env-material="embossed"] {
+  --cy-env-mat: linear-gradient(transparent, transparent);
+}
+/* Embossed classic: the pocket keeps the photographed embossed spray. */
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-composition="studio"][data-cy-env-material="embossed"] :is(.sx-env__pocket, .sig-env__pocket):not([data-envelope="classic"] *) {
+  background-image: var(--cy-env-mat), url(/customer/envelope/photo/pocket.webp);
+}
+
+/* Stationery. */
+.tw--studio[data-cy-paper="cardstock"] .tw__card {
+  box-shadow:
+    0 0.15cqw 0 rgb(0 0 0 / 0.08),
+    0 0.6cqw 0.8cqw rgb(0 0 0 / 0.22),
+    0 5cqw 10cqw -3cqw rgb(0 0 0 / 0.7);
+}
+.tw--studio[data-cy-paper="cardstock"] .tw__card::before {
+  opacity: 0.45;
+}
+.tw--studio[data-cy-paper="floral"] .tw__card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    var(--cy-rose) -8% 108% / 46% auto no-repeat,
+    var(--cy-rose) 108% -8% / 30% auto no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.32;
+  pointer-events: none;
+}
+.tw:not([data-near])[data-cy-paper="floral"] .tw__card::after {
+  display: none;
+}
+
+/* Photo frames added for the studio. */
+.reveal__mount[data-frame="white-border"] {
+  --pad: 0.75rem;
+  padding: var(--pad) var(--pad) 2.25rem;
+  background: #fdfcf9;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.25),
+    0 24px 48px -20px rgb(0 0 0 / 0.75);
+}
+.reveal__mount[data-frame="white-border"][data-side="l"] {
+  rotate: -1.4deg;
+}
+.reveal__mount[data-frame="white-border"][data-side="r"] {
+  rotate: 1.2deg;
+}
+.reveal__mount[data-frame="soft-shadow"] {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.reveal__mount[data-frame="soft-shadow"] :is(img, video) {
+  border-radius: 6px;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.18),
+    0 30px 60px -18px rgb(0 0 0 / 0.65);
+}
+
+/* Music cards. */
+:is(.reveal, .cy-preview)[data-cy-music="velvet"] .qs-song {
+  --qs-cream: #4a1424;
+  --qs-ink: #f6e6d0;
+  --qs-wine: #c9a45c;
+  --qs-wine-2: #e6cc8c;
+  --qs-gold: #e6cc8c;
+}
+:is(.reveal, .cy-preview)[data-cy-music="velvet"] .qs-song__card {
+  background: var(--cy-velvet) center / cover no-repeat, var(--qs-cream);
+  background-blend-mode: overlay, normal;
+}
+:is(.reveal, .cy-preview)[data-cy-music="pearl"] .qs-song {
+  --qs-cream: #f4f1f3;
+  --qs-ink: #2a2633;
+  --qs-wine: #6c6a86;
+  --qs-wine-2: #8f8cab;
+  --qs-gold: #b9b3c9;
+}
+:is(.reveal, .cy-preview)[data-cy-music="pearl"] .qs-song__card {
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.7), rgb(225 230 255 / 0.25) 35%, rgb(255 228 240 / 0.45) 60%, rgb(255 255 255 / 0.2)), var(--qs-cream);
+}
+
+/* Closing atmospheres added for the studio. */
+.cy__atmo[data-atmosphere="soft-fade"] {
+  background: linear-gradient(180deg, rgb(255 252 246 / 0.65), rgb(255 252 246 / 0.15) 60%, rgb(255 252 246 / 0.5));
+  mix-blend-mode: normal;
+  opacity: 0;
+}
+.tw[data-finale="studio-close"]:not([data-scene="finale-pending"]) .cy__atmo[data-atmosphere="soft-fade"] {
+  opacity: 0.6;
+}
+.cy__atmo[data-atmosphere="festive"] {
+  background:
+    radial-gradient(30% 22% at 20% 18%, rgb(255 200 120 / 0.9), transparent 70%),
+    radial-gradient(26% 20% at 82% 26%, rgb(255 150 170 / 0.85), transparent 70%),
+    radial-gradient(34% 24% at 55% 85%, rgb(255 225 150 / 0.8), transparent 70%);
+  mix-blend-mode: screen;
+}
