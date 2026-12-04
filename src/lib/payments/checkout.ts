@@ -11,7 +11,7 @@ import { recordAnalyticsEvent } from "@/lib/analytics";
 import { env } from "@/lib/env";
 import { assertCheckoutOpen } from "./checkout-gate";
 import { assertOrderInPaymentScope } from "./scope";
-import { loadMerchantInfo } from "@/lib/merchant/info";
+import { effectiveDateOf, loadMerchantInfo } from "@/lib/merchant/info";
 
 type Order = typeof orders.$inferSelect;
 
@@ -262,7 +262,8 @@ async function acceptCheckoutTermsLocked(
       greetingId,
       locale,
       consentTextSha256: evidence.consentSha256,
-      policiesEffectiveDate: merchant.values.legalEffectiveDate,
+      // The Terms date (the contract's own date); each document's own date is inside its stored, hashed text.
+      policiesEffectiveDate: effectiveDateOf(merchant, "terms"),
       legalVersion: evidence.legalVersion,
       termsSha256: evidence.termsSha256,
       privacySha256: evidence.privacySha256,

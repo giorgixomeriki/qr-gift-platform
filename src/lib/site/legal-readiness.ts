@@ -1,7 +1,7 @@
 import kaSite from "@/messages/site/ka.json";
 import enSite from "@/messages/site/en.json";
 import { locales, type Locale } from "@/lib/i18n/config";
-import { policiesInEffect, resolveMerchantToken, tbilisiDate, type MerchantInfo } from "@/lib/merchant/info";
+import { effectiveDateOf, policiesInEffect, resolveMerchantToken, tbilisiDate, type MerchantInfo } from "@/lib/merchant/info";
 import { analyseSections, sectionsSchema } from "./document";
 
 /**
@@ -13,7 +13,8 @@ import { analyseSections, sectionsSchema } from "./document";
  *   - no internal `review` (lawyer) or `decision` (owner) annotation is left
  *     in the copy;
  *   - every merchant detail the copy names is set;
- *   - LEGAL_EFFECTIVE_DATE is set, valid and has arrived in Georgia.
+ *   - each policy's effective date (LEGAL_EFFECTIVE_DATE_<POLICY>, else
+ *     LEGAL_EFFECTIVE_DATE) is set, valid and has arrived in Georgia.
  * Real-money checkout must never open against a policy its own page labels a
  * draft. The answer is a pure function of the bundled copy, the env and the
  * clock; anything unexpected (unreadable copy, a parse error) counts as NOT
@@ -66,7 +67,8 @@ export function legalReadiness(info: MerchantInfo, now: Date = new Date(), copy:
   const problems: LegalProblem[] = [];
   try {
     if (!policiesInEffect(info, now)) {
-      problems.push({ kind: "not_in_effect", detail: info.values.legalEffectiveDate ? "future_date" : "no_date" });
+      const dates = CHECKOUT_POLICIES.map((p) => effectiveDateOf(info, p));
+      problems.push({ kind: "not_in_effect", detail: dates.every((d) => d !== null) ? "future_date" : "no_date" });
     }
     for (const locale of locales) {
       for (const policy of CHECKOUT_POLICIES) {
@@ -107,7 +109,7 @@ export function describeLegalProblems(problems: LegalProblem[], now: Date = new 
     .map((p) => {
       switch (p.kind) {
         case "not_in_effect":
-          return p.detail === "no_date" ? "LEGAL_EFFECTIVE_DATE unset" : `LEGAL_EFFECTIVE_DATE after today (${tbilisiDate(now)} Tbilisi)`;
+          return p.detail === "no_date" ? "LEGAL_EFFECTIVE_DATE(_<POLICY>) unset" : `a policy effective date is after today (${tbilisiDate(now)} Tbilisi)`;
         case "annotations":
           return `${p.locale}/${p.policy}: ${p.reviews} review + ${p.decisions.length} decision note(s) [${p.decisions.join(",")}]`;
         case "missing_merchant_detail":

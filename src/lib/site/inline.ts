@@ -49,7 +49,7 @@ const PATTERN = /(\*\*.+?\*\*|\[[^\]]+\]\([^)\s]+\)|\{\{[a-zA-Z.]+\}\})/g;
  * Services terms require our policies to link (Developer Policies III.A.1–2).
  * Exact strings, not a pattern.
  */
-export const EXTERNAL_POLICY_LINKS = new Set(["https://www.youtube.com/t/terms", "https://policies.google.com/privacy"]);
+export const EXTERNAL_POLICY_LINKS = new Set(["https://www.youtube.com/t/terms", "https://policies.google.com/privacy", "https://www.spotify.com/legal/privacy-policy/"]);
 
 /** Licence attribution (About → Image credits): the CC BY 2.0 petal photograph and its licence. */
 export const EXTERNAL_CREDIT_LINKS = new Set(["https://commons.wikimedia.org/w/index.php?curid=40606596", "https://creativecommons.org/licenses/by/2.0/"]);

@@ -31,6 +31,24 @@ type FieldSpec = {
 };
 
 const text = z.string().trim().min(2).max(300);
+/** A real calendar date, YYYY-MM-DD (2026-02-30 is refused). */
+const isoDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD")
+  .refine((v) => {
+    const t = Date.parse(`${v}T00:00:00Z`);
+    return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
+  }, "not a calendar date");
+
+/** Privacy §14: material changes are announced at least 14 full days ahead — neither the day of publication nor the day of effect counts. */
+export const PRIVACY_NOTICE_MIN_DAYS = 15;
+
+export function addCalendarDays(isoDay: string, days: number): string {
+  const d = new Date(`${isoDay}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 export const MERCHANT_FIELDS = {
   legalNameKa: { env: "MERCHANT_LEGAL_NAME_KA", required: true, schema: text, describe: "Registered legal name, in Georgian, exactly as in the registry extract" },
@@ -86,8 +104,19 @@ export const MERCHANT_FIELDS = {
   legalEffectiveDate: {
     env: "LEGAL_EFFECTIVE_DATE",
     required: false,
-    schema: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD"),
+    schema: isoDate,
     describe: "Date the approved terms and policies take effect (YYYY-MM-DD). Set only after legal approval",
+  },
+  // Independent effective dates (2026-12 two-stage legal release): each policy may take effect on its own
+  // date; unset = LEGAL_EFFECTIVE_DATE. See effectiveDateOf().
+  termsEffectiveDate: { env: "LEGAL_EFFECTIVE_DATE_TERMS", required: false, schema: isoDate, describe: "Terms and conditions effective date (YYYY-MM-DD); unset = LEGAL_EFFECTIVE_DATE" },
+  privacyEffectiveDate: { env: "LEGAL_EFFECTIVE_DATE_PRIVACY", required: false, schema: isoDate, describe: "Privacy policy effective date (YYYY-MM-DD); unset = LEGAL_EFFECTIVE_DATE" },
+  refundsEffectiveDate: { env: "LEGAL_EFFECTIVE_DATE_REFUNDS", required: false, schema: isoDate, describe: "Delivery and refunds policy effective date (YYYY-MM-DD); unset = LEGAL_EFFECTIVE_DATE" },
+  privacyNextEffectiveDate: {
+    env: "LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE",
+    required: false,
+    schema: isoDate,
+    describe: "Date announced privacy-policy changes take effect (YYYY-MM-DD); at least 15 calendar days after the terms date (14 full days' notice, Privacy §14)",
   },
 } as const satisfies Record<string, FieldSpec>;
 
@@ -149,6 +178,16 @@ export function parseMerchantInfo(env: Record<string, string | undefined>): Merc
     }
   }
 
+  // An announced privacy change may not take effect sooner than 14 full days after it is published, i.e. after
+  // the terms date of the release that publishes the announcement (T0). Refused loudly (listed in `invalid`),
+  // never shortened silently; the announcement then is not shown and the policies do not read as in effect.
+  const next = values.privacyNextEffectiveDate;
+  const t0 = values.termsEffectiveDate ?? values.legalEffectiveDate;
+  if (next !== null && t0 !== null && next < addCalendarDays(t0, PRIVACY_NOTICE_MIN_DAYS)) {
+    values.privacyNextEffectiveDate = null;
+    invalid.push({ field: "privacyNextEffectiveDate", env: MERCHANT_FIELDS.privacyNextEffectiveDate.env, reason: `must be on or after ${addCalendarDays(t0, PRIVACY_NOTICE_MIN_DAYS)} (terms date + ${PRIVACY_NOTICE_MIN_DAYS} days)` });
+  }
+
   const withheld: MerchantField[] = [];
   for (const gate of PUBLICATION_GATES) {
     if (env[gate.env]?.trim() === PUBLICATION_APPROVED) continue;
@@ -208,7 +247,7 @@ const LOCALIZED: Partial<Record<string, { ka: MerchantField; en: MerchantField }
 };
 
 /** The names content may reference as {{merchant.<name>}}. */
-export const MERCHANT_TOKENS = ["legalName", "legalAddress", "actualAddress", "supportHours", "entityType", "idCode", "supportEmail", "phone", "privacyEmail", "vatStatus", "vatNotice"] as const;
+export const MERCHANT_TOKENS = ["legalName", "legalAddress", "actualAddress", "supportHours", "entityType", "idCode", "supportEmail", "phone", "privacyEmail", "vatStatus", "vatNotice", "privacyNextEffectiveDate"] as const;
 export type MerchantToken = (typeof MERCHANT_TOKENS)[number];
 
 export function isMerchantToken(name: string): name is MerchantToken {
@@ -223,6 +262,10 @@ export function resolveMerchantToken(info: MerchantInfo, token: MerchantToken, l
     return { field, value: info.values[field] };
   }
   if (token === "vatNotice") return { field: "vatStatus", value: info.values.vatStatus };
+  if (token === "privacyNextEffectiveDate") {
+    const d = info.values.privacyNextEffectiveDate;
+    return { field: "privacyNextEffectiveDate", value: d === null ? null : formatLegalDate(d, locale) };
+  }
   if (token === "privacyEmail" && info.values.privacyEmail === null) {
     return { field: "supportEmail", value: info.values.supportEmail };
   }
@@ -247,6 +290,19 @@ export function checkoutSeller(info: MerchantInfo, locale: Locale): CheckoutSell
   return { name, idCode: info.values.idCode, legalAddress: resolveMerchantToken(info, "legalAddress", locale).value, supportEmail: info.values.supportEmail };
 }
 
+/** A legal date as the policy pages print it ("20 December 2026" / Georgian long form). */
+export function formatLegalDate(isoDay: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === "ka" ? "ka-GE" : "en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${isoDay}T00:00:00Z`));
+}
+
+export type LegalPolicy = "terms" | "privacy" | "refunds";
+const POLICY_DATE_FIELD: Record<LegalPolicy, MerchantField> = { terms: "termsEffectiveDate", privacy: "privacyEffectiveDate", refunds: "refundsEffectiveDate" };
+
+/** The date a policy is in effect from: its own LEGAL_EFFECTIVE_DATE_<POLICY>, else LEGAL_EFFECTIVE_DATE. */
+export function effectiveDateOf(info: MerchantInfo, policy: LegalPolicy): string | null {
+  return info.values[POLICY_DATE_FIELD[policy]] ?? info.values.legalEffectiveDate;
+}
+
 /** Today's calendar date in Georgia (Asia/Tbilisi), as YYYY-MM-DD. */
 export function tbilisiDate(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tbilisi", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
@@ -254,12 +310,16 @@ export function tbilisiDate(now: Date = new Date()): string {
 
 /**
  * Are the published Terms / Privacy / Delivery and Refunds policies in force?
- * Only when LEGAL_EFFECTIVE_DATE is set (it is set only after legal approval,
- * never guessed) and that date has arrived in Georgia. Real-money checkout
+ * Only when each policy's effective date (effectiveDateOf: its own date, else
+ * LEGAL_EFFECTIVE_DATE) is set (only after legal approval, never guessed) and
+ * has arrived in Georgia. Real-money checkout
  * stays closed until then (lib/payments/checkout-gate.ts): a buyer cannot be
  * asked to agree to terms the site itself labels "not yet in effect".
  */
 export function policiesInEffect(info: MerchantInfo, now: Date = new Date()): boolean {
-  const date = info.values.legalEffectiveDate;
-  return date !== null && date <= tbilisiDate(now);
+  const today = tbilisiDate(now);
+  return (["terms", "privacy", "refunds"] as const).every((p) => {
+    const date = effectiveDateOf(info, p);
+    return date !== null && date <= today;
+  });
 }

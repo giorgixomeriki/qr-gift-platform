@@ -207,6 +207,7 @@ async function main() {
     CHECKOUT_ENABLED: "true",
     BOG_REFUNDS_ENABLED: "true",
     LEGAL_EFFECTIVE_DATE: "2026-01-01",
+    LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE: "2999-12-31", // 2-step release: the dated privacy announcement (any date >= T0 + 15)
     NEXT_PUBLIC_APP_URL: `http://localhost:${PROXY_PORT}`,
   };
   Object.assign(process.env, bogEnv);

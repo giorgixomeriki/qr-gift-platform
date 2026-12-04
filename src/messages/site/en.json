@@ -410,7 +410,7 @@
     "metaDescription": "How QR Starr greetings are delivered and activated, and when and how you can cancel or get a refund.",
     "eyebrow": "Policy",
     "title": "Delivery, cancellation and refunds",
-    "lead": "How your greeting is delivered, what happens if you change your mind, and when you get your money back.",
+    "lead": "How your greeting is delivered, what happens if you change your mind, and when you get your money back. In this policy, “card” means the QR Starr card or, for an online greeting, its private link and QR code; the card you pay with is called your “bank card”.",
     "sections": [
       {
         "id": "what-you-buy",
@@ -431,7 +431,7 @@
         "id": "digital-delivery",
         "title": "Digital delivery and activation",
         "blocks": [
-          { "type": "p", "text": "Delivery is **immediate and digital**. Your greeting is activated on the card as soon as your payment is confirmed. From then on, scanning the card opens it; if you chose an opening date and time, the card shows a waiting screen until that moment and then opens the greeting. Nothing is sent by post." },
+          { "type": "p", "text": "Delivery is **immediate and digital**. Your greeting is activated on the card as soon as your payment is confirmed. From then on, scanning the card or opening its link opens it; if you chose an opening date and time, the card shows a waiting screen until that moment and then opens the greeting. Nothing is sent by post." },
           { "type": "p", "text": "If a payment fails, nothing is activated and you can try again." }
         ]
       },
@@ -443,7 +443,7 @@
             "type": "list",
             "items": [
               "**Successful payment:** the greeting is activated only after our server has verified the payment with the bank. Returning from the payment page does not, by itself, activate anything.",
-              "**Activation confirmation:** once activated, you see a confirmation on screen and can download a confirmation of your payment and contract (order reference, amount, the terms that apply and your consents). Scanning the card opens the greeting, or shows the waiting screen until the opening time you chose.",
+              "**Activation confirmation:** once activated, you see a confirmation on screen and can download a confirmation of your payment and contract (order reference, amount, the terms that apply and your consents). Scanning the card or opening its link opens the greeting, or shows the waiting screen until the opening time you chose.",
               "**Failed or cancelled payment:** nothing is activated and you can try again. If you still notice a charge, contact us.",
               "**Payment still processing:** if the bank is still processing the payment, the screen shows that we are checking its status. Don’t pay again; we check the status ourselves.",
               "**Charged twice:** if you are charged twice for the same greeting, the extra payment is refunded in full."
@@ -472,7 +472,7 @@
         "id": "refunds",
         "title": "When you get a refund",
         "blocks": [
-          { "type": "p", "text": "You receive a **full refund** of the activation fee, to the card you paid with, if:" },
+          { "type": "p", "text": "You receive a **full refund** of the activation fee, to the bank card you paid with, if:" },
           {
             "type": "list",
             "items": [
@@ -489,7 +489,7 @@
         "title": "When a refund may not apply",
         "blocks": [
           { "type": "p", "text": "After activation, the fee is not refunded if you simply changed your mind, no longer like the greeting’s content, the recipient did not scan or lost the card, or the card or its link was passed to someone else." },
-          { "type": "p", "text": "If a greeting is blocked for breaking our [Terms](/terms), we assess the case individually and fairly, and decide whether any part of the activation fee is returned in line with the law. This never limits your rights under consumer protection law." },
+          { "type": "p", "text": "If a greeting is blocked for breaking our [Terms](/terms), we assess the case individually and fairly, and decide, in line with the law, whether the activation fee is refunded. A refund is always of the full fee (see “How refunds are paid”). This never limits your rights under consumer protection law." },
           { "type": "p", "text": "Once the activation fee has been refunded in full, including when a payment is reversed by the bank at the cardholder’s request, the greeting no longer opens from the card. Its content is not deleted automatically; you can ask us to delete it (see our [Privacy Policy](/privacy)). Returning a duplicate or excess charge does not affect a greeting that remains paid for." }
         ]
       },
@@ -513,7 +513,7 @@
         "id": "processing",
         "title": "How refunds are processed",
         "blocks": [
-          { "type": "p", "text": "Refunds are paid back to the card you paid with, through the bank that processed the payment. We refund the full activation fee; partial refunds are not offered. We reply to the email address you wrote from and let you know when the refund has been issued." },
+          { "type": "p", "text": "Refunds are paid back to the bank card you paid with, through the bank that processed the payment. We refund the full activation fee; partial refunds are not offered. We reply to the email address you wrote from and let you know when the refund has been issued." },
           { "type": "p", "text": "After we have issued a refund, how long it takes to appear on your card depends on Bank of Georgia and on the bank that issued your card, so we cannot promise an exact date. If you don’t see the refund, contact us and we will help you check its status with the bank." }
         ]
       },
@@ -554,7 +554,7 @@
     "metaDescription": "What personal data QR Starr processes, why, who can see it, how long it is kept and how to exercise your rights.",
     "eyebrow": "Policy",
     "title": "Privacy policy",
-    "lead": "This policy explains what personal data QR Starr processes when you create, pay for or open a greeting, or use a partner account, and the rights you have. Planned changes from 20 December 2026 are announced in “Changes to this policy” below.",
+    "lead": "This policy explains what personal data QR Starr processes when you create, pay for or open a greeting, or use a partner account, and the rights you have. Planned changes to this policy are announced in “Changes to this policy” below.",
     "sections": [
       {
         "id": "controller",
@@ -625,7 +625,8 @@
               ["Supabase", "Database, storage of greeting media, and partner and administrator sign-in (servers in Frankfurt, Germany)"],
               ["Render", "Website hosting (servers in Frankfurt, Germany)"],
               ["Resend", "Email delivery to partners and administrators only (sign-in and invitation links)"],
-              ["Google (YouTube)", "Title, channel and thumbnail of YouTube links in a greeting (YouTube API Services), as an independent controller under the Google Privacy Policy"],
+              ["Google (YouTube)", "Title, channel and thumbnail of YouTube links in a greeting (YouTube API Services) and, if the viewer taps play, its official player, as an independent controller under the Google Privacy Policy"],
+              ["Spotify", "Title and cover of Spotify links in a greeting and, if the viewer taps play, its official player, as an independent controller under its own privacy policy"],
               ["Bank of Georgia", "Card payments, as an independent controller under its own privacy policy"]
             ]
           },
@@ -639,7 +640,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "If a greeting contains a YouTube or YouTube Music link, we use YouTube API Services. Our server sends YouTube only the video's identifier to get its title, channel and thumbnail. The thumbnail is then loaded in the viewer's browser directly from YouTube's servers, so YouTube receives that browser's IP address and standard request information. Opening the link takes you to YouTube. Google's use of this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy)."
+            "text": "If a greeting contains a YouTube or YouTube Music link, we use YouTube API Services. Our server sends YouTube only the video's identifier to get its title, channel and thumbnail. The thumbnail is then loaded in the viewer's browser directly from YouTube's servers, so YouTube receives that browser's IP address and standard request information. Opening the link takes you to YouTube. Where the official player is offered and the viewer taps play, YouTube's player is loaded from youtube.com in the viewer's browser; YouTube then receives the same information and may set its own cookies. Google's use of this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy)."
           },
           {
             "type": "p",
@@ -647,7 +648,7 @@
           },
           {
             "type": "p",
-            "text": "Spotify links are plain links. We send Spotify nothing; Spotify receives information about you only if you open the link."
+            "text": "For Spotify links, our server sends Spotify only the link's identifier, through Spotify's public oEmbed service, to get the song's title and cover image, and keeps them for at most one hour. The cover is then loaded in the viewer's browser directly from Spotify's servers, so Spotify receives that browser's IP address and standard request information. Where the official player is offered and the viewer taps play, Spotify's player is loaded from open.spotify.com and Spotify may set its own cookies. Opening the link takes you to Spotify. Spotify's use of this data is governed by the [Spotify Privacy Policy](https://www.spotify.com/legal/privacy-policy/)."
           }
         ]
       },
@@ -655,7 +656,7 @@
         "id": "cookies",
         "title": "Cookies and local storage",
         "blocks": [
-          { "type": "p", "text": "We use only what the service needs to work. We don’t use advertising or analytics cookies." },
+          { "type": "p", "text": "We use only what the service needs to work. We don’t use advertising or analytics cookies. If a viewer taps play on a song, the music service’s official player (YouTube or Spotify) loads from that service and may set its own cookies under its own policy; we neither set nor read them." },
           {
             "type": "table",
             "head": ["Name", "Purpose", "Lifetime"],
@@ -747,7 +748,7 @@
         "blocks": [
           { "type": "p", "text": "We will publish any changes on this page with a new effective date." },
           { "type": "p", "text": "We announce material changes on this page at least 14 days before they take effect, unless a change is required by law." },
-          { "type": "callout", "tone": "important", "title": "Planned changes from 20 December 2026", "text": "This policy will then: state expressly that it also covers online greetings delivered by link, and that “card” also means an online greeting’s private link and QR code; state our response times for your requests (10 working days; a request to restrict (block) processing: 3 working days; in special cases up to 10 more working days, with reasons) and that requests are free of charge; and mention that if you live in another country, you may also complain to that country’s data protection authority. These changes do not change what data we collect, why we use it, who receives it or how long we keep it. Until then, the text on this page applies." }
+          { "type": "callout", "tone": "important", "title": "Planned changes", "text": "From {{merchant.privacyNextEffectiveDate}} this policy will: state expressly that it also covers online greetings delivered by link, and that “card” also means an online greeting’s private link and QR code; state our response times for your requests (10 working days; a request to restrict (block) processing: 3 working days; in special cases up to 10 more working days, with reasons) and that requests are free of charge; and mention that if you live in another country, you may also complain to that country’s data protection authority. These changes do not change what data we collect, why we use it, who receives it or how long we keep it. Until then, the text on this page applies." }
         ]
       }
     ]
@@ -778,11 +779,11 @@
             "items": [
               "A QR Starr card is a physical card with a QR code, which you receive from one of our partner shops.",
               "An online greeting is created directly on qrapp.ge, without a physical card. After activation you receive a private link, its QR code and a printable card (PDF), which you can send or print yourself.",
-              "In these terms, “card” also means the private link and QR code of an online greeting.",
-              "By scanning an unused card you can create a **digital greeting**: a written message, up to {{fact.photoCount}} photos, one video and one voice note, in a design you choose.",
+              "In these terms, “card” also means the private link and QR code of an online greeting. The card you pay with is called your “bank card”.",
+              "By scanning an unused card, or by starting an online greeting on qrapp.ge, you can create a **digital greeting**: a written message, up to {{fact.photoCount}} photos, one video and one voice note, in a design you choose.",
               "To make the greeting available on the card you pay a one-time **activation fee**, shown in Georgian lari (GEL) before you pay.",
-              "The greeting is delivered digitally and immediately: it is activated on the card as soon as payment is confirmed. The recipient opens it by scanning the same card, straight away or, if you chose an opening date and time, from that moment.",
-              "You can also add a link to a song on Spotify, YouTube or YouTube Music. The song stays on that service and opens there; QR Starr does not play, copy or sell it."
+              "The greeting is delivered digitally and immediately: it is activated on the card as soon as payment is confirmed. The recipient opens it by scanning the same card or opening its link, straight away or, if you chose an opening date and time, from that moment.",
+              "You can also add a link to a song on Spotify, YouTube or YouTube Music. The song stays on that service: it opens there or, where available, plays in that service’s official player inside the greeting after a tap. QR Starr does not host, copy or sell it."
             ]
           },
           { "type": "p", "text": "What a greeting can hold, and its limits, are described on [How it works](/how-it-works)." }
@@ -822,7 +823,7 @@
               "If you are charged twice for the same greeting, or for a greeting that could not be activated, the extra payment is returned (see [Delivery and refunds](/delivery-and-refunds))."
             ]
           },
-          { "type": "p", "text": "Payment is made on the secure payment page of JSC Bank of Georgia, which processes the payment for us. You can use any payment method the bank offers on that page. Card details are entered only on the bank’s page; QR Starr never receives or stores them. What payment information we receive from the bank, and why we keep it, is explained in our [Privacy Policy](/privacy)." }
+          { "type": "p", "text": "Payment is made on the secure payment page of JSC Bank of Georgia, which processes the payment for us. You can use any payment method the bank offers on that page. Bank card details are entered only on the bank’s page; QR Starr never receives or stores them. What payment information we receive from the bank, and why we keep it, is explained in our [Privacy Policy](/privacy)." }
         ]
       },
       {
@@ -868,11 +869,11 @@
         "blocks": [
           {
             "type": "p",
-            "text": "A greeting may include a link to a song on Spotify, YouTube or YouTube Music. The song stays on that service and opens there, under that service's own terms. We don't play, copy or sell it, and we can't guarantee that it stays available there."
+            "text": "A greeting may include a link to a song on Spotify, YouTube or YouTube Music. The song stays on that service, under that service's own terms: it opens there or, where available, plays in that service's official embedded player inside the greeting once the viewer taps it, streamed by that service. We don't host, copy or sell it, and we can't guarantee that it stays available there."
           },
           {
             "type": "p",
-            "text": "For YouTube and YouTube Music links we use YouTube API Services to show the video's title, channel and thumbnail. By adding or opening a YouTube link in a greeting, you agree to be bound by the [YouTube Terms of Service](https://www.youtube.com/t/terms)."
+            "text": "For YouTube and YouTube Music links we use YouTube API Services to show the video's title, channel and thumbnail. For Spotify links we use Spotify's public oEmbed service to show the song's title and cover. By adding or opening a YouTube link in a greeting, you agree to be bound by the [YouTube Terms of Service](https://www.youtube.com/t/terms)."
           }
         ]
       },
@@ -906,7 +907,7 @@
         "title": "Moderation",
         "blocks": [
           { "type": "p", "text": "We may block a greeting that breaks these terms or the law, or when an authority lawfully requires it. A blocked greeting no longer opens from its card. To report a greeting, email {{merchant.supportEmail}} with the card’s link." },
-          { "type": "p", "text": "Each case is assessed individually and fairly, taking into account what happened and the applicable law. Whether any part of the activation fee is returned when a greeting is blocked is decided in the same way. Blocking a greeting never limits the rights you have under consumer protection law." }
+          { "type": "p", "text": "Each case is assessed individually and fairly, taking into account what happened and the applicable law. Whether the activation fee is refunded when a greeting is blocked is decided in the same way; a refund is always of the full fee. Blocking a greeting never limits the rights you have under consumer protection law." }
         ]
       },
       {
@@ -914,7 +915,7 @@
         "title": "Service availability",
         "blocks": [
           { "type": "p", "text": "We work to keep greetings available at all times, but we can’t guarantee uninterrupted access. The service may be briefly unavailable for maintenance or because of a fault." },
-          { "type": "p", "text": "Activation and access are different. **Activation** happens when our server has verified your payment. **Access** is when the recipient can open the greeting by scanning the card: straight away, or from the opening date and time you chose. An activated greeting opens **for 12 months after activation**. The 12 months count from activation, not from the opening time, so a later opening time leaves less time to view it; an opening time can be set at most 360 days ahead. After that period the greeting no longer opens from the card. The end of this period does not mean your data is deleted automatically: see our [Privacy Policy](/privacy) for how data is kept." },
+          { "type": "p", "text": "Activation and access are different. **Activation** happens when our server has verified your payment. **Access** is when the recipient can open the greeting by scanning the card or opening its link: straight away, or from the opening date and time you chose. An activated greeting opens **for 12 months after activation**. The 12 months count from activation, not from the opening time, so a later opening time leaves less time to view it; an opening time can be set at most 360 days ahead of the moment you set it. After that period the greeting no longer opens from the card. The end of this period does not mean your data is deleted automatically: see our [Privacy Policy](/privacy) for how data is kept." },
           { "type": "p", "text": "If your payment went through but a technical fault on our side means the greeting was not activated or does not open, we check the payment and the activation and try to restore access without charging you again. If delivery cannot be restored, we refund the full amount. See [Delivery and Refunds](/delivery-and-refunds)." },
           { "type": "p", "text": "In that case, contact us. If we cannot restore access within 5 business days, we refund the activation fee in full." }
         ]

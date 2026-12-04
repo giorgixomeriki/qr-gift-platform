@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { publicPageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
-import { resolveMerchantToken } from "@/lib/merchant/info";
+import { effectiveDateOf, resolveMerchantToken, type LegalPolicy } from "@/lib/merchant/info";
 import { analyseSections, publishableSections, sectionsSchema } from "@/lib/site/document";
 import { legalPackageInEffect } from "@/lib/site/legal-readiness";
 import { getSiteContext } from "./context";
@@ -42,7 +42,8 @@ export async function DocumentPage({
 
   const unpublished = analysis.merchantTokens.filter((tok) => resolveMerchantToken(ctx.merchant, tok, ctx.locale).value === null);
   const isPolicy = POLICIES.includes(namespace);
-  const effectiveDate = ctx.merchant.values.legalEffectiveDate;
+  // Each policy has its own effective date (LEGAL_EFFECTIVE_DATE_<POLICY>, else LEGAL_EFFECTIVE_DATE).
+  const effectiveDate = isPolicy ? effectiveDateOf(ctx.merchant, namespace as LegalPolicy) : ctx.merchant.values.legalEffectiveDate;
   const markers = analysis.reviews + analysis.decisions.length;
   const isDraft = markers > 0 || unpublished.length > 0 || (isPolicy && !effectiveDate);
 

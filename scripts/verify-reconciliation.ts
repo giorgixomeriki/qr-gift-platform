@@ -64,6 +64,7 @@ async function main() {
     BOG_WEBHOOK_SIGNING_KEY: publicKey.export({ type: "spki", format: "pem" }).toString(),
     CHECKOUT_ENABLED: "true",
     LEGAL_EFFECTIVE_DATE: "2026-01-01", // real checkout needs the policies in force (checkout-gate.ts)
+    LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE: "2999-12-31", // 2-step release: the dated privacy announcement (any date >= T0 + 15)
     BOG_REFUNDS_ENABLED: "true",
   });
   // The real policy copy still carries lawyer/owner notes, so the legal-readiness

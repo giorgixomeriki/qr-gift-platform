@@ -30,6 +30,7 @@ function check(name: string, ok: boolean, detail?: unknown) {
 const PILOT = "00794e0b-9d14-4529-8c05-8a43f9bfb781";
 const OTHER = "11111111-1111-4111-8111-111111111111";
 const MERCHANT: Record<string, string> = {
+  LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE: "2999-12-31", // 2-step release: the dated privacy announcement (any date >= T0 + 15)
   MERCHANT_LEGAL_NAME_KA: "ი/მ ტესტი", MERCHANT_LEGAL_NAME_EN: "IE Test", MERCHANT_ENTITY_TYPE: "IE",
   MERCHANT_ID_CODE: "01234567890", MERCHANT_PUBLISH_ID_CODE: "owner-approved",
   MERCHANT_LEGAL_ADDRESS_KA: "თბილისი, ტესტის ქ. 1", MERCHANT_LEGAL_ADDRESS_EN: "1 Test St, Tbilisi", MERCHANT_PUBLISH_LEGAL_ADDRESS: "owner-approved",

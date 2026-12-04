@@ -72,6 +72,7 @@ async function main() {
     CHECKOUT_PILOT_PRICE_MINOR: "100",
     BOG_REFUNDS_ENABLED: "false",
     LEGAL_EFFECTIVE_DATE: "2026-01-01",
+    LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE: "2999-12-31", // 2-step release: the dated privacy announcement (any date >= T0 + 15)
   });
   // The real policy copy still carries lawyer/owner notes, so the legal-readiness
   // gate keeps real checkout closed; these suites test the money path, so they

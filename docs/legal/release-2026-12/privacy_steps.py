@@ -1,26 +1,22 @@
 # -*- coding: utf-8 -*-
-"""Two-step privacy release (Privacy §14: material changes announced >= 14 days ahead).
+"""Two-step privacy release (Privacy §14: material changes announced >= 14 full days ahead).
 
-  python3 -I docs/legal/release-2026-12/privacy_steps.py <repo> step1 <T0> <T14>
-      Privacy text = the live text (f8054a2) + an announcement of the planned changes taking effect on <T14>.
-  python3 -I docs/legal/release-2026-12/privacy_steps.py <repo> step2 <T0> <T14>
-      Applies the announced changes and removes the announcement (deploy on/after <T14>, with LEGAL_EFFECTIVE_DATE=<T14>).
+  python3 -I docs/legal/release-2026-12/privacy_steps.py <repo> step1
+      Privacy text = the live text + an announcement of the planned changes. The announcement's date is
+      the env value LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE ({{merchant.privacyNextEffectiveDate}}): set it at
+      the T0 deploy to T0 + 15 calendar days. lib/merchant/info.ts refuses an earlier date, and while it
+      is unset or refused the policies do not read as in effect (fail closed).
+  python3 -I docs/legal/release-2026-12/privacy_steps.py <repo> step2
+      Applies the announced changes and removes the announcement (deploy on/after T14 with
+      LEGAL_EFFECTIVE_DATE_PRIVACY=<T14>; unset LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE).
+  unstep1 / revert-to-live: the inverses, for re-planning.
 
-Dates as YYYY-MM-DD. Every edit must match exactly once, otherwise nothing is written.
+Every edit must match exactly once, otherwise nothing is written.
 Terms, Delivery/Refunds and the checkout consent are not touched here (they apply to new orders from T0).
 """
-import json, sys, datetime
+import json, sys
 
-root, step, t0, t14 = sys.argv[1:5]
-d0, d14 = datetime.date.fromisoformat(t0), datetime.date.fromisoformat(t14)
-# Privacy §14: "at least 14 days before they take effect". Counted as 14 FULL days: neither the day of
-# publication (T0) nor the day of effect (T14) counts, so T14 >= T0 + 15.
-assert (d14 - d0).days - 1 >= 14, "at least 14 full days must lie between publication (T0) and effect (T14): T14 >= T0 + 15"
-
-KA_MONTHS = ["იანვრიდან", "თებერვლიდან", "მარტიდან", "აპრილიდან", "მაისიდან", "ივნისიდან", "ივლისიდან", "აგვისტოდან", "სექტემბრიდან", "ოქტომბრიდან", "ნოემბრიდან", "დეკემბრიდან"]
-EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-ka_from = f"{d14.year} წლის {d14.day} {KA_MONTHS[d14.month - 1]}"
-en_from = f"{d14.day} {EN_MONTHS[d14.month - 1]} {d14.year}"
+root, step = sys.argv[1:3]
 
 # (live text, text after the change) — the three privacy amendments of the 2026-12-04 review (A1, A4, A5).
 CHANGES = {
@@ -44,18 +40,18 @@ CHANGES = {
 
 LEAD_END = {"en": "and the rights you have.", "ka": "და რა უფლებები გაქვთ."}
 POINTER = {
-    "en": f" Planned changes from {en_from} are announced in “Changes to this policy” below.",
-    "ka": f" {ka_from} დაგეგმილი ცვლილებების შესახებ იხილეთ ქვემოთ, ნაწილში „ცვლილებები ამ პოლიტიკაში“.",
+    "en": " Planned changes to this policy are announced in “Changes to this policy” below.",
+    "ka": " ამ პოლიტიკის დაგეგმილი ცვლილებების შესახებ იხილეთ ქვემოთ, ნაწილში „ცვლილებები ამ პოლიტიკაში“.",
 }
 LAST_P = {
     "en": '{ "type": "p", "text": "We announce material changes on this page at least 14 days before they take effect, unless a change is required by law." }',
     "ka": '{ "type": "p", "text": "არსებითი ცვლილებების შესახებ ამ გვერდზე გაცნობებთ ძალაში შესვლამდე არანაკლებ 14 დღით ადრე, გარდა იმ შემთხვევისა, როცა ცვლილებას კანონი მოითხოვს." }',
 }
 NOTICE = {
-    "en": {"type": "callout", "tone": "important", "title": f"Planned changes from {en_from}",
-           "text": "This policy will then: state expressly that it also covers online greetings delivered by link, and that “card” also means an online greeting’s private link and QR code; state our response times for your requests (10 working days; a request to restrict (block) processing: 3 working days; in special cases up to 10 more working days, with reasons) and that requests are free of charge; and mention that if you live in another country, you may also complain to that country’s data protection authority. These changes do not change what data we collect, why we use it, who receives it or how long we keep it. Until then, the text on this page applies."},
-    "ka": {"type": "callout", "tone": "important", "title": f"დაგეგმილი ცვლილებები {ka_from}",
-           "text": "ამ პოლიტიკაში: პირდაპირ ჩაიწერება, რომ ის ბმულით მიწოდებულ ონლაინ მილოცვასაც მოიცავს და რომ „ბარათი“ ონლაინ მილოცვის პირად ბმულსა და QR კოდსაც ნიშნავს; მიეთითება თქვენს მოთხოვნებზე პასუხის ვადები (10 სამუშაო დღე; დამუშავების შეზღუდვის (დაბლოკვის) მოთხოვნაზე — 3 სამუშაო დღე; განსაკუთრებულ შემთხვევებში დამატებით არაუმეტეს 10 სამუშაო დღე, მიზეზის მითითებით) და რომ მოთხოვნა უფასოა; ასევე აღინიშნება, რომ თუ სხვა ქვეყანაში ცხოვრობთ, შესაძლოა ამ ქვეყნის პერსონალურ მონაცემთა დაცვის ორგანოსაც მიმართოთ. ეს ცვლილებები არ ცვლის, რა მონაცემებს ვაგროვებთ, რისთვის ვიყენებთ, ვის გადაეცემა ან რამდენ ხანს ვინახავთ. მანამდე მოქმედებს ამ გვერდზე მოცემული ტექსტი."},
+    "en": {"type": "callout", "tone": "important", "title": "Planned changes",
+           "text": "From {{merchant.privacyNextEffectiveDate}} this policy will: state expressly that it also covers online greetings delivered by link, and that “card” also means an online greeting’s private link and QR code; state our response times for your requests (10 working days; a request to restrict (block) processing: 3 working days; in special cases up to 10 more working days, with reasons) and that requests are free of charge; and mention that if you live in another country, you may also complain to that country’s data protection authority. These changes do not change what data we collect, why we use it, who receives it or how long we keep it. Until then, the text on this page applies."},
+    "ka": {"type": "callout", "tone": "important", "title": "დაგეგმილი ცვლილებები",
+           "text": "ცვლილებები ძალაში შევა: {{merchant.privacyNextEffectiveDate}}. ამ თარიღიდან ამ პოლიტიკაში: პირდაპირ ჩაიწერება, რომ ის ბმულით მიწოდებულ ონლაინ მილოცვასაც მოიცავს და რომ „ბარათი“ ონლაინ მილოცვის პირად ბმულსა და QR კოდსაც ნიშნავს; მიეთითება თქვენს მოთხოვნებზე პასუხის ვადები (10 სამუშაო დღე; დამუშავების შეზღუდვის (დაბლოკვის) მოთხოვნაზე — 3 სამუშაო დღე; განსაკუთრებულ შემთხვევებში დამატებით არაუმეტეს 10 სამუშაო დღე, მიზეზის მითითებით) და რომ მოთხოვნა უფასოა; ასევე აღინიშნება, რომ თუ სხვა ქვეყანაში ცხოვრობთ, შესაძლოა ამ ქვეყნის პერსონალურ მონაცემთა დაცვის ორგანოსაც მიმართოთ. ეს ცვლილებები არ ცვლის, რა მონაცემებს ვაგროვებთ, რისთვის ვიყენებთ, ვის გადაეცემა ან რამდენ ხანს ვინახავთ. მანამდე მოქმედებს ამ გვერდზე მოცემული ტექსტი."},
 }
 
 
@@ -91,4 +87,4 @@ for l in ("en", "ka"):
         raise SystemExit("step must be revert-to-live, step1, unstep1 or step2")
     json.loads(s)
     open(p, "w", encoding="utf-8").write(s)
-print(step, "applied", en_from)
+print(step, "applied")

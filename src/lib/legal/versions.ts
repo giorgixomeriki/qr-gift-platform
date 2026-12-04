@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { parseInline, type InlineNode } from "@/lib/site/inline";
 import { publishableSections, sectionsSchema, type Block, type Section } from "@/lib/site/document";
 import { getProductFacts } from "@/lib/site/facts";
-import { resolveMerchantToken, type MerchantInfo } from "@/lib/merchant/info";
+import { effectiveDateOf, resolveMerchantToken, type MerchantInfo } from "@/lib/merchant/info";
 import kaSite from "@/messages/site/ka.json";
 import enSite from "@/messages/site/en.json";
 import kaMessages from "@/messages/ka.json";
@@ -111,7 +111,7 @@ export function policyText(kind: PolicyKind, locale: LegalLocale, info: Merchant
   const text = (s: string) => flattenInline(parseInline(s), ctx);
   const isSet = (tok: Parameters<typeof resolveMerchantToken>[1]) => resolveMerchantToken(info, tok, locale).value !== null;
   const sections: Section[] = publishableSections(sectionsSchema.parse(doc.sections), isSet);
-  const lines = [`# ${text(doc.title)}`, `effective: ${info.values.legalEffectiveDate ?? "none"}`];
+  const lines = [`# ${text(doc.title)}`, `effective: ${effectiveDateOf(info, kind) ?? "none"}`];
   if (doc.lead) lines.push(text(doc.lead));
   sections.forEach((s, i) => {
     lines.push(`## ${i + 1}. ${text(s.title)}`);
