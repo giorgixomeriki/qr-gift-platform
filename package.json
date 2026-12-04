@@ -78,7 +78,8 @@
     "verify:m1-pilot-price": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-m1-pilot-price.ts",
     "drill:free-tier": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/drill-free-tier-payments.ts",
     "verify:data-api-lockdown": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-data-api-lockdown.ts",
-    "verify:marketplace": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-marketplace.ts"
+    "verify:marketplace": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-marketplace.ts",
+    "verify:recovery-redirect": "node ./node_modules/.bin/tsx scripts/verify-recovery-redirect.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
