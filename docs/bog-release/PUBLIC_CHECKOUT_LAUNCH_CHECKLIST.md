@@ -9,7 +9,7 @@ Prepared 2026-12-04.
 
 | # | Gate | Evidence / how to check | Status |
 |---|---|---|---|
-| A1 | **Pilot payment PASS** (qr-45, card `bc92d1b1…`, real price) | `m1-verify.sql` all `t`. Consent query: 3 legal_texts rows, eff 2026-12-04, hash_ok. BOG receipt completed. Pilot vars removed | ☐ |
+| A1 | **Pilot payment:** the attempt on 2026-12-04 was **not completed** (order 966e82df expired at BOG at 11:36:13Z; no charge). The owner decided: **no further pilot payment now**. Already proven in prod: the BOG path (M1 1.00 GEL, 2026-11-26) and the **new 0036 consent path** (the 11:05Z consent: 4 hashes OK, eff 2026-12-04, privacy notice present). **Not yet proven in prod:** a 0036-era *paid* confirmation download, and a 10 GEL charge. Owner accepts, or the first customer order is watched live as the proof | consent ✅ / payment ☐ owner decision |
 | A2 | **BOG commercial terms in writing** (limits 500 / 1,000 / 5,000 + 5,000, foreign cards, 100 GEL cap removed) | Owner's BOG email of 2026-12-04, recorded by qr-45 | ✅ (owner) |
 | A3 | **Admin MFA restored** on the new phone; pause env removed | `admin-access.ts status` → 1 authorized factor, 0 unauthorized, no grant | ☐ |
 | A4 | **Alerts live:** Telegram test message received; healthchecks.io "up"; deploy of `feat/payment-alerts-telegram` smoke-tested | `docs/ops/PAYMENT_MONITORING.md` §7 | ☐ |
