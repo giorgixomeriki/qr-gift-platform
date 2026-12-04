@@ -2,18 +2,34 @@
 
 > ნაბიჯი 2 ორეტაპიანი იურიდიული რელიზიდან (`LEGAL_RELEASE_PLAN_KA.md`). **მიგრაცია არ სჭირდება.** არ ცვლის: ფასებს, საკომისიოს, checkout-ს, refund-ებს, Marketplace-ს, მუსიკას, ხმას ან ონლაინ მილოცვას. საჭიროებს მფლობელის ცალკე თანხმობას (D5).
 
+## კონკრეტული მნიშვნელობები (T0 გამოქვეყნდა 2026-12-04)
+
+| | მნიშვნელობა |
+|---|---|
+| T0 (გამოქვეყნება, production) | **2026-12-04**, 2e850a0, `dep-dc99cqutlv9c738cn8ag`, 10:35Z |
+| T14 (ძალაში შესვლა) | **2026-12-19** = T0 + 15 (14 სრული დღე: 12-05 … 12-18) |
+| ყველაზე ადრეული deploy | **2026-12-19 00:00 თბილისის დროით = 2026-12-18 20:00Z** |
+| ბაზა T14 ბრენჩისთვის | `release/legal-2026-12-04` (2e850a0) ან ის, რაც მაშინ production-შია (`feat/render-low-cost-hosting`) — **არასოდეს** უფრო ძველი |
+| Env T14-ზე, deploy-თან ერთად | `LEGAL_EFFECTIVE_DATE_PRIVACY=2026-12-19`; `LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE` წაიშალოს |
+| Env, რომელიც არ იცვლება | `LEGAL_EFFECTIVE_DATE=2026-11-27`, `LEGAL_EFFECTIVE_DATE_TERMS=2026-12-04`, `LEGAL_EFFECTIVE_DATE_REFUNDS=2026-12-04`, `CHECKOUT_*`, `BOG_*`, Marketplace |
+| თანხმობა | **D5 — მფლობელის ცალკე თანხმობა**; გადახდების სესიასთან (BOG launch) Render-ის ფანჯრის შეთანხმება, env-ის ცვლილებები ერთდროულად არა |
+
+⚠️ **თანმიმდევრობა:** ჯერ ახალი კოდი (step2), შემდეგ ან ამავე ოპერაციაში env. თუ `LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE` წაიშლება, სანამ step1-ის ტექსტი ჯერ კიდევ live-ია, გაფრთხილება ქრება და პოლიტიკები „ძალაში არ“ ჩაითვლება (checkout-ის მზადყოფნა ჩავარდება — fail closed). ამიტომ: Render-ზე ჯერ `LEGAL_EFFECTIVE_DATE_PRIVACY=2026-12-19` (ძველი კოდი step1 ტექსტით კვლავ სწორად მუშაობს), შემდეგ push/deploy step2, deploy-ის live-ის შემდეგ `LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE` წაშლა (step2 ტექსტი მას აღარ იყენებს).
+
+**Health checks T14-ის შემდეგ (მხოლოდ წაკითხვით):** `/privacy`, `/en/privacy` — გაფრთხილება არ ჩანს, „ძალაშია 19 დეკემბერი 2026“, A1/A4/A5 ჩანს; `/terms`, `/delivery-and-refunds` — თარიღი 4 დეკემბერი უცვლელი; sitemap 200; `/api/health` 200; ბაზა: ledger, ფასები, შეკვეთები უცვლელი.
+
 ## 0. წინაპირობები (ყველა უნდა შესრულდეს)
 
 1. ნაბიჯი 1 (T0) production-შია: გაფრთხილება „დაგეგმილი ცვლილებები“ T14-ის თარიღით (`LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE`) ჩანს `/privacy` და `/en/privacy` გვერდებზე.
 2. გაფრთხილება ჩანდა **მთელი პერიოდის განმავლობაში**, T0-დან. თუ გვერდი ან გაფრთხილება ერთ დღეზე მეტხანს არ ჩანდა, ვადა თავიდან იწყება.
-3. **14 სრული დღე:** T14 ≥ T0 + 15. არც გამოქვეყნების დღე, არც ძალაში შესვლის დღე არ ითვლება. მაგალითად, T0 = 2026-12-07 ⇒ T14 ≥ 2026-12-22. ნაკლებ თარიღს აპლიკაცია უარყოფს (`lib/merchant/info.ts`, ტესტი E5).
+3. **14 სრული დღე:** T14 ≥ T0 + 15. არც გამოქვეყნების დღე, არც ძალაში შესვლის დღე არ ითვლება. T0 = 2026-12-04 ⇒ T14 = 2026-12-19. ნაკლებ თარიღს აპლიკაცია უარყოფს (`lib/merchant/info.ts`, ტესტი E5).
 4. Deploy **არა უადრეს T14-ის 00:00-ისა თბილისის დროით** (Asia/Tbilisi, UTC+4).
 5. იურისტის რაიმე შენიშვნა გაფრთხილების ტექსტზე T0–T14 პერიოდში ⇒ ჯერ შენიშვნა, შემდეგ T14.
 
 ## 1. მომზადება (T14-მდე, ლოკალურად)
 
 ```bash
-git switch -c release/legal-t14 <ნაბიჯი 1-ის production commit>
+git switch -c release/legal-t14 origin/feat/render-low-cost-hosting   # მიმდინარე production, ≥ 2e850a0
 python3 -I docs/legal/release-2026-12/privacy_steps.py . step2
 npm run verify:site-content          # 65/65 უნდა იყოს
 npm run verify:legal-versions        # A/B; C ლოკალურ ბაზაზე; D dev სერვერით (RENDER_BASE_URL)
@@ -30,7 +46,7 @@ git diff --stat                      # მხოლოდ src/messages/site/{ka,
 
 ## 2. Deploy (T14, D5-ის თანხმობის შემდეგ)
 
-1. Render: **ერთ ოპერაციაში** `LEGAL_EFFECTIVE_DATE_PRIVACY=<T14>`, `LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE` წაშლა + deploy `release/legal-t14`. ახალი ტექსტი ძველი თარიღით არ უნდა გამოჩნდეს და არც პირიქით.
+1. Render, თანმიმდევრობით (იხ. ზემოთ ⚠️): (ა) `LEGAL_EFFECTIVE_DATE_PRIVACY=2026-12-19`; (ბ) push `release/legal-t14` → `feat/render-low-cost-hosting` (autodeploy); (გ) deploy live-ის შემდეგ `LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE` წაშლა. (ა)-დან (ბ)-მდე გვერდზე ჩანს step1 ტექსტი 19 დეკემბრის თარიღით — სწორია, რადგან ეს ის დღეა, როცა ცვლილებები ძალაში შედის. თუ (ბ)-ს build ჩავარდა, (ა) დაუყოვნებლივ დაბრუნდეს `2026-12-04`-ზე: ძველი ტექსტი ახალი თარიღით არ უნდა დარჩეს.
 2. `CHECKOUT_ENABLED`, `BOG_REFUNDS_ENABLED`, Marketplace-ისა და ონლაინ მილოცვის flag-ები **არ იცვლება**.
 
 ## 3. Deploy-ის შემდეგ
@@ -45,6 +61,6 @@ git diff --stat                      # მხოლოდ src/messages/site/{ka,
 
 ## 4. Rollback
 
-- წინა deploy (ნაბიჯი 1) + `LEGAL_EFFECTIVE_DATE_PRIVACY=<T0-ის მნიშვნელობა>` + `LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE=<T14>`, **ერთ ოპერაციაში**.
+- ჯერ env: `LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE=2026-12-19` + `LEGAL_EFFECTIVE_DATE_PRIVACY=2026-12-04`, შემდეგ წინა deploy (ნაბიჯი 1, მაგ. `dep-dc99cqutlv9c738cn8ag`).
 - ⚠️ ამით კონფიდენციალურობის ახალი ტექსტი უქმდება ძალაში შესვლის შემდეგ. ეს თავისთავად ცვლილებაა და აუცილებელია მისი გამოცხადება გვერდზე.
 - `legal_texts` არ იცვლება და არ იშლება: T14-ის შემდეგ გაცემული თანხმობების მტკიცებულება რჩება.
