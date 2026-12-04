@@ -6,7 +6,7 @@ import { recordAuditLog } from "@/lib/audit";
 import { logServerError } from "@/lib/log";
 import { enforceRateLimit, RateLimitedError } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getAdminAccess } from "./admin";
+import { getAdminAccess, getRecoveryStepUp } from "./admin";
 import { updateAdminMfaPolicy } from "./admin-mfa-policy";
 
 /**
@@ -112,6 +112,25 @@ export async function verifyMfaChallengeAction(factorId: string, code: string): 
     return await verifyCode(factorId, code, new Set(factors.map((f) => f.id)), user.id, "ADMIN_MFA_VERIFIED");
   } catch (err) {
     return failure("adminMfaVerify", err);
+  }
+}
+
+/**
+ * Password recovery for an admin with MFA. A recovery link only proves the
+ * mailbox (aal1), and Supabase refuses a password change on aal1 once a factor
+ * is verified (insufficient_aal). This raises the recovery session to aal2 with
+ * a real TOTP code against one of the admin's own authorized factors: the same
+ * check as sign-in, same rate limit and audit, nothing skipped. It is separate
+ * from verifyMfaChallengeAction because during an MFA pause that action is
+ * refused (access is GRANTED_MFA_PAUSED), yet the password change still needs aal2.
+ */
+export async function verifyRecoveryMfaAction(factorId: string, code: string): Promise<MfaResult> {
+  try {
+    const stepUp = await getRecoveryStepUp();
+    if (!stepUp) return { ok: false, error: "FORBIDDEN" };
+    return await verifyCode(factorId, code, new Set(stepUp.factors.map((f) => f.id)), stepUp.user.id, "ADMIN_MFA_VERIFIED_RECOVERY");
+  } catch (err) {
+    return failure("adminMfaRecoveryVerify", err);
   }
 }
 

@@ -285,6 +285,52 @@ async function main() {
   check("7c. a password-reset link is a valid sign-in", recovered.error === null, recovered.error?.message);
   check("7d. …but cannot skip MFA", (await access(recoveryJar)) === "MFA_CHALLENGE", await access(recoveryJar));
 
+  // Regression 2026-12-04: the reset page called updateUser on the aal1
+  // recovery session and Auth answered insufficient_aal, so an admin with MFA
+  // could never set a new password. A separate admin, so this neither spends
+  // the main admin's code budget nor ends its sessions.
+  const recoverId = await createUser("recover");
+  await pg`insert into admin_users (user_id) values (${recoverId})`;
+  const recoverGrant = grant("recover");
+  if (!recoverGrant.ok) throw new Error(`recover grant failed: ${recoverGrant.out}`);
+  const recoverFirst = await signIn("recover");
+  const recoverEnroll = await actions.startMfaEnrollmentAction();
+  if (!recoverEnroll.ok) throw new Error(`recover enrollment failed: ${recoverEnroll.error}`);
+  const recoverConfirm = await actions.confirmMfaEnrollmentAction(recoverEnroll.factorId, totp(recoverEnroll.secret));
+  if (!recoverConfirm.ok) throw new Error(`recover enrollment confirm failed: ${recoverConfirm.error}`);
+  await sleep(30);
+  const { data: recoverLink } = await authAdmin.auth.admin.generateLink({ type: "recovery", email: email("recover") });
+  const resetJar = new Jar();
+  currentJar = resetJar;
+  const resetSession = await (await createSupabaseServerClient()).auth.verifyOtp({ type: "recovery", token_hash: recoverLink.properties!.hashed_token });
+  await sleep(30);
+  check("7e. recovery link signs the MFA admin in at aal1", resetSession.error === null && (await getSessionAssurance())?.aal === "aal1", resetSession.error?.message);
+  const recoveryPassword = `verify-${RUN}-recovered-2`;
+  const aal1Update = await (await createSupabaseServerClient()).auth.updateUser({ password: recoveryPassword });
+  check("7f. Auth refuses the new password at aal1 (insufficient_aal)", aal1Update.error?.code === "insufficient_aal", aal1Update.error?.code);
+  check("7g. the reset page asks this session for a code", (await adminLib.getRecoveryStepUp())?.factors[0]?.id === recoverEnroll.factorId);
+  const recoveryWrong = await actions.verifyRecoveryMfaAction(recoverEnroll.factorId, wrongCode(recoverEnroll.secret));
+  check("7h. recovery step-up rejects a wrong code", !recoveryWrong.ok && recoveryWrong.error === "INVALID_CODE", recoveryWrong);
+  const recoveryForeign = await actions.verifyRecoveryMfaAction(retry.factorId, totp(retry.secret));
+  check("7i. recovery step-up rejects another admin's factor", !recoveryForeign.ok && recoveryForeign.error === "FORBIDDEN", recoveryForeign);
+  await sleep(30_000 - (Date.now() % 30_000) + 500); // the enrollment code can't be replayed
+  const recoveryStepUp = await actions.verifyRecoveryMfaAction(recoverEnroll.factorId, totp(recoverEnroll.secret));
+  await sleep(30);
+  check("7j. recovery step-up with a real code succeeds", recoveryStepUp.ok, recoveryStepUp);
+  check("7k. …and the recovery session is now aal2", (await getSessionAssurance())?.aal === "aal2", (await getSessionAssurance())?.aal);
+  check("7l. no more step-up once aal2", (await adminLib.getRecoveryStepUp()) === null);
+  const aal2Update = await (await createSupabaseServerClient()).auth.updateUser({ password: recoveryPassword });
+  check("7m. the new password is saved at aal2", aal2Update.error === null, aal2Update.error?.message);
+  const stepUpAgain = await actions.verifyRecoveryMfaAction(recoverEnroll.factorId, totp(recoverEnroll.secret));
+  check("7n. step-up is refused once already aal2", !stepUpAgain.ok && stepUpAgain.error === "FORBIDDEN", stepUpAgain);
+  check("7o. the password change ended the admin's other sessions", (await access(recoverFirst)) === "ANONYMOUS", await access(recoverFirst));
+  const newPasswordJar = await signIn("recover", new Jar(), recoveryPassword);
+  check("7p. sign-in with the new password still needs MFA", (await access(newPasswordJar)) === "MFA_CHALLENGE", await access(newPasswordJar));
+  currentJar = partnerJar;
+  check("7q. a non-admin session never gets the admin step-up", (await adminLib.getRecoveryStepUp()) === null);
+  await pg`delete from admin_users where user_id = ${recoverId}`;
+  currentJar = secondJar;
+
   console.log("\n--- 8. Backup authenticator ---");
   currentJar = secondJar;
   const backup = await actions.startMfaEnrollmentAction();

@@ -41,6 +41,19 @@ export function currentAdminMfaPause(now = Date.now()): AdminMfaPause {
   return pause;
 }
 
+/**
+ * Password recovery for an admin with MFA: the recovery link gives an aal1
+ * session, and Auth refuses a password change until it is aal2. Returns the
+ * session (with its authorized factors) when exactly that step-up is needed,
+ * otherwise null. Independent of an MFA pause, which never makes a session aal2.
+ */
+export async function getRecoveryStepUp(): Promise<{ user: SessionUser; factors: VerifiedFactor[] } | null> {
+  const session = await getSessionAssurance();
+  if (!session || session.aal !== "aal1" || session.factors.length === 0) return null;
+  if (!(await checkIsAdmin(session.user.id))) return null;
+  return { user: session.user, factors: session.factors };
+}
+
 export type AdminSession = { access: AdminAccess; user: SessionUser | null; factors: VerifiedFactor[]; authorizedFactorIds: Set<string> };
 
 /** The one place admin access is decided, from verified server-side facts only. */

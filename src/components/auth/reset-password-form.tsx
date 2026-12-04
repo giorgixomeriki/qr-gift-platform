@@ -49,6 +49,11 @@ export function ResetPasswordForm() {
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setPending(false);
 
+    if (updateError?.code === "insufficient_aal") {
+      // MFA is on and this session is aal1: the page asks for the code first.
+      window.location.reload();
+      return;
+    }
     if (updateError) {
       console.error("[resetPassword]", updateError.message);
       setError(

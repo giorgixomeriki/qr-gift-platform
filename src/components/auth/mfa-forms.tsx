@@ -9,6 +9,7 @@ import {
   confirmMfaEnrollmentAction,
   startMfaEnrollmentAction,
   verifyMfaChallengeAction,
+  verifyRecoveryMfaAction,
   type EnrollmentResult,
   type MfaErrorCode,
   type MfaResult,
@@ -113,7 +114,16 @@ export function MfaEnrollment({ doneHref, title, body, onCancel }: { doneHref: s
   );
 }
 
-export function MfaChallengeForm({ factors, doneHref }: { factors: { id: string; label: string }[]; doneHref: string }) {
+export function MfaChallengeForm({
+  factors,
+  doneHref,
+  purpose = "signIn",
+}: {
+  factors: { id: string; label: string }[];
+  doneHref: string;
+  /** "recovery": step up a password-recovery session so the new password can be saved. */
+  purpose?: "signIn" | "recovery";
+}) {
   const t = useTranslations("auth.mfa");
   const message = useMfaMessage();
   const [factorId, setFactorId] = useState(factors[0]?.id ?? "");
@@ -125,7 +135,7 @@ export function MfaChallengeForm({ factors, doneHref }: { factors: { id: string;
     e.preventDefault();
     setPending(true);
     setError(null);
-    const r = await verifyMfaChallengeAction(factorId, code);
+    const r = await (purpose === "recovery" ? verifyRecoveryMfaAction : verifyMfaChallengeAction)(factorId, code);
     if (r.ok) return goTo(doneHref);
     setPending(false);
     setCode("");
