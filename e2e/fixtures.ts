@@ -153,3 +153,13 @@ export async function analyticsEventsOf(publicToken: string) {
 export async function closeFixtures() {
   await sql.end();
 }
+
+/** Consent rows and charges (with their statuses) recorded for a card (superuser read; test only). */
+export async function consentAndPaymentCountsFor(publicToken: string) {
+  const [row] = await sql`
+    select
+      (select count(*) from checkout_consents c join orders o on o.id = c.order_id join qr_codes q on q.id = o.qr_code_id where q.public_token = ${publicToken})::int as consents,
+      (select coalesce(string_agg(p.status::text, ',' order by p.created_at), '') from payments p join orders o on o.id = p.order_id join qr_codes q on q.id = o.qr_code_id where q.public_token = ${publicToken}) as payments,
+      (select coalesce(string_agg(o.status::text, ',' order by o.created_at), '') from orders o join qr_codes q on q.id = o.qr_code_id where q.public_token = ${publicToken}) as orders`;
+  return { consents: row!.consents as number, payments: row!.payments as string, orders: row!.orders as string };
+}

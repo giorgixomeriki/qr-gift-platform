@@ -616,8 +616,23 @@ export function CheckoutStep({
   const linkGift = useIsLinkGift();
   const locale = useLocale();
   const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId, paidHref);
-  /** Explicit agreement to the terms; the Pay button stays disabled until it is given. */
+  /** Explicit agreement to the terms; no payment starts until it is given. */
   const [consent, setConsent] = useState(false);
+  /** Pay presses refused for missing consent: CheckoutConsent highlights the unticked boxes and scrolls to the first. */
+  const [consentAttempt, setConsentAttempt] = useState(0);
+  /** Never starts a payment without both consents (the server refuses one too). */
+  const onPay = () => {
+    if (failed || cancelled) {
+      // The consent boxes are hidden while retrying and come back unticked:
+      // start the parent's view of them over too, so Pay never runs past empty boxes.
+      setConsent(false);
+      setConsentAttempt(0);
+      return void retry();
+    }
+    if (!consent) return setConsentAttempt((n) => n + 1);
+    if (isTestPayments) return void pay("success");
+    void payReal();
+  };
   const isRetry = failed || cancelled;
   const amountLabel = summary ? formatMinorAmount(summary.grossAmountMinor, summary.currency, locale) : null;
   const items = [
@@ -794,12 +809,12 @@ export function CheckoutStep({
               </Notice>
             )}
             {error && <Notice tone="danger">{t("errorGeneric")}</Notice>}
-            {!isRetry && <CheckoutConsent onChange={setConsent} className="text-body-sm text-ink" />}
+            {!isRetry && <CheckoutConsent onChange={setConsent} attempt={consentAttempt} className="text-body-sm text-ink" />}
             <Button
               size="lg"
               block
-              onClick={() => (failed || cancelled ? retry() : isTestPayments ? pay("success") : void payReal())}
-              disabled={(!isRetry && !consent)}
+              onClick={onPay}
+              disabled={paying}
               loading={paying}
               loadingLabel={t("processing")}
               data-testid={failed || cancelled ? "checkout-retry" : "checkout-pay"}

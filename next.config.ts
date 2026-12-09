@@ -31,6 +31,16 @@ const nextConfig: NextConfig = {
   // Node: keep it a runtime require, not bundled, so its own data files and
   // font engine load as published.
   serverExternalPackages: ["pdfkit"],
+  // Metadata (favicon/app-icon links, <title>, robots) always in the initial
+  // <head>. By default Next 15.2+ streams metadata for every non-bot browser:
+  // on routes whose metadata resolves after the shell (not-found, the legal
+  // pages, /gift/{token}, …) the icon links were written into <body>.
+  // WebKit (Safari, every iOS browser, in-app QR scanners) takes the tab
+  // icon only from <head>, so those pages showed no QR STARR favicon. Matching
+  // every user agent turns streaming off: metadata is resolved before the
+  // first byte, as for search bots. Our generateMetadata functions only read
+  // translations or data the page itself loads, so this costs no extra work.
+  htmlLimitedBots: /.*/,
   async headers() {
     if (process.env.NODE_ENV !== "production") return [];
     return [

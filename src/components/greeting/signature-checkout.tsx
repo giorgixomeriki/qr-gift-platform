@@ -57,8 +57,23 @@ export function SignatureCheckout({
   const locale = useLocale();
   const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId, paidHref);
 
-  /** Explicit agreement to the terms; the Pay button stays disabled until it is given. */
+  /** Explicit agreement to the terms; no payment starts until it is given. */
   const [consent, setConsent] = useState(false);
+  /** Pay presses refused for missing consent: CheckoutConsent highlights the unticked boxes and scrolls to the first. */
+  const [consentAttempt, setConsentAttempt] = useState(0);
+  /** Never starts a payment without both consents (the server refuses one too). */
+  const onPay = () => {
+    if (failed || cancelled) {
+      // The consent boxes are hidden while retrying and come back unticked:
+      // start the parent's view of them over too, so Pay never runs past empty boxes.
+      setConsent(false);
+      setConsentAttempt(0);
+      return void retry();
+    }
+    if (!consent) return setConsentAttempt((n) => n + 1);
+    if (isTestPayments) return void pay("success");
+    void payReal();
+  };
   const isRetry = failed || cancelled;
   const amountLabel = summary ? formatMinorAmount(summary.grossAmountMinor, summary.currency, locale) : null;
   const contents = [
@@ -174,7 +189,7 @@ export function SignatureCheckout({
 
           {/* In the page flow, not in the sticky dock: two full consent sentences would
               make the dock cover a third of a phone screen and hide the order summary. */}
-          {!isRetry && <CheckoutConsent onChange={setConsent} className="sig-caption mt-6 mb-6" />}
+          {!isRetry && <CheckoutConsent onChange={setConsent} attempt={consentAttempt} className="sig-caption mt-6 mb-6" />}
 
           <Dock>
             {cancelled && (
@@ -197,8 +212,8 @@ export function SignatureCheckout({
             )}
             <SigAction
               className="sig-cta--pay"
-              onClick={() => (failed || cancelled ? retry() : isTestPayments ? pay("success") : void payReal())}
-              disabled={paying || (!isRetry && !consent)}
+              onClick={onPay}
+              disabled={paying}
               busy={paying}
               testId={failed || cancelled ? "checkout-retry" : "checkout-pay"}
             >

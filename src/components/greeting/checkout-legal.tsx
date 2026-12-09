@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { CheckoutSeller } from "@/lib/merchant/info";
 
@@ -92,22 +92,53 @@ function PolicyLinks() {
  *   2. the request for immediate activation and the acknowledgement that the
  *      right of withdrawal ends once the greeting is activated (digital
  *      content not on a physical medium).
- * onChange reports true only while both are ticked; the checkout screens keep
- * Pay disabled until then, and the server refuses a payment without both
- * (acceptCheckoutTerms), recording them against the order.
+ * onChange reports true only while both are ticked. The checkout screens
+ * never start a payment without both: a Pay press without them bumps
+ * `attempt` instead, and this component then scrolls to the first unticked
+ * box, outlines every unticked one in red and shows a localized message.
+ * Ticking a box clears its own highlight; the message goes once both are
+ * ticked. Nothing here ever ticks a box. The server still refuses a payment
+ * without both (acceptCheckoutTerms), recording them against the order.
  */
-export function CheckoutConsent({ onChange, className }: { onChange: (bothGiven: boolean) => void; className?: string }) {
+export function CheckoutConsent({ onChange, attempt = 0, className }: { onChange: (bothGiven: boolean) => void; attempt?: number; className?: string }) {
   const t = useTranslations("wizard.checkout.legal");
   const [terms, setTerms] = useState(false);
   const [activation, setActivation] = useState(false);
+  const termsRef = useRef<HTMLInputElement>(null);
+  const activationRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const showErrors = attempt > 0;
+  const missing = showErrors && !(terms && activation);
+
+  // Each refused Pay press (attempt increments) brings the first unticked box
+  // into view and focuses it. Reads the inputs themselves, not state, so a
+  // press made right after ticking never scrolls to a box that is now ticked.
+  useEffect(() => {
+    if (attempt === 0) return;
+    const first = [termsRef.current, activationRef.current].find((input) => input && !input.checked);
+    if (!first) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    first.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    first.focus({ preventScroll: true });
+  }, [attempt]);
+
+  const row = (invalid: boolean) =>
+    [
+      "-mx-2 flex items-start gap-2.5 rounded-lg border px-2 py-1.5 transition-colors",
+      invalid ? "border-danger bg-danger-soft/60" : "border-transparent",
+    ].join(" ");
   const box = "mt-0.5 size-5 shrink-0 accent-current";
   return (
-    <div className={["flex flex-col gap-3", className].filter(Boolean).join(" ")}>
-      <label className="flex items-start gap-2.5">
+    <div className={["flex flex-col gap-2", className].filter(Boolean).join(" ")} data-testid="checkout-consents">
+      <label className={row(showErrors && !terms)} data-invalid={showErrors && !terms ? "true" : undefined} data-testid="checkout-consent-row">
         <input
+          ref={termsRef}
           type="checkbox"
           className={box}
           checked={terms}
+          required
+          aria-invalid={showErrors && !terms ? true : undefined}
+          aria-describedby={showErrors && !terms ? errorId : undefined}
           onChange={(e) => {
             setTerms(e.target.checked);
             onChange(e.target.checked && activation);
@@ -116,11 +147,15 @@ export function CheckoutConsent({ onChange, className }: { onChange: (bothGiven:
         />
         <span>{t("consent")}</span>
       </label>
-      <label className="flex items-start gap-2.5">
+      <label className={row(showErrors && !activation)} data-invalid={showErrors && !activation ? "true" : undefined} data-testid="checkout-consent-activation-row">
         <input
+          ref={activationRef}
           type="checkbox"
           className={box}
           checked={activation}
+          required
+          aria-invalid={showErrors && !activation ? true : undefined}
+          aria-describedby={showErrors && !activation ? errorId : undefined}
           onChange={(e) => {
             setActivation(e.target.checked);
             onChange(terms && e.target.checked);
@@ -129,6 +164,11 @@ export function CheckoutConsent({ onChange, className }: { onChange: (bothGiven:
         />
         <span>{t("activationConsent")}</span>
       </label>
+      {missing && (
+        <p id={errorId} role="alert" className="flex items-start gap-1.5 font-medium text-danger" data-testid="checkout-consent-error">
+          {t("consentRequired")}
+        </p>
+      )}
     </div>
   );
 }

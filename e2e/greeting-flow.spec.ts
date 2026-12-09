@@ -67,12 +67,27 @@ test.describe("Sender greeting creation -> TEST checkout -> recipient reveal", (
     // No payment before explicit agreement to the terms.
     await expect(page.getByTestId("checkout-consent")).not.toBeChecked();
     await expect(page.getByTestId("checkout-consent-activation")).not.toBeChecked();
-    await expect(page.getByTestId("checkout-pay")).toBeDisabled();
+    // Pay without consent starts nothing: both rows turn red, the localized
+    // message appears, and the page stays on checkout with the boxes unticked.
+    await expect(page.getByTestId("checkout-consent-error")).toHaveCount(0);
+    await page.getByTestId("checkout-pay").click();
+    await expect(page.getByTestId("checkout-consent-error")).toHaveText("გადახდის გასაგრძელებლად აუცილებელია თანხმობის მონიშვნა.");
+    await expect(page.getByTestId("checkout-consent-row")).toHaveAttribute("data-invalid", "true");
+    await expect(page.getByTestId("checkout-consent-activation-row")).toHaveAttribute("data-invalid", "true");
+    await expect(page.getByTestId("checkout-consent")).toBeFocused();
+    await expect(page.getByTestId("checkout-consent")).not.toBeChecked();
+    await expect(page.getByTestId("checkout-step")).toBeVisible();
     await page.getByTestId("checkout-consent").check();
+    // Ticking a box clears its own highlight at once; the other stays red with the message.
+    await expect(page.getByTestId("checkout-consent-row")).not.toHaveAttribute("data-invalid");
+    await expect(page.getByTestId("checkout-consent-activation-row")).toHaveAttribute("data-invalid", "true");
     // Terms alone are not enough: the immediate-activation consent is separate and also required.
-    await expect(page.getByTestId("checkout-pay")).toBeDisabled();
+    await page.getByTestId("checkout-pay").click();
+    await expect(page.getByTestId("checkout-consent-activation")).toBeFocused();
+    await expect(page.getByTestId("checkout-step")).toBeVisible();
     await page.getByTestId("checkout-consent-activation").check();
-    await expect(page.getByTestId("checkout-pay")).toBeEnabled();
+    await expect(page.getByTestId("checkout-consent-error")).toHaveCount(0);
+    await expect(page.getByTestId("checkout-consent-activation-row")).not.toHaveAttribute("data-invalid");
     await page.getByTestId("checkout-pay").click();
 
     // simulateTestPaymentAction succeeds -> full reload of /g/{token}, which
