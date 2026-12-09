@@ -1,9 +1,10 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { withEditableGreeting, withPaymentActivation, withAdminContext, withAdminPaymentContext } from "@/db/client";
+import { withPaymentActivation, withAdminContext, withAdminPaymentContext } from "@/db/client";
 import { recordAuditLog } from "@/lib/audit";
 import { orders, payments, partnerLedgerEntries, greetings, qrCodes } from "@/db/schema";
 import { verifyGreetingEditAccess } from "@/lib/greetings/access";
+import { withDraftSession } from "@/lib/greetings/draft-session";
 import { publicEnv } from "@/lib/env.public";
 import { resolveActivePrice, splitCommission, getPartnerCommissionRateBps } from "./pricing";
 import { getPaymentProvider } from "./provider-factory";
@@ -87,7 +88,9 @@ export async function startCheckout(input: {
   const greeting = await verifyGreetingEditAccess(input.greetingId, input.editToken);
   assertCheckoutOpen(greeting.qrCodeId);
 
-  const { order, qrPublicToken, pilot } = await withEditableGreeting(input.greetingId, async (tx) => {
+  // Under the draft-session guard (migrations/0038): the order can only be opened by the draft's
+  // current edit session, and opening it is activity.
+  const { order, qrPublicToken, pilot } = await withDraftSession(input.greetingId, input.editToken, { touch: true }, async (tx) => {
     const [qr] = await tx
       .select({ id: qrCodes.id, partnerId: qrCodes.partnerId, publicToken: qrCodes.publicToken })
       .from(qrCodes)

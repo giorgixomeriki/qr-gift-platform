@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { db, withEditableGreeting } from "@/db/client";
+import { db } from "@/db/client";
+import { withDraftSession, checkDraftSession } from "./draft-session";
 import { greetings, greetingContent, qrCodes, themes } from "@/db/schema";
 import { verifyGreetingEditAccess, InvalidEditTokenError } from "./access";
 import { isThemeKey, type ThemeKey } from "@/lib/themes/registry";
@@ -66,7 +67,7 @@ export async function loadDraftForEdit(greetingId: string, editToken: string) {
   // greeting_content has NO public-read branch (see migrations/0001's
   // greeting_content_select) — reading it for a DRAFT greeting requires the
   // same editable_greeting_id context the mutations below use.
-  const contentRows = await withEditableGreeting(greetingId, (tx) =>
+  const contentRows = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
     tx.select().from(greetingContent).where(eq(greetingContent.greetingId, greetingId)),
   );
   const contentWithUrls = await Promise.all(
@@ -91,7 +92,7 @@ export async function loadDraftForEdit(greetingId: string, editToken: string) {
  */
 export async function signDraftVoiceUrl(greetingId: string, editToken: string): Promise<string | null> {
   await verifyGreetingEditAccess(greetingId, editToken);
-  const [row] = await withEditableGreeting(greetingId, (tx) =>
+  const [row] = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
     tx
       .select({ storageKey: greetingContent.storageKey })
       .from(greetingContent)
@@ -108,7 +109,7 @@ export async function updateGreetingTheme(greetingId: string, editToken: string,
   const [themeRow] = await db.select({ id: themes.id }).from(themes).where(eq(themes.key, themeKey)).limit(1);
   if (!themeRow) throw new ContentActionError("Theme not found");
 
-  await withEditableGreeting(greetingId, (tx) =>
+  await withDraftSession(greetingId, editToken, { touch: true }, (tx) =>
     // The version chosen now is the version the recipient will see (frozen once ACTIVE).
     tx.update(greetings).set({ themeId: themeRow.id, themeVersion: getTemplate(themeKey)!.version, updatedAt: sql`now()` }).where(eq(greetings.id, greetingId)),
   );
@@ -121,7 +122,7 @@ export async function updateGreetingMessage(greetingId: string, editToken: strin
   await verifyGreetingEditAccess(greetingId, editToken);
   const message = greetingMessageSchema.parse(text);
 
-  await withEditableGreeting(greetingId, async (tx) => {
+  await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     const [existing] = await tx
       .select({ id: greetingContent.id })
       .from(greetingContent)
@@ -154,7 +155,7 @@ export async function setGreetingMusic(greetingId: string, editToken: string, ra
   if (!parsed.ok) throw new MusicLinkError(parsed.error);
   const uri = toStoredMusic(parsed.music);
 
-  await withEditableGreeting(greetingId, async (tx) => {
+  await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`greeting-music:${greetingId}`}))`);
     const rows = await tx
       .select({ id: greetingContent.id })
@@ -175,7 +176,7 @@ export async function setGreetingMusic(greetingId: string, editToken: string, ra
 /** Removes the greeting's song (idempotent: removing nothing is fine). */
 export async function removeGreetingMusic(greetingId: string, editToken: string): Promise<void> {
   await verifyGreetingEditAccess(greetingId, editToken);
-  await withEditableGreeting(greetingId, (tx) => tx.delete(greetingContent).where(and(eq(greetingContent.greetingId, greetingId), eq(greetingContent.type, "music"))));
+  await withDraftSession(greetingId, editToken, { touch: true }, (tx) => tx.delete(greetingContent).where(and(eq(greetingContent.greetingId, greetingId), eq(greetingContent.type, "music"))));
 }
 
 /**
@@ -201,7 +202,7 @@ export async function requestMediaUpload(
   const partnerId = await getOwningPartnerId(greetingId);
   const extension = validated.mimeType.split("/")[1]?.replace("quicktime", "mov") ?? "bin";
 
-  return withEditableGreeting(greetingId, async (tx) => {
+  return withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     // A replacement never touches what the slot already holds: the new row is
     // PENDING (never signed, never shown — loaders only sign READY rows) and
     // the slot's current READY item stays active until finalizeMediaUpload
@@ -237,7 +238,7 @@ export async function requestMediaUpload(
 export async function finalizeMediaUpload(greetingId: string, editToken: string, contentId: string) {
   await verifyGreetingEditAccess(greetingId, editToken);
 
-  const [row] = await withEditableGreeting(greetingId, (tx) =>
+  const [row] = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
     tx.select().from(greetingContent).where(and(eq(greetingContent.id, contentId), eq(greetingContent.greetingId, greetingId))).limit(1),
   );
   if (!row || !row.storageKey || !row.mimeType) throw new ContentActionError("Upload not found");
@@ -247,7 +248,7 @@ export async function finalizeMediaUpload(greetingId: string, editToken: string,
     await verifyUploadedContentMatchesMime(row.storageKey, row.mimeType);
   } catch (err) {
     await deleteStorageObject(row.storageKey).catch(() => {});
-    await withEditableGreeting(greetingId, (tx) => tx.delete(greetingContent).where(eq(greetingContent.id, contentId)));
+    await withDraftSession(greetingId, editToken, { touch: true }, (tx) => tx.delete(greetingContent).where(eq(greetingContent.id, contentId)));
     if (err instanceof ContentVerificationError) throw new ContentActionError(err.message);
     throw err;
   }
@@ -258,7 +259,7 @@ export async function finalizeMediaUpload(greetingId: string, editToken: string,
   // upload wins. An older upload that finishes after a newer one has already
   // committed is stale — discarded, never shown — so a slow response can
   // never put an earlier photo back over a later one.
-  const outcome = await withEditableGreeting(greetingId, async (tx) => {
+  const outcome = await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`greeting-slot:${greetingId}:${row.type}:${row.slot}`}))`);
     const slotRows = await tx
       .select({ id: greetingContent.id, status: greetingContent.status, storageKey: greetingContent.storageKey, createdAt: greetingContent.createdAt })
@@ -305,17 +306,19 @@ export async function finalizeMediaUpload(greetingId: string, editToken: string,
 export async function deleteContent(greetingId: string, editToken: string, contentId: string) {
   await verifyGreetingEditAccess(greetingId, editToken);
 
-  const [row] = await withEditableGreeting(greetingId, (tx) =>
+  const [row] = await withDraftSession(greetingId, editToken, { touch: true }, (tx) =>
     tx.select({ storageKey: greetingContent.storageKey }).from(greetingContent).where(and(eq(greetingContent.id, contentId), eq(greetingContent.greetingId, greetingId))).limit(1),
   );
   if (!row) return;
 
-  await withEditableGreeting(greetingId, (tx) => tx.delete(greetingContent).where(eq(greetingContent.id, contentId)));
+  await withDraftSession(greetingId, editToken, { touch: true }, (tx) => tx.delete(greetingContent).where(eq(greetingContent.id, contentId)));
   if (row.storageKey) await deleteStorageObject(row.storageKey).catch(() => {});
 }
 
 export async function markPreviewViewed(greetingId: string, editToken: string) {
   await verifyGreetingEditAccess(greetingId, editToken);
+  // Looking at the preview is a meaningful step of creating the greeting (migrations/0038).
+  await checkDraftSession(greetingId, editToken, { touch: true });
   const partnerId = await getOwningPartnerId(greetingId);
   await recordAnalyticsEvent({ eventType: "PREVIEW_VIEWED", greetingId }, { partnerId });
 }
@@ -339,7 +342,7 @@ export async function setGreetingSchedule(
 ): Promise<{ unlockAt: string | null; timeZone: string | null }> {
   await verifyGreetingEditAccess(greetingId, editToken);
   if (input === null) {
-    await withEditableGreeting(greetingId, (tx) =>
+    await withDraftSession(greetingId, editToken, { touch: true }, (tx) =>
       tx.update(greetings).set({ unlockAt: null, unlockTimeZone: null, updatedAt: sql`now()` }).where(eq(greetings.id, greetingId)),
     );
     return { unlockAt: null, timeZone: null };
@@ -350,7 +353,7 @@ export async function setGreetingSchedule(
   const problem = checkUnlockInstant(zoned.instant);
   if (problem) throw new ScheduleInputError(problem);
 
-  await withEditableGreeting(greetingId, async (tx) => {
+  await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`greeting-schedule:${greetingId}`}))`);
     const [row] = await tx
       .select({ textValue: greetingContent.textValue })
@@ -390,7 +393,7 @@ export async function setGreetingCountdown(greetingId: string, editToken: string
   };
   const value = serializeCountdown(countdown);
 
-  await withEditableGreeting(greetingId, async (tx) => {
+  await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`greeting-schedule:${greetingId}`}))`);
     const [g] = await tx.select({ unlockAt: greetings.unlockAt }).from(greetings).where(eq(greetings.id, greetingId)).limit(1);
     if (g?.unlockAt && zoned.instant.getTime() <= g.unlockAt.getTime()) throw new ScheduleInputError("before_unlock");
@@ -413,7 +416,7 @@ export async function setGreetingCountdown(greetingId: string, editToken: string
 /** Removes the greeting's countdown (idempotent). */
 export async function removeGreetingCountdown(greetingId: string, editToken: string): Promise<void> {
   await verifyGreetingEditAccess(greetingId, editToken);
-  await withEditableGreeting(greetingId, (tx) =>
+  await withDraftSession(greetingId, editToken, { touch: true }, (tx) =>
     tx.delete(greetingContent).where(and(eq(greetingContent.greetingId, greetingId), eq(greetingContent.type, "countdown"))),
   );
 }
@@ -422,7 +425,7 @@ export async function removeGreetingCountdown(greetingId: string, editToken: str
  * Create Your Own: save the sender's design (lib/designs/custom-design.ts).
  * Stored like the countdown — one greeting_content row (type "design", slot
  * 0, READY), so it is gated exactly like the message: editable only while
- * DRAFT (withEditableGreeting + the edit token), public only once the
+ * DRAFT (withDraftSession + the edit token), public only once the
  * greeting is open. The input is untrusted: only a document that validates
  * against the closed vocabulary is stored (ids, #hex colours, bounded
  * numbers), so nothing a client sends can reach CSS or markup. Serialized
@@ -439,7 +442,7 @@ export async function setGreetingDesign(greetingId: string, editToken: string, r
   const design: CustomDesign = sound && motionSoundEnabled() ? { ...rest, sound } : rest;
   const value = serializeDesign(design);
 
-  await withEditableGreeting(greetingId, async (tx) => {
+  await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`greeting-design:${greetingId}`}))`);
     const rows = await tx
       .select({ id: greetingContent.id })

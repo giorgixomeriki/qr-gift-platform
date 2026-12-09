@@ -3,6 +3,7 @@ import { ArrowRight, ScanLine, PackageOpen } from "lucide-react";
 import { eq, sql } from "drizzle-orm";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin, requireAdminPage } from "@/lib/auth/admin";
+import { sweepAbandonedDraftsQuietly } from "@/lib/greetings/draft-session";
 import { orders } from "@/db/schema";
 import { getCentralStockPartner, getPhysicalInventorySummary, listHandovers, type HandoverStatus } from "@/lib/qr/handovers";
 import { formatBusinessDateTime } from "@/lib/format/datetime";
@@ -24,6 +25,9 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
   const { user, isAdmin } = await requireAdminPage();
   const tAdmin = await getTranslations("admin");
   if (!isAdmin) return <NotAdmin message={tAdmin("notAdmin", { email: user.email ?? "" })} />;
+
+  // Abandoned physical drafts go back to AVAILABLE before anything is counted (migrations/0038).
+  await sweepAbandonedDraftsQuietly();
 
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.slice(0, 100) : "";

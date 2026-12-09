@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ScanLine } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin, requireAdminPage } from "@/lib/auth/admin";
+import { sweepAbandonedDraftsQuietly } from "@/lib/greetings/draft-session";
 import { getAdminMetrics } from "@/lib/dashboard/admin-metrics";
 import { getChannelMetrics, type ChannelMetrics } from "@/lib/dashboard/channel-metrics";
 import { getPhysicalInventorySummary } from "@/lib/qr/handovers";
@@ -48,6 +49,9 @@ export default async function AdminDashboardPage() {
 
   const t = await getTranslations("admin");
   if (!isAdmin) return <NotAdmin message={t("notAdmin", { email: user.email ?? "" })} />;
+
+  // Abandoned physical drafts go back to AVAILABLE before anything is counted (migrations/0038).
+  await sweepAbandonedDraftsQuietly();
 
   const { metrics, reconcile, physical, channels } = await requireAdmin(async (tx) => ({
     metrics: await getAdminMetrics(tx),

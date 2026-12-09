@@ -267,6 +267,20 @@
       "when": 1796371200000,
       "tag": "0037_multi_marketplace",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796457600000,
+      "tag": "0038_physical_draft_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796544000000,
+      "tag": "0039_draft_edit_session_fence",
+      "breakpoints": true
     }
   ]
 }

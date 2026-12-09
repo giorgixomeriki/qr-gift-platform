@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Layers, Store } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getSessionUser } from "@/lib/auth/session";
+import { sweepAbandonedDraftsQuietly } from "@/lib/greetings/draft-session";
 import {
   listMyPartnerMembershipsWithNames,
   requirePartnerContext,
@@ -58,6 +59,9 @@ export default async function PartnerDashboardPage() {
   const cookiePartnerId = cookieStore.get(ACTIVE_PARTNER_COOKIE)?.value;
   const activePartnerId =
     memberships.some((m) => m.partnerId === cookiePartnerId) ? cookiePartnerId! : memberships[0]!.partnerId;
+
+  // Abandoned physical drafts go back to AVAILABLE before anything is counted (migrations/0038).
+  await sweepAbandonedDraftsQuietly();
 
   const data = await requirePartnerContext(async (tx, ctx) => {
     const partner = await getPartnerById(tx, ctx.partnerId);

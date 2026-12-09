@@ -9,6 +9,8 @@ import { recordAnalyticsEvent } from "@/lib/analytics";
 import { getDefaultProductPrice, formatMinorAmount } from "@/lib/payments/display-price";
 import { editTokenCookieName } from "@/lib/security/edit-token";
 import { loadDraftForEdit, InvalidEditTokenError } from "@/lib/greetings/content";
+import { DraftExpiredError, draftExpiryConfig, expireDraftIfAbandoned } from "@/lib/greetings/draft-session";
+import { DraftActivityKeeper } from "@/components/greeting/draft-activity-keeper";
 import { loadActiveGreetingForRecipient, loadScheduledGreetingShell, isOriginalSender, GreetingLockedError, GreetingNowOpenError, RecipientAccessError } from "@/lib/greetings/recipient";
 import { parseStoredCountdown } from "@/lib/greetings/countdown";
 import { parseStoredDesign } from "@/lib/designs/custom-design";
@@ -49,7 +51,13 @@ type QrEntryProps = {
 
 export default async function QrEntryPage(props: QrEntryProps) {
   const { token } = await props.params;
-  const resolution = await resolveQrState(token);
+  let resolution = await resolveQrState(token);
+  // A printed card put back on the shelf with an abandoned draft (migrations/0038):
+  // expired here, so whoever scans it next starts clean. Protected drafts (recent
+  // edits, an upload or a payment in progress) and online gifts are left alone.
+  if (resolution.kind === "draft" && resolution.channel === "PHYSICAL_PARTNER" && (await expireDraftIfAbandoned(resolution.qrId, "scan"))) {
+    resolution = await resolveQrState(token);
+  }
   // Wording only (gift-channel.tsx): a printed card says "scan the card", a link gift doesn't.
   const channel = "channel" in resolution ? resolution.channel : "PHYSICAL_PARTNER";
   return <GiftChannelProvider channel={channel}>{await qrEntry(props, resolution)}</GiftChannelProvider>;
@@ -152,8 +160,17 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
           paidHref: resolution.channel === "DIRECT_ONLINE" ? `/gift/${encodeURIComponent(token)}` : undefined,
         };
 
-        return <Suspense>{signatureUiEnabled() ? <SignatureWizard initial={initial} /> : <CreationWizard initial={initial} />}</Suspense>;
+        return (
+          <>
+            <Suspense>{signatureUiEnabled() ? <SignatureWizard initial={initial} /> : <CreationWizard initial={initial} />}</Suspense>
+            {resolution.channel === "PHYSICAL_PARTNER" && draftExpiryConfig().enabled ? (
+              <DraftActivityKeeper greetingId={resolution.greetingId} publicToken={token} idleMinutes={Math.max(1, Math.round(draftExpiryConfig().idleSeconds / 60))} />
+            ) : null}
+          </>
+        );
       } catch (err) {
+        // Expired while loading (an idle tab reopened): the card is AVAILABLE again, show the fresh start.
+        if (err instanceof DraftExpiredError) redirect(`/g/${encodeURIComponent(token)}`);
         if (err instanceof InvalidEditTokenError) return <DraftNoAccessPlaceholder />;
         throw err;
       }

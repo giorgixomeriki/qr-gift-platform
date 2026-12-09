@@ -206,6 +206,19 @@ const envSchema = z.object({
   PARTNER_EMAIL_LOG_FILE: z.string().min(1).optional(),
   // Hours an emailed activation / reset link stays valid (1-168).
   PARTNER_INVITE_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(72),
+
+  // Abandoned physical-card drafts (lib/greetings/draft-session.ts, migrations/0038).
+  // A printed card's draft with no meaningful edit for DRAFT_IDLE_TIMEOUT_SECONDS
+  // is erased and the card returns to AVAILABLE. On by default; "0" turns the
+  // expiry off (the stale-session protection stays on). The database clamps
+  // every value to 60 s .. 24 h whatever is set here.
+  PHYSICAL_DRAFT_EXPIRY_ENABLED: z.enum(["0", "1"]).default("1"),
+  DRAFT_IDLE_TIMEOUT_SECONDS: z.coerce.number().int().min(60).max(86_400).default(300),
+  // A media upload started within this window keeps the draft (slow phone, 50 MB video).
+  DRAFT_UPLOAD_GRACE_SECONDS: z.coerce.number().int().min(60).max(86_400).default(900),
+  // After a payment attempt the draft is kept this long, even once it failed, so
+  // a buyer back from the bank can pay again.
+  DRAFT_PAYMENT_GRACE_SECONDS: z.coerce.number().int().min(60).max(86_400).default(1800),
   // SMS one-time-code sign-in for partners. Off by default. The code is sent
   // and checked by Supabase Auth through the SMS provider configured in the
   // Supabase project; this app never generates or sees an OTP. Turning it on

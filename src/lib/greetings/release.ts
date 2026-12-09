@@ -75,7 +75,9 @@ export async function releaseAbandonedDraft(
     .select({ id: qrCodes.id, status: qrCodes.status, partnerId: qrCodes.partnerId })
     .from(qrCodes)
     .where(eq(qrCodes.id, qrCodeId))
-    .for("update")
+    // NO KEY UPDATE, not UPDATE: an order insert's foreign-key KEY SHARE on the
+    // card must not deadlock against this (the edit guard holds the greeting).
+    .for("no key update")
     .limit(1);
   if (!qr) throw new DraftReleaseError("NOT_FOUND", "Card not found");
 

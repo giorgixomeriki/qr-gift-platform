@@ -5,6 +5,7 @@ import { checkoutConsents, legalTexts, orders, payments, qrCodes } from "@/db/sc
 import { consentEvidence, consentText, sha256Hex } from "@/lib/legal/versions";
 import { isFullCheckoutConsent, type CheckoutConsents } from "./checkout-codes";
 import { verifyGreetingEditAccess } from "@/lib/greetings/access";
+import { withDraftSession } from "@/lib/greetings/draft-session";
 import { startCheckout, activatePaidOrder, confirmPaymentSuccess, markPaymentFailed, createPaymentAttempt, verifyAndReconcileOrder, settleConfirmedPayment, isUniqueViolation } from "./service";
 import { assertGreetingPurchasable } from "./eligibility";
 import { recordAnalyticsEvent } from "@/lib/analytics";
@@ -92,7 +93,7 @@ export async function getOrCreateCheckoutOrder(
 ): Promise<{ summary: CheckoutOrderSummary; recovered: boolean; awaitingProvider?: boolean }> {
   const greeting = await verifyGreetingEditAccess(greetingId, editToken);
 
-  const existing = await withEditableGreeting(greetingId, (tx) =>
+  const existing = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
     tx
       .select({ order: orders, qrPublicToken: qrCodes.publicToken })
       .from(orders)
@@ -162,7 +163,7 @@ export async function getOrCreateCheckoutOrder(
     // A simultaneous request (double tap, second tab) opened the order first —
     // orders_one_open_per_greeting refused a second one. Continue with theirs.
     if (!isUniqueViolation(err, "orders_one_open_per_greeting")) throw err;
-    const [open] = await withEditableGreeting(greetingId, (tx) =>
+    const [open] = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
       tx.select().from(orders).where(and(eq(orders.greetingId, greetingId), eq(orders.status, "PENDING_PAYMENT"))).limit(1),
     );
     if (!open) throw err;
@@ -205,7 +206,7 @@ export async function acceptCheckoutTerms(
   assertCheckoutOpen(greeting.qrCodeId);
   await assertGreetingPurchasable(greetingId);
 
-  const [open] = await withEditableGreeting(greetingId, (tx) =>
+  const [open] = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
     tx
       .select({ order: orders, qrPublicToken: qrCodes.publicToken })
       .from(orders)
@@ -219,7 +220,7 @@ export async function acceptCheckoutTerms(
   // One Pay at a time per order: two simultaneous presses (double tap, two
   // tabs) would otherwise both pass the open-attempt check below and open two
   // bank payments, both payable. The loser is told a payment is in progress.
-  return withOrderPaymentLock(open.order.id, () => acceptCheckoutTermsLocked(greetingId, locale, open));
+  return withOrderPaymentLock(open.order.id, () => acceptCheckoutTermsLocked(greetingId, editToken, locale, open));
 }
 
 /**
@@ -237,6 +238,7 @@ async function withOrderPaymentLock<T>(orderId: string, fn: () => Promise<T>): P
 
 async function acceptCheckoutTermsLocked(
   greetingId: string,
+  editToken: string,
   locale: "ka" | "en",
   open: { order: Order; qrPublicToken: string },
 ): Promise<{ orderId: string; redirectUrl?: string }> {
@@ -252,7 +254,9 @@ async function acceptCheckoutTermsLocked(
   // a consent row never exists without its texts (lib/legal/versions.ts, migrations/0036).
   const merchant = loadMerchantInfo(process.env);
   const evidence = consentEvidence(merchant, locale);
-  await withEditableGreeting(greetingId, async (tx) => {
+  // Under the draft-session guard (migrations/0038): accepting the terms is activity, and the
+  // consent row can only be written by the draft's current edit session.
+  await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {
     await tx
       .insert(legalTexts)
       .values(evidence.texts.map(({ kind, locale: l, content, sha256 }) => ({ kind, locale: l, content, sha256 })))
@@ -336,7 +340,7 @@ export async function simulateTestPayment(
   // Authorizes the caller for this greeting (edit token) — the result itself is not needed.
   await verifyGreetingEditAccess(greetingId, editToken);
 
-  const [order] = await withEditableGreeting(greetingId, (tx) =>
+  const [order] = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
     tx.select().from(orders).where(and(eq(orders.greetingId, greetingId), eq(orders.status, "PENDING_PAYMENT"))).orderBy(desc(orders.createdAt)).limit(1),
   );
   if (!order) throw new CheckoutEntryError("No pending order to confirm — start checkout again");

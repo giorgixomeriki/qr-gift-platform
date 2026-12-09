@@ -7,6 +7,7 @@ import { DEFAULT_THEME_KEY } from "@/lib/themes/registry";
 import { getTemplate } from "@/lib/templates/catalog";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { DEFAULT_PRODUCT_KEY } from "./constants";
+import { expireDraftIfAbandoned } from "./draft-session";
 
 export class StartGreetingError extends Error {}
 
@@ -26,7 +27,7 @@ export class StartGreetingError extends Error {}
  * needs no explicit SELECT FOR UPDATE; the conditional UPDATE IS the lock.
  */
 export async function startGreeting(publicToken: string): Promise<{ greetingId: string; editToken: string }> {
-  const qr = await withPublicContext(async (tx) => {
+  const lookup = () => withPublicContext(async (tx) => {
     const [row] = await tx
       .select({
         id: qrCodes.id,
@@ -40,7 +41,15 @@ export async function startGreeting(publicToken: string): Promise<{ greetingId: 
     return row ?? null;
   });
 
+  let qr = await lookup();
   if (!qr) throw new StartGreetingError("QR not found");
+  // A printed card whose previous draft was abandoned (migrations/0038): the
+  // database expires it here, if every protection allows, and the card is
+  // AVAILABLE again for this sender. Anything else answers "already started".
+  if (qr.status === "DRAFT" && (await expireDraftIfAbandoned(qr.id, "start"))) {
+    qr = await lookup();
+    if (!qr) throw new StartGreetingError("QR not found");
+  }
   if (qr.status !== "AVAILABLE") {
     throw new StartGreetingError("This QR has already been started or is unavailable");
   }
@@ -72,12 +81,20 @@ export async function startGreeting(publicToken: string): Promise<{ greetingId: 
       throw new StartGreetingError("This QR was just started by someone else");
     }
 
+    // A fresh session: nothing of an earlier sender's draft survives a re-claim
+    // (content rows are already gone; the schedule lives on this row).
+    // clock_timestamp(): after the claim above, so strictly later than every
+    // order of an earlier session (app_expire_abandoned_draft relies on it).
     const fresh = {
       themeId: defaultTheme.id,
       themeVersion: getTemplate(DEFAULT_THEME_KEY)!.version,
       productId: defaultProduct.id,
       status: "DRAFT" as const,
       editTokenHash,
+      unlockAt: null,
+      unlockTimeZone: null,
+      draftStartedAt: sql`clock_timestamp()`,
+      draftActivityAt: sql`clock_timestamp()`,
     };
 
     // A card released by an admin (lib/greetings/release.ts, FA-01) keeps its

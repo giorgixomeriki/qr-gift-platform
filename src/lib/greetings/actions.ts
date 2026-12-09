@@ -27,6 +27,7 @@ import type { CountdownInput, EventCountdown } from "./countdown";
 import type { MusicMeta, MusicParseError, MusicRef } from "@/lib/music/link";
 import { getSongMetadata } from "@/lib/music/spotify-metadata";
 import { getEditToken } from "./edit-token-cookie";
+import { checkDraftSession, DraftExpiredError, DRAFT_EXPIRED_MESSAGE } from "./draft-session";
 import { editTokenCookieName, EDIT_TOKEN_COOKIE_OPTIONS } from "@/lib/security/edit-token";
 import type { SupportedContentType } from "@/lib/validation/content-types";
 import { enforceRateLimit, getClientIp, RateLimitedError } from "@/lib/rate-limit";
@@ -35,6 +36,8 @@ import { logServerError } from "@/lib/log";
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
 function errorResult(scope: string, err: unknown, context: Record<string, string | number | undefined> = {}): ActionResult<never> {
+  // An expired draft is an ordinary outcome (the client shows its notice), not a fault.
+  if (err instanceof DraftExpiredError) return { ok: false, error: DRAFT_EXPIRED_MESSAGE };
   logServerError(scope, err, context);
   return { ok: false, error: err instanceof Error ? err.message : "Something went wrong" };
 }
@@ -171,6 +174,25 @@ export async function removeMusicAction(greetingId: string): Promise<ActionResul
     return { ok: true, data: undefined };
   } catch (err) {
     return errorResult("removeMusicAction", err, { greetingId });
+  }
+}
+
+/**
+ * The sender is actively working (typing before the autosave, scrolling the
+ * preview, choosing a design, an upload under way): keep the physical draft
+ * alive (migrations/0038). The client sends this only after a real user input
+ * in a visible tab, at most about once a minute, so polling and background
+ * tabs never extend a draft. Answers DRAFT_EXPIRED once the draft is gone.
+ */
+export async function touchDraftActivityAction(greetingId: string): Promise<ActionResult> {
+  try {
+    await enforceRateLimit({ key: `draft-activity:${greetingId}`, limit: 12, windowSeconds: 60 });
+    const token = await getEditToken(greetingId);
+    await checkDraftSession(greetingId, token, { touch: true });
+    return { ok: true, data: undefined };
+  } catch (err) {
+    if (err instanceof DraftExpiredError) return { ok: false, error: DRAFT_EXPIRED_MESSAGE };
+    return errorResult("touchDraftActivityAction", err, { greetingId });
   }
 }
 

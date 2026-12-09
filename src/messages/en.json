@@ -54,6 +54,11 @@
       "title": "A greeting is on its way",
       "body": "Someone is still preparing a greeting for this gift. Check back a little later.",
       "hint": "Started it yourself? Open this link on the same phone and browser you used."
+    },
+    "draftExpired": {
+      "title": "This greeting has expired",
+      "body": "Nothing changed for {minutes} minutes, so this unpaid greeting was cleared and the card is ready to start again.",
+      "restart": "Start again"
     }
   },
   "wizard": {
