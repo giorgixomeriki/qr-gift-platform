@@ -27,7 +27,7 @@ import type { CountdownInput, EventCountdown } from "./countdown";
 import type { MusicMeta, MusicParseError, MusicRef } from "@/lib/music/link";
 import { getSongMetadata } from "@/lib/music/spotify-metadata";
 import { getEditToken } from "./edit-token-cookie";
-import { checkDraftSession, DraftExpiredError, DRAFT_EXPIRED_MESSAGE } from "./draft-session";
+import { checkDraftSession, DraftExpiredError, DRAFT_EXPIRED_MESSAGE, StaleDraftSessionError } from "./draft-session";
 import { editTokenCookieName, EDIT_TOKEN_COOKIE_OPTIONS } from "@/lib/security/edit-token";
 import type { SupportedContentType } from "@/lib/validation/content-types";
 import { enforceRateLimit, getClientIp, RateLimitedError } from "@/lib/rate-limit";
@@ -191,7 +191,9 @@ export async function touchDraftActivityAction(greetingId: string): Promise<Acti
     await checkDraftSession(greetingId, token, { touch: true });
     return { ok: true, data: undefined };
   } catch (err) {
-    if (err instanceof DraftExpiredError) return { ok: false, error: DRAFT_EXPIRED_MESSAGE };
+    // Expired by this ping, or already cleared by someone else's scan / a sweep
+    // (the old token no longer matches): either way this sender's draft is gone.
+    if (err instanceof DraftExpiredError || err instanceof StaleDraftSessionError) return { ok: false, error: DRAFT_EXPIRED_MESSAGE };
     return errorResult("touchDraftActivityAction", err, { greetingId });
   }
 }

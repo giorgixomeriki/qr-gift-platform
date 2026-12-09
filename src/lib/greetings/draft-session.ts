@@ -5,9 +5,9 @@ import { env } from "@/lib/env";
 import { hashEditToken } from "@/lib/security/edit-token";
 import { deleteStorageObject } from "@/lib/storage/media";
 import { logServerError } from "@/lib/log";
-import { DraftExpiredError, InvalidEditTokenError } from "./edit-errors";
+import { DraftExpiredError, InvalidEditTokenError, StaleDraftSessionError } from "./edit-errors";
 
-export { DraftExpiredError, DRAFT_EXPIRED_MESSAGE } from "./edit-errors";
+export { DraftExpiredError, DRAFT_EXPIRED_MESSAGE, StaleDraftSessionError } from "./edit-errors";
 
 /**
  * Physical draft expiry (migrations/0038, docs/drafts/PHYSICAL_DRAFT_EXPIRY.md).
@@ -67,7 +67,7 @@ function refusal(result: Exclude<GuardResult, "OK">): Error {
     case "NOT_FOUND":
       return new InvalidEditTokenError("Greeting not found");
     case "TOKEN_MISMATCH":
-      return new InvalidEditTokenError("Edit token does not match");
+      return new StaleDraftSessionError();
   }
 }
 

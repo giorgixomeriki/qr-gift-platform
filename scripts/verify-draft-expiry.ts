@@ -277,6 +277,8 @@ async function main() {
 
     const readA = await attempt(() => content.loadDraftForEdit(a.greetingId, a.editToken));
     check("7a. Customer A's old token cannot read B's draft", !readA.ok && readA.error instanceof InvalidEditTokenError);
+    const pingA = await attempt(() => ds.checkDraftSession(a.greetingId, a.editToken, { touch: true }));
+    check("7a2. A's activity ping after someone else expired the draft says StaleDraftSessionError (the client shows 'expired')", !pingA.ok && pingA.error instanceof ds.StaleDraftSessionError, errText(pingA));
     const writeA = await attempt(() => content.updateGreetingMessage(a.greetingId, a.editToken, "A overwrites"));
     check("7b. …nor write to it", !writeA.ok && writeA.error instanceof InvalidEditTokenError);
     const checkoutA = await attempt(() => getOrCreateCheckoutOrder(a.greetingId, a.editToken));
