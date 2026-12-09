@@ -82,7 +82,8 @@ export type LetterWorld = (typeof LETTER_WORLDS)[number];
 
 export const MUSIC_SKINS = ["ivory", "noir", "blush", "gold", "sakura", "velvet", "pearl"] as const;
 export const CLOSING_ATMOSPHERES = ["candlelight", "starlit", "golden-hour", "moonlit", "rose-dusk", "soft-fade", "festive"] as const;
-export const CLOSING_ANIMATIONS = ["petals", "rising-lights", "butterflies", "stars", "hearts", "gold", "still"] as const;
+/** "flower-burst" added 2026-12-09: blooms of the same photographed petals opening and bursting outward (flower-burst.tsx). */
+export const CLOSING_ANIMATIONS = ["petals", "rising-lights", "butterflies", "stars", "hearts", "gold", "flower-burst", "still"] as const;
 
 /** Type pairs a sender may choose (all eight worlds' voices). */
 export const DESIGN_FONTS = TYPE_PAIR_IDS;
@@ -523,9 +524,10 @@ export function openingFilmKey(d: CustomDesign | null | undefined): string | nul
 }
 
 /** The closing's particles, always a production asset (legacy generated effects map onto these). */
-export function closingDrift(d: CustomDesign): "petals" | "sakura" | "rising-lights" | "still" {
+export function closingDrift(d: CustomDesign): "petals" | "sakura" | "flower-burst" | "rising-lights" | "still" {
   const a = d.closing.animation;
   if (a === "still") return "still";
+  if (a === "flower-burst") return "flower-burst";
   if (a === "rising-lights" || a === "stars" || a === "gold") return "rising-lights";
   return d.opening.effect === "sakura" ? "sakura" : "petals";
 }

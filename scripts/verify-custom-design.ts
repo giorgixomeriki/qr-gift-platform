@@ -5,6 +5,7 @@ import {
   BACKGROUND_KINDS,
   CLOSING_ANIMATIONS,
   CLOSING_ATMOSPHERES,
+  closingDrift,
   contrast,
   DEFAULT_DESIGN,
   DESIGN_FONTS,
@@ -88,6 +89,20 @@ check(parseDesign(legacy) !== null, "a design saved before seal finishes (no fin
 check(parseStoredDesign("{not json") === null, "a malformed stored row is dropped, not thrown");
 check(parseStoredDesign("x".repeat(5000)) === null, "an oversized stored row is dropped");
 check(parseDesign({ ...DEFAULT_DESIGN, seal: { ...DEFAULT_DESIGN.seal, symbol: "initial", initial: "ნ" } }) !== null, "a Georgian initial is accepted");
+
+console.log("2a. Closing animations");
+{
+  const withClosing = (animation: string, effect = "roses") => parseDesign({ ...DEFAULT_DESIGN, opening: { effect }, closing: { ...DEFAULT_DESIGN.closing, animation } });
+  const burst = withClosing("flower-burst");
+  check(burst !== null && closingDrift(burst) === "flower-burst", "Flower Burst is a valid closing and plays as its own effect");
+  const burstSakura = withClosing("flower-burst", "sakura");
+  check(burstSakura !== null && closingDrift(burstSakura) === "flower-burst", "Flower Burst after a Sakura opening stays Flower Burst (cherry petals chosen by the renderer)");
+  // The falling petals are unchanged: roses after a rose opening, cherry petals after Sakura.
+  check(closingDrift(withClosing("petals")!) === "petals", "Falling petals still play the rose petals");
+  check(closingDrift(withClosing("petals", "sakura")!) === "sakura", "Falling petals after a Sakura opening still play the cherry petals");
+  check(closingDrift(withClosing("rising-lights")!) === "rising-lights" && closingDrift(withClosing("still")!) === "still", "other closings unchanged");
+  check(withClosing("flower-bursts") === null, "rejects an unknown closing animation");
+}
 
 console.log("2b. Ready-made styles");
 const STYLE_SETS = { background: BACKGROUND_STYLES, envelope: ENVELOPE_STYLES, seal: SEAL_STYLES, letter: LETTER_STYLES, photos: PHOTO_STYLES, closing: CLOSING_STYLES } as const;

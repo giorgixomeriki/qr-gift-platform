@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { SPARK_PATH } from "@/components/ui/logo";
 import { closingDrift, designAttrs, sealFilter, type CustomDesign } from "@/lib/designs/custom-design";
+import { FlowerBurst } from "./flower-burst";
 import { PetalDrift } from "./petal-drift";
 import { useDesign } from "./design-context";
 
@@ -113,6 +114,8 @@ const DRIFT = Array.from({ length: 14 }, (_, i) => ({
  */
 export function DesignDrift({ kind, petals = "roses" }: { kind: CustomDesign["closing"]["animation"]; petals?: "roses" | "sakura" }) {
   if (kind === "still") return null;
+  // Blooms of the same petals opening and bursting outward (flower-burst.tsx).
+  if (kind === "flower-burst") return <FlowerBurst petals={petals} />;
   // Sakura petals are Sakura Dream's own drift (petal-drift.tsx).
   if (kind === "petals" && petals === "sakura") return <PetalDrift />;
   const atlas = kind === "petals" ? ATLAS[petals] : kind === "rising-lights" ? null : ATLAS[kind];
@@ -169,5 +172,8 @@ export function StudioRoom() {
 /** The closing particles of a design, always a production asset (custom-design.ts closingDrift). */
 export function ClosingDrift({ design }: { design: CustomDesign }) {
   const k = closingDrift(design);
-  return k === "still" ? null : <DesignDrift kind={k === "sakura" ? "petals" : k} petals={k === "sakura" ? "sakura" : "roses"} />;
+  if (k === "still") return null;
+  // Flower Burst follows the opening's petals too: cherry blossoms after a Sakura opening, roses otherwise.
+  if (k === "flower-burst") return <FlowerBurst petals={design.opening.effect === "sakura" ? "sakura" : "roses"} />;
+  return <DesignDrift kind={k === "sakura" ? "petals" : k} petals={k === "sakura" ? "sakura" : "roses"} />;
 }

@@ -335,6 +335,42 @@
   bottom: -2%;
   width: 34%;
 }
+/* Flower Burst swatch: one open bloom (petal ring + darker heart) with two sparks flying off. */
+.cy-sw--bloom {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(34% 34% at 50% 52%, rgb(255 226 200 / 0.5), transparent 70%),
+    linear-gradient(160deg, #2a1d2c, #4a2a3c);
+}
+.cy-sw--bloom i,
+.cy-sw--bloom b {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 30%;
+  aspect-ratio: 1;
+  margin: -15% 0 0 -15%;
+  background-size: 800% 400%;
+  background-repeat: no-repeat;
+  transform: rotate(var(--a)) translateY(-34%);
+}
+.cy-sw--bloom i[data-ring="in"] {
+  width: 19%;
+  margin: -9.5% 0 0 -9.5%;
+  transform: rotate(var(--a)) translateY(-18%);
+}
+.cy-sw--bloom b {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgb(255 236 190);
+  transform: rotate(var(--a)) translateY(-170%) translateY(-14px);
+}
+.cy-card__fx .cy-sw--bloom {
+  background: none;
+}
 .cy-sw--lights {
   background:
     radial-gradient(circle at 25% 70%, rgb(255 230 170 / 0.95) 0 3px, transparent 7px),

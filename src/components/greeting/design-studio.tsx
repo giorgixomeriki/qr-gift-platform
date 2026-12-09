@@ -124,7 +124,7 @@ const REAL_MATERIALS = ["embossed", "cotton", "kraft", "satin", "velvet"] as con
 /** Openings offered: the production films only (components/cinematic). */
 const REAL_EFFECTS = ["roses", "sakura", "gold", "none"] as const;
 /** Closing particles offered: production assets only (custom-design.ts closingDrift). */
-const REAL_DRIFTS = ["petals", "rising-lights", "still"] as const;
+const REAL_DRIFTS = ["petals", "flower-burst", "rising-lights", "still"] as const;
 
 const STEP_IDS = CATEGORIES.map((c) => c.id) as TabId[];
 const isStep = (v: string | null): v is TabId => !!v && (STEP_IDS as string[]).includes(v);
@@ -1344,6 +1344,27 @@ function Sprite({ kind, large = false }: { kind: string; large?: boolean }) {
   if (kind === "none" || kind === "still") return <span className="cy-sw cy-sw--none" />;
   if (kind === "rising-lights") return <span className="cy-sw cy-sw--lights" />;
   if (kind === "gold" || kind === "stars") return <span className="cy-sw cy-sw--stardust" />;
+  // Flower Burst: one open bloom of the same photographed petals, two sparks flying off (vs. the scattered falling petals).
+  if (kind === "flower-burst")
+    return (
+      <span className="cy-sw cy-sw--bloom" data-large={large || undefined}>
+        {Array.from({ length: 9 }, (_, i) => (
+          <i
+            key={i}
+            style={
+              {
+                "--a": `${i < 6 ? i * 60 : 25 + (i - 6) * 120}deg`,
+                backgroundImage: `url(${FX_ATLAS.petals})`,
+                backgroundPosition: `${(((i * 3) % 8) * 100) / 7}% ${(i < 6 ? (i % 2 ? 2 : 1) : 0) * (100 / 3)}%`,
+              } as CSSProperties
+            }
+            data-ring={i < 6 ? "out" : "in"}
+          />
+        ))}
+        <b style={{ "--a": "205deg" } as CSSProperties} />
+        <b style={{ "--a": "320deg" } as CSSProperties} />
+      </span>
+    );
   const src = FX_ATLAS[kind];
   return (
     <span className="cy-sw cy-sw--sprite" data-large={large || undefined}>
