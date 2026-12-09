@@ -138,6 +138,8 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
 
         const initial: WizardInitialState = {
           greetingId: resolution.greetingId,
+          // Per draft session: a reused greeting row (expired / released draft) never restores another customer's device copy.
+          backupKey: `${resolution.greetingId}.${(draft.greeting.draftStartedAt ?? draft.greeting.createdAt).getTime()}`,
           themeKey: draft.themeKey,
           message: textRow?.textValue ?? "",
           photos: photoBySlot,

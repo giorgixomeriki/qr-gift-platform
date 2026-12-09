@@ -32,12 +32,14 @@ import { LocaleSwitcher } from "./locale-switcher";
 import { ThemePicker } from "./theme-picker";
 import { CheckoutConsent, CheckoutLegal } from "./checkout-legal";
 import type { CheckoutSeller } from "@/lib/merchant/info";
-import { clearMessageBackup, readMessageBackup, writeMessageBackup } from "./message-backup";
+import { clearMessageBackup, pruneDraftBackups, readMessageBackup, writeMessageBackup } from "./message-backup";
 
 type ExistingItem = { contentId: string; url: string } | null;
 
 export type WizardInitialState = {
   greetingId: string;
+  /** This draft session's device-backup key (greeting id + session start): see message-backup.ts. */
+  backupKey: string;
   themeKey: ThemeKey;
   message: string;
   photos: (ExistingItem | null)[]; // length 3, index = slot
@@ -122,17 +124,18 @@ export function CreationWizard({ initial }: { initial: WizardInitialState }) {
   // message step, whose Continue saves it. From Media on, the server's copy is
   // what Preview shows and checkout activates, so the two can never differ.
   useEffect(() => {
+    pruneDraftBackups(initial.greetingId, initial.backupKey);
     if (step !== "theme" && step !== "message") return;
-    const backup = readMessageBackup(initial.greetingId);
+    const backup = readMessageBackup(initial.backupKey);
     if (backup !== null && backup !== initial.message) setMessage(backup);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const changeMessage = useCallback(
     (value: string) => {
       setMessage(value);
-      writeMessageBackup(initial.greetingId, value);
+      writeMessageBackup(initial.backupKey, value);
     },
-    [initial.greetingId],
+    [initial.backupKey],
   );
 
   const content: GreetingRenderContent = {
@@ -198,6 +201,7 @@ export function CreationWizard({ initial }: { initial: WizardInitialState }) {
               {step === "message" && (
                 <MessageStep
                   greetingId={initial.greetingId}
+                  backupKey={initial.backupKey}
                   themeKey={themeKey}
                   message={message}
                   onChange={changeMessage}
@@ -320,12 +324,14 @@ function StepShell({
 
 function MessageStep({
   greetingId,
+  backupKey,
   themeKey,
   message,
   onChange,
   onContinue,
 }: {
   greetingId: string;
+  backupKey: string;
   themeKey: ThemeKey;
   message: string;
   onChange: (v: string) => void;
@@ -363,7 +369,7 @@ function MessageStep({
       setError(t("errorSave"));
       return;
     }
-    clearMessageBackup(greetingId);
+    clearMessageBackup(backupKey);
     onContinue();
   }
 

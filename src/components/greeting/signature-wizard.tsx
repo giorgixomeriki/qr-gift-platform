@@ -25,7 +25,7 @@ import { getThemeWorld, worldVars } from "@/lib/themes/worlds";
 import { useMediaQuery } from "@/lib/client/use-media-query";
 import { greetingMessageSchema, MESSAGE_MAX_LENGTH } from "@/lib/validation/greeting-text";
 import { type WizardInitialState } from "./creation-wizard";
-import { clearMessageBackup, readMessageBackup, writeMessageBackup } from "./message-backup";
+import { clearMessageBackup, pruneDraftBackups, readMessageBackup, writeMessageBackup } from "./message-backup";
 import { GreetingRenderer, type GreetingRenderContent } from "./greeting-renderer";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
 import { resolveSoundPlan } from "@/lib/sound/vocabulary";
@@ -46,19 +46,19 @@ type Step = (typeof STEPS)[number];
 const CREATE_ALIASES: readonly Step[] = ["create", "message", "media"];
 
 /** The design is kept on the device until the server has it (Create Your Own autosave). */
-const designBackupKey = (greetingId: string) => `qrs:design:${greetingId}`;
-function readDesignBackup(greetingId: string): CustomDesign | null {
+const designBackupKey = (backupKey: string) => `qrs:design:${backupKey}`;
+function readDesignBackup(backupKey: string): CustomDesign | null {
   try {
-    const raw = window.localStorage.getItem(designBackupKey(greetingId));
+    const raw = window.localStorage.getItem(designBackupKey(backupKey));
     return raw ? parseDesign(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
-function writeDesignBackup(greetingId: string, d: CustomDesign | null) {
+function writeDesignBackup(backupKey: string, d: CustomDesign | null) {
   try {
-    if (d) window.localStorage.setItem(designBackupKey(greetingId), JSON.stringify(d));
-    else window.localStorage.removeItem(designBackupKey(greetingId));
+    if (d) window.localStorage.setItem(designBackupKey(backupKey), JSON.stringify(d));
+    else window.localStorage.removeItem(designBackupKey(backupKey));
   } catch {
     /* private mode / storage full: the server copy is the record */
   }
@@ -106,16 +106,17 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
   const [design, setDesignState] = useState<CustomDesign>(initial.design ?? DEFAULT_DESIGN);
   const [backdrop, setBackdrop] = useState<Backdrop>(initial.backdrop ?? null);
   useEffect(() => {
-    const local = readDesignBackup(initial.greetingId);
+    pruneDraftBackups(initial.greetingId, initial.backupKey);
+    const local = readDesignBackup(initial.backupKey);
     if (local && JSON.stringify(local) !== JSON.stringify(initial.design)) setDesignState(local);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const setDesign = useCallback(
     (d: CustomDesign) => {
       setDesignState(d);
-      writeDesignBackup(initial.greetingId, d);
+      writeDesignBackup(initial.backupKey, d);
     },
-    [initial.greetingId],
+    [initial.backupKey],
   );
   const saveDesign = useCallback(
     async (d: CustomDesign) => {
@@ -124,11 +125,11 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
         if (result) logActionError("setDesign", result.error);
         return false;
       }
-      const local = readDesignBackup(initial.greetingId);
-      if (local && JSON.stringify(local) === JSON.stringify(d)) writeDesignBackup(initial.greetingId, null);
+      const local = readDesignBackup(initial.backupKey);
+      if (local && JSON.stringify(local) === JSON.stringify(d)) writeDesignBackup(initial.backupKey, null);
       return true;
     },
-    [initial.greetingId],
+    [initial.greetingId, initial.backupKey],
   );
   const uploadBackdrop = useCallback(
     async (file: File, onProgress: (f: number) => void): Promise<Backdrop> => {
@@ -180,7 +181,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
   // activated, so the two can never differ.
   useEffect(() => {
     if (step !== "theme" && !CREATE_ALIASES.includes(step)) return;
-    const backup = readMessageBackup(initial.greetingId);
+    const backup = readMessageBackup(initial.backupKey);
     if (backup !== null && backup !== initial.message) setMessage(backup);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -194,18 +195,18 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
       }
       savedMessageRef.current = value;
       // Only forget the device's copy if it still says what the server now has.
-      if (readMessageBackup(initial.greetingId) === value) clearMessageBackup(initial.greetingId);
+      if (readMessageBackup(initial.backupKey) === value) clearMessageBackup(initial.backupKey);
       return true;
     },
-    [initial.greetingId],
+    [initial.greetingId, initial.backupKey],
   );
 
   const changeMessage = useCallback(
     (value: string) => {
       setMessage(value);
-      writeMessageBackup(initial.greetingId, value);
+      writeMessageBackup(initial.backupKey, value);
     },
-    [initial.greetingId],
+    [initial.backupKey],
   );
 
   // Draft autosave: a valid, changed message reaches the server once typing settles, so the

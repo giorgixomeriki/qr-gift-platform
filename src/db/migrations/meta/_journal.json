@@ -281,6 +281,13 @@
       "when": 1796544000000,
       "tag": "0039_draft_edit_session_fence",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796630400000,
+      "tag": "0040_draft_expiry_unpaid_checkout",
+      "breakpoints": true
     }
   ]
 }

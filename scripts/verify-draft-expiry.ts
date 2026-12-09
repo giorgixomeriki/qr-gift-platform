@@ -26,7 +26,7 @@ const { verifyGreetingEditAccess, InvalidEditTokenError } = require("../src/lib/
 const ds = require("../src/lib/greetings/draft-session") as typeof import("../src/lib/greetings/draft-session");
 const { resolveQrState } = require("../src/lib/qr/resolve-state") as typeof import("../src/lib/qr/resolve-state");
 const { getOrCreateCheckoutOrder, acceptCheckoutTerms, ALL_CHECKOUT_CONSENTS } = require("../src/lib/payments/checkout") as typeof import("../src/lib/payments/checkout");
-const { confirmPaymentSuccess, settleConfirmedPayment, recordProviderFailure } = require("../src/lib/payments/service") as typeof import("../src/lib/payments/service");
+const { confirmPaymentSuccess, settleConfirmedPayment, recordProviderFailure, startCheckout } = require("../src/lib/payments/service") as typeof import("../src/lib/payments/service");
 const { getPartnerInventorySummary } = require("../src/lib/dashboard/inventory") as typeof import("../src/lib/dashboard/inventory");
 const { withAdminContext } = require("../src/db/client") as typeof import("../src/db/client");
 const { DEFAULT_DESIGN } = require("../src/lib/designs/custom-design") as typeof import("../src/lib/designs/custom-design");
@@ -147,6 +147,7 @@ async function main() {
     await admin`update greetings set draft_started_at = least(draft_started_at, now() - make_interval(secs => ${seconds + 60})) where qr_code_id = ${qrId}`;
     await admin`update orders set created_at = now() - make_interval(secs => ${seconds}) where qr_code_id = ${qrId}`;
     await admin`update payments set created_at = now() - make_interval(secs => ${seconds}) where order_id in (select id from orders where qr_code_id = ${qrId})`;
+    await admin`update checkout_consents set accepted_at = now() - make_interval(secs => ${seconds}) where order_id in (select id from orders where qr_code_id = ${qrId})`;
   }
   const expireOutcome = async (qrId: string) =>
     (await admin`select app_expire_abandoned_draft(${qrId}::uuid, 300, 900, 1800, 'verify') as o`)[0]!.o as string;
@@ -609,6 +610,50 @@ async function main() {
     check("21. Accepting checkout terms (consent insert) still works under the guard", r.ok, errText(r));
     // verify:legal-versions compares the newest consent in the database with its own render; keep ours out of its way.
     await admin`update checkout_consents set accepted_at = accepted_at - interval '30 days' where greeting_id = ${d.greetingId}`;
+  }
+
+  console.log("\n--- 22. Checkout opened but Pay never pressed (real provider): expires, order canceled (2026-12-09 phone report) ---");
+  {
+    // A real provider's order exists from checkout ENTRY; the bank payment only after consent + Pay.
+    const d = await draft("Opened checkout, closed Chrome");
+    const { order } = await startCheckout({ greetingId: d.greetingId, editToken: d.editToken, productId: (await admin`select product_id from greetings where id = ${d.greetingId}`)[0]!.product_id, createAttempt: false });
+    await age(d.greetingId, 120);
+    const o22a = await expireOutcome(d.qrId);
+    check("22a. Within the idle timeout the draft is kept", o22a === "ACTIVE_RECENTLY", o22a);
+    await age(d.greetingId, 360);
+    const o22b = await expireOutcome(d.qrId);
+    check("22b. 6 minutes idle with an unpaid checkout order (no bank attempt): EXPIRED", o22b === "EXPIRED", o22b);
+    const [o] = await admin`select status from orders where id = ${order.id}`;
+    check("22c. The abandoned checkout order is CANCELED (never reused by the next customer)", o?.status === "CANCELED", o?.status as string);
+    check("22d. Card AVAILABLE, content gone", (await qrRow(d.qrId)).status === "AVAILABLE" && (await contentCount(d.greetingId)) === 0);
+    const [audit] = await admin`select metadata from audit_logs where action = 'QR_DRAFT_EXPIRED' and target_id = ${d.qrId} order by created_at desc limit 1`;
+    check("22e. Audit records the closed order", (audit?.metadata as { closedOrders?: number })?.closedOrders === 1);
+    const n = await startGreeting(d.token);
+    await content.updateGreetingMessage(n.greetingId, n.editToken, "Next customer");
+    const { summary } = await getOrCreateCheckoutOrder(n.greetingId, n.editToken);
+    check("22f. The next customer gets a new order of their own", summary.orderId !== order.id);
+    const paid = await succeed(summary.orderId);
+    check("22g. …and can pay for the card", paid.status === "PAID" && (await gRow(n.greetingId)).status === "ACTIVE");
+
+    // Pay pressed (consent recorded, bank call under way): protected for the payment grace.
+    const e = await draft();
+    const { order: eOrder } = await startCheckout({ greetingId: e.greetingId, editToken: e.editToken, productId: (await admin`select product_id from greetings where id = ${e.greetingId}`)[0]!.product_id, createAttempt: false });
+    await admin`insert into checkout_consents (order_id, greeting_id, locale, consent_text_sha256, policies_effective_date, legal_version, terms_sha256, privacy_sha256, refunds_sha256, accepted_at)
+      select ${eOrder.id}, ${e.greetingId}, locale, consent_text_sha256, policies_effective_date, legal_version, terms_sha256, privacy_sha256, refunds_sha256, now() - interval '10 minutes' from checkout_consents order by accepted_at limit 1`;
+    await age(e.greetingId, 600);
+    const o22h = await expireOutcome(e.qrId);
+    check("22h. Pay pressed 10 min ago (consent, no attempt row yet): PAYMENT_OPEN", o22h === "PAYMENT_OPEN", o22h);
+    await ageOrders(e.qrId, 2000);
+    await age(e.greetingId, 2000);
+    const o22i = await expireOutcome(e.qrId);
+    check("22i. After the payment grace with no bank attempt: EXPIRED, order CANCELED", o22i === "EXPIRED" && (await admin`select status from orders where id = ${eOrder.id}`)[0]?.status === "CANCELED", o22i);
+
+    // A bank attempt still PENDING keeps the draft however long it takes.
+    const f = await draft();
+    const { summary: fs } = await getOrCreateCheckoutOrder(f.greetingId, f.editToken); // TEST opens a PENDING attempt
+    await age(f.greetingId, 86400);
+    await ageOrders(f.qrId, 86400);
+    check("22j. A PENDING bank attempt, a day old: PAYMENT_OPEN, order still open", (await expireOutcome(f.qrId)) === "PAYMENT_OPEN" && (await admin`select status from orders where id = ${fs.orderId}`)[0]?.status === "PENDING_PAYMENT");
   }
 
   console.log(`\n${passed} passed, ${failed} failed`);

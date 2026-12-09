@@ -86,3 +86,53 @@ test("abandoned card: second device locked out, expiry notice, clean restart for
     await qr.cleanup();
   }
 });
+
+// 2026-12-09 real-phone report: typed and uploaded, opened checkout, closed
+// Chrome, came back after 5 minutes on the same phone — the old content was
+// still there. Two causes: an unpaid checkout order (PENDING_PAYMENT from
+// checkout entry, no bank attempt) held the draft for ever (fixed in
+// migrations/0040), and the device's message/design copies were keyed by the
+// greeting row, which the next draft reuses (now keyed per draft session).
+test("same phone after closing the browser: unpaid checkout draft expires, no old text comes back", async ({ context, page }) => {
+  const qr = await createAvailableQr();
+  try {
+    await page.goto(`/g/${qr.publicToken}`);
+    await page.getByTestId("start-greeting-button").click();
+    await expect.poll(async () => (await cardState(qr.publicToken)).qr).toBe("DRAFT");
+    await expect(page.locator('[data-testid$="-step"]').first()).toBeVisible({ timeout: 60_000 }); // editor open: the edit cookie is set
+    await page.goto(`/g/${qr.publicToken}?step=create`);
+    const field = page.locator("#greeting-message");
+    await field.fill("Customer A private words");
+    await expect.poll(async () => (await cardState(qr.publicToken)).content).toBeGreaterThan(0); // autosaved
+    const [g] = await sql`select g.id, g.product_id, q.id as qr_id, q.partner_id from greetings g join qr_codes q on q.id = g.qr_code_id where q.public_token = ${qr.publicToken}`;
+    // The device also holds an old-format copy (pre-fix key = greeting id only).
+    await page.evaluate((id) => localStorage.setItem(`qrs:message:${id}`, "Customer A legacy copy"), g!.id as string);
+    // Checkout step opened (the order a real provider creates at entry), Pay never pressed.
+    const [order] = await sql`insert into orders (greeting_id, qr_code_id, partner_id, product_id, currency, gross_amount_minor, partner_commission_minor, platform_share_minor, status)
+      values (${g!.id}, ${g!.qr_id}, ${g!.partner_id}, ${g!.product_id}, 'GEL', 1000, 300, 700, 'PENDING_PAYMENT') returning id`;
+
+    await page.close(); // Chrome closed; the device storage stays
+    await sql`update greetings set draft_activity_at = now() - interval '6 minutes', updated_at = now() - interval '6 minutes' where id = ${g!.id}`;
+    await sql`update greeting_content set updated_at = now() - interval '6 minutes', created_at = now() - interval '6 minutes' where greeting_id = ${g!.id}`;
+
+    const again = await context.newPage(); // same phone scans again
+    await again.goto(`/g/${qr.publicToken}`);
+    await expect(again.getByTestId("sender-entry")).toBeVisible();
+    const st = await cardState(qr.publicToken);
+    expect([st.qr, st.has_token, st.content]).toEqual(["AVAILABLE", false, 0]);
+    expect((await sql`select status from orders where id = ${order!.id}`)[0]!.status).toBe("CANCELED");
+
+    await again.getByTestId("start-greeting-button").click();
+    await expect.poll(async () => (await cardState(qr.publicToken)).qr).toBe("DRAFT");
+    await expect(again.locator('[data-testid$="-step"]').first()).toBeVisible({ timeout: 60_000 }); // editor open: the edit cookie is set
+    await again.goto(`/g/${qr.publicToken}?step=create`);
+    await expect(again.locator("#greeting-message")).toHaveValue("");
+    // Once the wizard is hydrated, no copy of the previous session's text is left on the device.
+    await expect
+      .poll(() => again.evaluate(() => Object.keys(localStorage).filter((k) => /Customer A/.test(localStorage.getItem(k) ?? ""))))
+      .toEqual([]);
+  } finally {
+    await sql`delete from orders where qr_code_id = (select id from qr_codes where public_token = ${qr.publicToken})`.catch(() => {});
+    await qr.cleanup();
+  }
+});

@@ -55,6 +55,7 @@ export function EnvelopeWindowsLab() {
 export function EnvelopeSenderLab({ theme, env, message }: { theme: string; env: "classic" | "luxe"; message: string }) {
   const initial = {
     greetingId: "lab-envelope",
+    backupKey: "lab-envelope.0",
     themeKey: theme as ThemeKey,
     message,
     photos: [null, null, null],
