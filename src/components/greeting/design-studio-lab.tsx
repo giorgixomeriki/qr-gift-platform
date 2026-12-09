@@ -38,7 +38,7 @@ export function CreateYourOwnLab({ preset, view, motionSound = false }: { preset
     return { contentId: null, url: URL.createObjectURL(file) };
   }, []);
   const film = openingFilm(design);
-  const opening = useC3Opening(film?.key ?? CUSTOM_TEMPLATE_ID, [], film?.variant);
+  const opening = useC3Opening(film?.key ?? CUSTOM_TEMPLATE_ID, [], film?.variant, film?.palette);
 
   if (watching)
     return (

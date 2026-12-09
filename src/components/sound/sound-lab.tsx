@@ -21,7 +21,7 @@ export function SoundLab({ view, theme, plan, film, photos, withVoice, search }:
   const custom = theme === CUSTOM_TEMPLATE_ID;
   const filmSpec = custom ? openingFilm(DEFAULT_DESIGN) : { key: theme, variant: "C3" as const };
   const photoList = photos ? [{ id: "p1", url: "/customer/envelope/photo/flap-inside.webp" }] : [];
-  const opening = useC3Opening(filmSpec?.key ?? theme, photoList, filmSpec?.variant);
+  const opening = useC3Opening(filmSpec?.key ?? theme, photoList, filmSpec?.variant, filmSpec?.palette);
   if (view === "board") return <Board />;
   const href = (patch: Record<string, string | null>) => {
     const u = new URLSearchParams(search);

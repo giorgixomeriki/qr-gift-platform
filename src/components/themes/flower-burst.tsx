@@ -37,10 +37,11 @@ const SPARKS = 3;
 
 const tile = (col: number, row: number) => `${((col % 8) * 100) / 7}% ${(row * 100) / 3}%`;
 
-export function FlowerBurst({ petals = "roses" }: { petals?: "roses" | "sakura" }) {
+export function FlowerBurst({ petals = "roses", tone }: { petals?: "roses" | "sakura"; tone?: "violet" }) {
   const atlas = `url(${ATLAS[petals]})`;
+  // tone="violet": the studio's hint of the violet Flower Burst film (a static recolour, studio.css).
   return (
-    <div className="cy-drift cy-burst" data-kind="flower-burst" aria-hidden>
+    <div className="cy-drift cy-burst" data-kind="flower-burst" data-tone={tone} aria-hidden>
       {BLOOMS.map((b, bi) => (
         <span
           key={bi}

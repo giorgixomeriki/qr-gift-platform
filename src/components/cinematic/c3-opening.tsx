@@ -3,6 +3,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { petalAtlasFor, prefetchCinematic } from "./prefetch";
+import type { FlowerPalette } from "./film-flowers";
 
 /**
  * The approved cinematic opening (C3 · Luxury Film Reveal), wired once for every screen that shows the
@@ -23,8 +24,16 @@ const WAIT_LIGHT: CSSProperties = {
 
 type Controls = { reveal: () => void; done: () => void; pressedAt: number };
 
-/** GreetingRenderer's `openingInterlude` for C3, with the greeting's own photographs in the memory galaxy. */
-export function useC3Opening(themeKey: string, photos: { url: string }[], variant: "C3" | "B" = "C3"): (controls: Controls) => ReactNode {
+/**
+ * GreetingRenderer's `openingInterlude` for C3, with the greeting's own photographs in the memory galaxy.
+ * The same wiring plays the Golden Stardust film (B) and the Flower Burst film (F, coloured by `palette`).
+ */
+export function useC3Opening(
+  themeKey: string,
+  photos: { url: string }[],
+  variant: "C3" | "B" | "F" = "C3",
+  palette: FlowerPalette = "roses",
+): (controls: Controls) => ReactNode {
   const tg = useTranslations("greeting");
   const tc = useTranslations("common");
   // Fetch the opening (code, three.js, petal photographs) right away, while the envelope is sealed.
@@ -42,12 +51,14 @@ export function useC3Opening(themeKey: string, photos: { url: string }[], varian
           variant={variant}
           themeKey={themeKey}
           petalAtlas={petalAtlasFor(themeKey)}
+          flowerPalette={palette}
           photos={galleryPhotos}
           phrases={[]}
           galaxy={galleryPhotos.length > 0}
           // The whole automatic opening stays well within 5 s (petals 2.3 s + galaxy 0.9 s + exit 1.1 s ≈ 4.3 s); skip is immediate.
           galaxyHoldMs={900}
-          maxMs={4800}
+          // F (Flower Burst) holds its full-screen wall a little longer: burst 2.7 s + galaxy 0.9 s + exit 1.1 s ≈ 4.7 s.
+          maxMs={variant === "F" ? 5000 : 4800}
           pressedAt={pressedAt}
           labels={{ skip: tg("cinematicSkip"), openLetter: tg("cinematicOpenLetter"), close: tc("close") }}
           reveal={reveal}
@@ -55,6 +66,6 @@ export function useC3Opening(themeKey: string, photos: { url: string }[], varian
         />
       </Suspense>
     ),
-    [themeKey, galleryPhotos, tg, tc, variant],
+    [themeKey, galleryPhotos, tg, tc, variant, palette],
   );
 }

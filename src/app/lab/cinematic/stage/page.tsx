@@ -4,7 +4,7 @@ import { CinematicStage } from "@/components/cinematic/lab";
 
 /**
  * One cinematic opening on the production recipient renderer (synthetic content). 404 unless NEXT_PUBLIC_LAB=1.
- *   /lab/cinematic/stage?v=A|B|C&theme=<world>&photos=0..3&q=auto|high|mid|lite&reduced=1&autoplay=1
+ *   /lab/cinematic/stage?v=A|B|C|C2|C3|F&palette=roses|violet|sakura&theme=<world>&photos=0..3&q=auto|high|mid|lite&reduced=1&autoplay=1
  */
 export const metadata: Metadata = { title: "Cinematic stage", robots: { index: false, follow: false } };
 

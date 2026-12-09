@@ -7,6 +7,7 @@ import {
   CLOSING_ATMOSPHERES,
   closingDrift,
   contrast,
+  openingFilm,
   DEFAULT_DESIGN,
   DESIGN_FONTS,
   DESIGN_PRESETS,
@@ -102,6 +103,25 @@ console.log("2a. Closing animations");
   check(closingDrift(withClosing("petals", "sakura")!) === "sakura", "Falling petals after a Sakura opening still play the cherry petals");
   check(closingDrift(withClosing("rising-lights")!) === "rising-lights" && closingDrift(withClosing("still")!) === "still", "other closings unchanged");
   check(withClosing("flower-bursts") === null, "rejects an unknown closing animation");
+}
+
+console.log("2a'. Flower Burst opening film");
+{
+  const withOpening = (effect: string, world?: string) =>
+    parseDesign({ ...DEFAULT_DESIGN, opening: { effect }, letter: { ...DEFAULT_DESIGN.letter, ...(world ? { world } : {}) } });
+  const roses = withOpening("flowers");
+  check(roses !== null && JSON.stringify(openingFilm(roses)) === JSON.stringify({ key: "romantic", variant: "F", palette: "roses" }), "Flower Burst opens with the rose palette by default");
+  const cherry = withOpening("flowers", "sakura-dream");
+  check(cherry !== null && openingFilm(cherry)?.palette === "sakura" && openingFilm(cherry)?.key === "sakura-dream", "Flower Burst with a Sakura Dream letter uses cherry blossom");
+  check(cherry !== null && closingDrift(cherry) === "sakura", "…and its falling-petals closing follows with cherry petals");
+  const violet = withOpening("flowers-violet", "sakura-dream");
+  check(violet !== null && openingFilm(violet)?.palette === "violet", "Flower Burst · Violet stays violet whatever the world");
+  // Existing openings unchanged.
+  check(JSON.stringify(openingFilm(withOpening("roses"))) === JSON.stringify({ key: "romantic", variant: "C3" }), "Rose petals opening unchanged");
+  check(JSON.stringify(openingFilm(withOpening("sakura"))) === JSON.stringify({ key: "sakura-dream", variant: "C3" }), "Sakura opening unchanged");
+  check(JSON.stringify(openingFilm(withOpening("gold"))) === JSON.stringify({ key: "romantic", variant: "B" }), "Golden stardust opening unchanged");
+  check(openingFilm(withOpening("none")) === null, "Simply open unchanged");
+  check(withOpening("flowers-blue") === null, "rejects an unknown opening");
 }
 
 console.log("2b. Ready-made styles");

@@ -12,6 +12,8 @@
  *   A  Luxury Floral Reveal      golden light → petals burst toward the viewer → letter
  *   B  Golden Stardust Reveal    a helix of gold dust rises, bursts past the viewer → letter
  *   C  Floral + Memory Galaxy    A's petals → a dark galaxy of the sender's photos → letter
+ *   F  Flower Burst              whole painted flowers burst out, fill the screen and fall away
+ *                                → the galaxy (with photos) or straight onto the letter
  *
  * Orchestration: GSAP (already a dependency) for the DOM layers; the WebGL
  * layer (engine.ts, three.js) is loaded on demand and driven by GSAP's ticker
@@ -21,13 +23,15 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import type { Engine, Quality } from "./engine";
+import type { FlowerPalette } from "./film-flowers";
+import { FLOWER_ATLAS } from "./flower-atlas";
 import { PETALS_DEFAULT, petalDataUrls } from "./textures";
 import { emitSound } from "@/lib/sound/bus";
 import "./cinematic.css";
 
 const MemoryGalaxy = lazy(() => import("./memory-galaxy"));
 
-export type Variant = "A" | "B" | "C" | "C2" | "C3";
+export type Variant = "A" | "B" | "C" | "C2" | "C3" | "F";
 export type QualityPref = "auto" | "high" | "mid" | "lite";
 export type CinematicMetrics = {
   variant: Variant;
@@ -102,6 +106,8 @@ export default function CinematicInterlude({
   pressedAt: pressedAtProp,
   galaxy: galaxyWanted = true,
   petalAtlas = { high: "/customer/cinematic/petals-2048.webp", mid: "/customer/cinematic/petals-1024.webp" },
+  flowerAtlas = FLOWER_ATLAS,
+  flowerPalette = "roses",
   reveal,
   done,
   onMetrics,
@@ -127,6 +133,9 @@ export default function CinematicInterlude({
   galaxy?: boolean;
   /** C2/C3: the photoreal petal atlas (high, mid). */
   petalAtlas?: { high: string; mid: string };
+  /** F: the flower-head atlas (4 × 4) and how it is coloured. */
+  flowerAtlas?: { high: string; mid: string };
+  flowerPalette?: FlowerPalette;
   reveal: () => void;
   done: () => void;
   onMetrics?: (m: CinematicMetrics) => void;
@@ -148,7 +157,10 @@ export default function CinematicInterlude({
   const [showGalaxy, setShowGalaxy] = useState(false);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
   const [litePetals, setLitePetals] = useState<string[] | null>(null);
-  const film = variant === "C2" || variant === "C3";
+  const flowerFilm = variant === "F";
+  const film = variant === "C2" || variant === "C3" || flowerFilm;
+  /** The no-WebGL fallback's sprites: the film's own atlas (petals 8 × 4, flowers 4 × 4). */
+  const liteAtlas = flowerFilm ? flowerAtlas.mid : petalAtlas.mid;
 
   useEffect(() => {
     const root = rootRef.current!;
@@ -283,7 +295,7 @@ export default function CinematicInterlude({
           window.setTimeout(() => {
             if (started) return;
             fellBack = true;
-            if (variant !== "B") setLitePetals(film ? [petalAtlas.mid] : petalDataUrls(PETALS_DEFAULT, 96));
+            if (variant !== "B") setLitePetals(film ? [liteAtlas] : petalDataUrls(PETALS_DEFAULT, 96));
             start();
           }, Math.max(0, 1500 - (performance.now() - pressedAt))),
         );
@@ -350,6 +362,25 @@ export default function CinematicInterlude({
         tl.call(() => finish(false), [], 3.0);
         return;
       }
+      if (flowerFilm) {
+        // The flowers erupt (0.38 s), gather into a wall that covers the screen (~1.5 s), hold, and fall
+        // away from 1.95 s (gone by ~2.7 s). Behind the wall the scene changes: the night and the galaxy of photographs,
+        // or, without photographs, the letter itself — the flowers fall away from it.
+        tl.to(lightRef.current, { scale: 1.4, opacity: 0.95, duration: 0.7, ease: "sine.inOut" }, 0.5);
+        tl.to(lightRef.current, { opacity: 0, duration: 0.5 }, 1.5);
+        tl.to(glow, { v: 0, duration: 0.8 }, 1.3);
+        if (showsGalaxy) {
+          tl.fromTo(veilRef.current, { opacity: 1, "--r": "0vmax" }, { "--r": "170vmax", duration: 0.7, ease: "power2.in" }, 1.1);
+          tl.to(fieldOp, { v: 0.55, duration: 1.0 }, 1.6);
+          // The galaxy is a DOM layer above the canvas: it arrives as the wall falls, not through it.
+          tl.call(() => setShowGalaxy(true), [], 2.35);
+          tl.call(() => beginHold(), [], 2.7);
+        } else {
+          tl.call(doReveal, [], 1.7);
+          tl.call(() => finishRef.current(false), [], 2.95);
+        }
+        return;
+      }
       if (film) {
         // Interior light holds while the petals rise out of the mouth; the night opens from the
         // envelope outward (an iris, not a full-screen fade); the photographs arrive in it.
@@ -390,7 +421,8 @@ export default function CinematicInterlude({
             img.decoding = "async";
             img.onload = () => res(img);
             img.onerror = () => res(null);
-            img.src = mode.q === "high" ? petalAtlas.high : petalAtlas.mid;
+            const atlasSet = flowerFilm ? flowerAtlas : petalAtlas;
+            img.src = mode.q === "high" ? atlasSet.high : atlasSet.mid;
           })
         : Promise.resolve(null);
       void Promise.all([import("./engine"), atlas]).then(([{ createEngine }, image]) => {
@@ -399,7 +431,21 @@ export default function CinematicInterlude({
         const c3 = variant === "C3";
         try {
           engine = createEngine({
-            film: image
+            flowers:
+              flowerFilm && image
+                ? {
+                    image,
+                    palette: flowerPalette,
+                    burst: high ? 34 : 24,
+                    wall: high ? 64 : 46,
+                    macro: high ? 5 : 3,
+                    start: 0.38,
+                    fall: 1.95,
+                    end: 3.05,
+                    mouthPx,
+                  }
+                : undefined,
+            film: image && !flowerFilm
               ? {
                   image,
                   burst: c3 ? (high ? 64 : 44) : high ? 170 : 100,
@@ -441,7 +487,7 @@ export default function CinematicInterlude({
         gsap.ticker.add(tick);
       });
     } else if (!mode.reduced && variant !== "B") {
-      setLitePetals(film ? [petalAtlas.mid] : petalDataUrls(PETALS_DEFAULT, 96));
+      setLitePetals(film ? [liteAtlas] : petalDataUrls(PETALS_DEFAULT, 96));
     }
 
     if (maxMs) timers.push(window.setTimeout(() => finishRef.current(false), Math.max(0, maxMs - (performance.now() - pressedAt))));
@@ -484,7 +530,13 @@ export default function CinematicInterlude({
     for (let i = 0; i < 16; i++) {
       const el = document.createElement("span");
       el.className = "ci-lite__petal";
-      if (litePetals.length === 1) {
+      if (litePetals.length === 1 && flowerFilm) {
+        // Flower Burst: whole heads from the flower atlas (4 × 4 tiles), larger.
+        el.style.backgroundImage = `url(${litePetals[0]})`;
+        el.style.backgroundSize = "400% 400%";
+        el.style.backgroundPosition = `${((i * 3) % 4) * (100 / 3)}% ${(Math.floor((i * 7) / 4) % 4) * (100 / 3)}%`;
+        el.style.width = el.style.height = "96px";
+      } else if (litePetals.length === 1) {
         // Film looks: the real petal atlas as a sprite sheet (8 × 4 tiles).
         el.style.backgroundImage = `url(${litePetals[0]})`;
         el.style.backgroundSize = "800% 400%";
@@ -496,12 +548,14 @@ export default function CinematicInterlude({
       const dx = Math.cos(a) * W * (0.4 + (i % 3) * 0.15);
       const dy = Math.sin(a) * H * 0.35 - H * 0.1;
       const s = 1.4 + (i % 4) * 0.7;
+      // Whole flower heads turn in the picture plane (a 3D flip would show them edge-on, smeared).
+      const spin = (deg: number) => (flowerFilm ? `rotate(${(i % 2 ? 1 : -1) * deg * 0.35}deg)` : `rotate3d(1,0.4,0.2,${deg}deg)`);
       anims.push(
         el.animate(
           [
-            { transform: `translate3d(${origin.x}px, ${origin.y}px, 0) rotate3d(1,0.4,0.2,0deg) scale(0.2)`, opacity: 0 },
+            { transform: `translate3d(${origin.x}px, ${origin.y}px, 0) ${spin(0)} scale(0.2)`, opacity: 0 },
             { opacity: 1, offset: 0.15 },
-            { transform: `translate3d(${origin.x + dx}px, ${origin.y + dy}px, 0) rotate3d(1,0.4,0.2,${200 + i * 37}deg) scale(${s})`, opacity: 0 },
+            { transform: `translate3d(${origin.x + dx}px, ${origin.y + dy}px, 0) ${spin(200 + i * 37)} scale(${s})`, opacity: 0 },
           ],
           { duration: 1700 + (i % 5) * 160, delay: 420 + i * 30, easing: "cubic-bezier(.35,.05,.6,1)", fill: "both" },
         ),
@@ -511,7 +565,7 @@ export default function CinematicInterlude({
       anims.forEach((x) => x.cancel());
       host.replaceChildren();
     };
-  }, [litePetals, origin]);
+  }, [litePetals, origin, flowerFilm]);
 
   // C: the galaxy arrives (scale/opacity) once mounted.
   useEffect(() => {

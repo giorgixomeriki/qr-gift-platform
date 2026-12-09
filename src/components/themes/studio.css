@@ -1020,3 +1020,8 @@
     radial-gradient(34% 24% at 55% 85%, rgb(255 225 150 / 0.8), transparent 70%);
   mix-blend-mode: screen;
 }
+
+/* The studio's hint of the violet Flower Burst film: the rose blooms recoloured (static filter per bloom). */
+.cy-burst[data-tone="violet"] .cy-burst__bloom {
+  filter: hue-rotate(235deg) saturate(0.85) brightness(1.08);
+}

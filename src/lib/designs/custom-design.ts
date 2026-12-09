@@ -68,7 +68,8 @@ export const SEAL_FINISHES = ["classic", "metallic", "matte"] as const;
 export const PAPER_STOCKS = ["ivory", "washi", "parchment", "linen", "vellum", "blush", "midnight", "cardstock", "floral"] as const;
 export const PAPER_BORDERS = ["none", "hairline", "double-gold", "deckle", "seigaiha", "vine", "dots"] as const;
 
-export const OPENING_EFFECTS = ["roses", "sakura", "butterflies", "hearts", "stars", "gold", "none"] as const;
+/** "flowers" / "flowers-violet" added 2026-12-10: the Flower Burst film (components/cinematic/film-flowers.ts). */
+export const OPENING_EFFECTS = ["roses", "sakura", "butterflies", "hearts", "stars", "gold", "flowers", "flowers-violet", "none"] as const;
 export const PHOTO_FRAMES = ["vellum-mount", "deckle-mount", "washi-mount", "cut-paper-slip", "inset-hairline", "full-bleed", "plain", "white-border", "soft-shadow"] as const;
 export const PHOTO_TRANSITIONS = ["rise", "dissolve", "zoom", "slide"] as const;
 /**
@@ -505,10 +506,18 @@ export function designAttrs(d: CustomDesign, hasBackdrop: boolean): Record<strin
  * Effects offered by earlier versions of the Studio map onto these (they
  * were generated stand-ins). null = the envelope opens without a film.
  */
-export function openingFilm(d: CustomDesign | null | undefined): { key: string; variant: "C3" | "B" } | null {
+export function openingFilm(
+  d: CustomDesign | null | undefined,
+): { key: string; variant: "C3" | "B" | "F"; palette?: "roses" | "violet" | "sakura" } | null {
   switch (d?.opening.effect ?? "roses") {
     case "sakura":
       return { key: "sakura-dream", variant: "C3" };
+    // Flower Burst: coloured by the design's world (cherry blossom with a Sakura Dream letter, roses
+    // otherwise), or violet and blue when the sender picks that palette.
+    case "flowers":
+      return d?.letter.world === "sakura-dream" ? { key: "sakura-dream", variant: "F", palette: "sakura" } : { key: "romantic", variant: "F", palette: "roses" };
+    case "flowers-violet":
+      return { key: "romantic", variant: "F", palette: "violet" };
     case "gold":
     case "stars":
       return { key: "romantic", variant: "B" };
@@ -523,13 +532,18 @@ export function openingFilmKey(d: CustomDesign | null | undefined): string | nul
   return openingFilm(d)?.key ?? null;
 }
 
+/** Whether the design's petals are cherry blossom: a Sakura opening, or a Flower Burst coloured as cherry. */
+export function cherryPetals(d: CustomDesign): boolean {
+  return d.opening.effect === "sakura" || openingFilm(d)?.palette === "sakura";
+}
+
 /** The closing's particles, always a production asset (legacy generated effects map onto these). */
 export function closingDrift(d: CustomDesign): "petals" | "sakura" | "flower-burst" | "rising-lights" | "still" {
   const a = d.closing.animation;
   if (a === "still") return "still";
   if (a === "flower-burst") return "flower-burst";
   if (a === "rising-lights" || a === "stars" || a === "gold") return "rising-lights";
-  return d.opening.effect === "sakura" ? "sakura" : "petals";
+  return cherryPetals(d) ? "sakura" : "petals";
 }
 
 /** The base colour of the photographed wax seal (public/customer/envelope/photo/seal.webp), measured. */

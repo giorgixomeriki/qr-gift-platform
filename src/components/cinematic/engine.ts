@@ -38,6 +38,7 @@ import {
 } from "three";
 import { petalAtlas, rng, sparkSprite, type PetalPalette } from "./textures";
 import { createFilmPetals, type FilmOptions } from "./film-petals";
+import { createFilmFlowers, type FlowerOptions } from "./film-flowers";
 
 export type Quality = "high" | "mid";
 
@@ -64,6 +65,8 @@ export type EngineOptions = {
     /** Stream particle count multiplier (C3 is more restrained). */
     dust: number;
   };
+  /** F: whole flower heads that burst, fill the screen and fall away (film-flowers.ts). Replaces the petals. */
+  flowers?: FlowerOptions;
 };
 
 const FOV = 40;
@@ -255,9 +258,11 @@ export function createEngine(o: EngineOptions): Engine {
   let petalGeo: InstancedBufferGeometry | null = null;
   let petalMat: ShaderMaterial | null = null;
   let petalTotal = 0;
-  const film = o.film && o.petals ? createFilmPetals(scene, rand, o.film) : null;
+  const flowers = o.flowers ? createFilmFlowers(scene, rand, o.flowers) : null;
+  if (flowers) disposables.push(flowers);
+  const film = o.film && o.petals && !flowers ? createFilmPetals(scene, rand, o.film) : null;
   if (film) disposables.push(film);
-  if (o.petals && !film) {
+  if (o.petals && !film && !flowers) {
     const burst = high ? 300 : 170;
     const drift = high ? 70 : 40;
     petalTotal = burst + drift;
@@ -324,7 +329,8 @@ export function createEngine(o: EngineOptions): Engine {
   let streamMat: ShaderMaterial | null = null;
   let streamTotal = 0;
   if (o.stream) {
-    streamTotal = Math.round((high ? 1600 : 800) * (o.film?.dust ?? 1));
+    // Flower Burst keeps only a breath of gold: dense additive dust over the heads blows out to white.
+    streamTotal = Math.round((high ? 1600 : 800) * (o.flowers ? 0.18 : (o.film?.dust ?? 1)));
     streamGeo = own(new BufferGeometry());
     const pos = new Float32Array(streamTotal * 3);
     const aR = new Float32Array(streamTotal * 4);
@@ -412,6 +418,14 @@ export function createEngine(o: EngineOptions): Engine {
       const halfH = Math.tan(((FOV / 2) * Math.PI) / 180) * CAM_Z;
       u.uMouthW!.value = ((o.film.mouthPx / h) * 2 * halfH) * 0.8;
     }
+    if (flowers && o.flowers) {
+      const u = flowers.mat.uniforms;
+      u.uAspect!.value = w / h;
+      u.uOrigin!.value = origin;
+      u.uSize!.value = Math.min(1.25, Math.max(0.85, 1.15 * Math.sqrt(Math.min(w / h, 1.4))));
+      const halfH = Math.tan(((FOV / 2) * Math.PI) / 180) * CAM_Z;
+      u.uMouthW!.value = ((o.flowers.mouthPx / h) * 2 * halfH) * 0.8;
+    }
     if (streamMat) {
       streamMat.uniforms.uOrigin!.value = origin;
       streamMat.uniforms.uScale!.value = (h * renderer.getPixelRatio()) / (2 * Math.tan(((FOV / 2) * Math.PI) / 180));
@@ -429,6 +443,12 @@ export function createEngine(o: EngineOptions): Engine {
       if (film) {
         film.mat.uniforms.uTime!.value = t;
         film.mat.uniforms.uGlow!.value = glow;
+      }
+      if (flowers) {
+        flowers.mat.uniforms.uTime!.value = t;
+        flowers.mat.uniforms.uGlow!.value = glow;
+        flowers.mat.uniforms.uCamZ!.value = camera.position.z;
+        flowers.mat.uniforms.uCamX!.value = camera.position.x;
       }
       if (o.film?.cameraPush) {
         // A slow dolly in with a slight lateral drift: parallax between near and far petals.
@@ -455,6 +475,7 @@ export function createEngine(o: EngineOptions): Engine {
       renderer.setPixelRatio(1);
       if (petalGeo) petalGeo.instanceCount = Math.round(petalTotal * 0.55);
       if (film) film.geo.instanceCount = Math.round(film.total * 0.55);
+      // Flowers keep every head (fewer would leave holes in the wall): only the resolution drops.
       if (streamGeo) streamGeo.setDrawRange(0, Math.round(streamTotal * 0.5));
       for (const f of field) f.pts.geometry.setDrawRange(0, Math.round(fieldTotal * 0.5));
       resize();
@@ -472,7 +493,7 @@ export function createEngine(o: EngineOptions): Engine {
         triangles: i.render.triangles,
         points: i.render.points,
         pixelRatio,
-        petals: film ? film.geo.instanceCount : (petalGeo?.instanceCount ?? 0),
+        petals: flowers ? flowers.geo.instanceCount : film ? film.geo.instanceCount : (petalGeo?.instanceCount ?? 0),
         dust: streamTotal + fieldTotal,
       };
     },

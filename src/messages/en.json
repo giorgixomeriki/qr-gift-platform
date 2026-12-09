@@ -572,6 +572,8 @@
         "hearts": "Hearts",
         "stars": "Stars",
         "gold": "Golden stardust",
+        "flowers": "Flower Burst",
+        "flowers-violet": "Flower Burst · Violet",
         "none": "Simply open"
       },
       "frame": {
@@ -656,6 +658,8 @@
         "hearts": "Soft hearts rise",
         "stars": "Starlight sparkles",
         "gold": "A helix of gold dust rises",
+        "flowers": "Painted flowers burst out and fill the screen",
+        "flowers-violet": "Violet and blue flowers fill the screen",
         "none": "The envelope opens, calmly"
       },
       "bgGroups": {

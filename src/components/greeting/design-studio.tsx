@@ -32,6 +32,7 @@ import { DesignProvider, useStudioProps } from "@/components/themes/design-conte
 import { DesignDrift, DesignSeal, EnvelopeOrnament, StudioRoom } from "@/components/themes/studio-art";
 import { ThemeWorld } from "@/components/themes/theme-world";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
+import { FLOWER_ATLAS } from "@/components/cinematic/flower-atlas";
 import { tick } from "@/lib/client/haptics";
 import { CUSTOM_TEMPLATE_ID } from "@/lib/templates/catalog";
 import { TYPE_PAIRS } from "@/lib/templates/vocabulary";
@@ -122,7 +123,7 @@ const SECTION_OF: Record<TabId, DesignSection | null> = {
 /** Envelope papers offered: the photographed envelope as-is (embossed / plain) or in a real paper finish. */
 const REAL_MATERIALS = ["embossed", "cotton", "kraft", "satin", "velvet"] as const;
 /** Openings offered: the production films only (components/cinematic). */
-const REAL_EFFECTS = ["roses", "sakura", "gold", "none"] as const;
+const REAL_EFFECTS = ["roses", "flowers", "flowers-violet", "sakura", "gold", "none"] as const;
 /** Closing particles offered: production assets only (custom-design.ts closingDrift). */
 const REAL_DRIFTS = ["petals", "flower-burst", "rising-lights", "still"] as const;
 
@@ -833,7 +834,19 @@ function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc,
           <SealedEnvelope ornament={<EnvelopeOrnament />} />
         </div>
         {tab === "opening" && design.opening.effect !== "none" && (
-          <DesignDrift key={design.opening.effect} kind={design.opening.effect === "roses" || design.opening.effect === "sakura" ? "petals" : design.opening.effect} petals={design.opening.effect === "sakura" ? "sakura" : "roses"} />
+          // A hint of the opening over the sealed envelope (the film itself plays in the full preview).
+          <DesignDrift
+            key={design.opening.effect}
+            kind={
+              design.opening.effect === "roses" || design.opening.effect === "sakura"
+                ? "petals"
+                : design.opening.effect === "flowers" || design.opening.effect === "flowers-violet"
+                  ? "flower-burst"
+                  : design.opening.effect
+            }
+            petals={design.opening.effect === "sakura" || openingFilm(design)?.palette === "sakura" ? "sakura" : "roses"}
+            tone={design.opening.effect === "flowers-violet" ? "violet" : undefined}
+          />
         )}
       </>
     );
@@ -1312,7 +1325,7 @@ function soundEventsFor(d: CustomDesign) {
 function WatchDialog({ content, musicEmbed, motionSound, onClose }: { content: GreetingRenderContent; musicEmbed: MusicEmbedFlags; motionSound: boolean; onClose: () => void }) {
   const t = useTranslations("wizard.design");
   const film = openingFilm(content.design);
-  const opening = useC3Opening(film?.key ?? CUSTOM_TEMPLATE_ID, content.photos, film?.variant);
+  const opening = useC3Opening(film?.key ?? CUSTOM_TEMPLATE_ID, content.photos, film?.variant, film?.palette);
   return (
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
@@ -1344,6 +1357,18 @@ function Sprite({ kind, large = false }: { kind: string; large?: boolean }) {
   if (kind === "none" || kind === "still") return <span className="cy-sw cy-sw--none" />;
   if (kind === "rising-lights") return <span className="cy-sw cy-sw--lights" />;
   if (kind === "gold" || kind === "stars") return <span className="cy-sw cy-sw--stardust" />;
+  // Flower Burst film (opening): painted flower heads bursting out of the centre.
+  if (kind === "flowers" || kind === "flowers-violet") {
+    const violet = kind === "flowers-violet";
+    const tiles = violet ? [12, 11, 10, 13, 5, 0, 6] : [0, 3, 4, 9, 1, 6, 14];
+    return (
+      <span className="cy-sw cy-sw--flowers" data-palette={violet ? "violet" : "roses"} data-large={large || undefined}>
+        {tiles.map((tile, i) => (
+          <i key={i} data-tint={violet && (tile === 5 || tile === 0 || tile === 6) ? "violet" : undefined} style={{ backgroundImage: `url(${FLOWER_ATLAS.mid})`, backgroundPosition: `${(tile % 4) * (100 / 3)}% ${Math.floor(tile / 4) * (100 / 3)}%` }} />
+        ))}
+      </span>
+    );
+  }
   // Flower Burst: one open bloom of the same photographed petals, two sparks flying off (vs. the scattered falling petals).
   if (kind === "flower-burst")
     return (

@@ -23,7 +23,9 @@ const LABELS = { skip: "გამოტოვება", openLetter: "წერ�
 const pick = <T extends string>(v: string | undefined, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 
 export function CinematicStage({ params }: { params: Record<string, string | undefined> }) {
-  const variant = pick(params.v, ["A", "B", "C", "C2", "C3"] as const, "A");
+  const variant = pick(params.v, ["A", "B", "C", "C2", "C3", "F"] as const, "A");
+  // F (Flower Burst): ?palette=roses|violet|sakura
+  const palette = pick(params.palette, ["roses", "violet", "sakura"] as const, "roses");
   const theme = pick(params.theme, THEMES, "romantic");
   const n = Math.max(0, Math.min(3, Number(params.photos ?? 3) || 0));
   const quality = pick(params.q, ["auto", "high", "mid", "lite"] as const, "auto") as QualityPref;
@@ -63,7 +65,10 @@ export function CinematicStage({ params }: { params: Record<string, string | und
           <Interlude
             variant={variant}
             themeKey={theme}
+            flowerPalette={palette}
             photos={galleryPhotos}
+            // F follows production: the galaxy only when there are photographs (else the flowers fall onto the letter).
+            galaxy={variant !== "F" || n > 0}
             phrases={PHRASES}
             centerLabel="ნინო"
             quality={quality}

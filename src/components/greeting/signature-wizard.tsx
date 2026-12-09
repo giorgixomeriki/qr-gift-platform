@@ -545,7 +545,7 @@ function SignatureWatch({
   const linkGift = useIsLinkGift();
   // The same C3 opening the recipient gets (no analytics: the interlude only loads its own assets).
   const film = themeKey === CUSTOM_TEMPLATE_ID ? openingFilm(content.design) : { key: themeKey, variant: "C3" as const };
-  const opening = useC3Opening(film?.key ?? themeKey, content.photos, film?.variant);
+  const opening = useC3Opening(film?.key ?? themeKey, content.photos, film?.variant, film?.palette);
   return (
     <GreetingRenderer
       themeKey={themeKey}
