@@ -16,7 +16,13 @@ with items(k, v) as (
    where table_schema in ('public', 'drizzle')
    group by table_schema, table_name
   union all
-  select 'schema:constraints', count(*) || ' ' || md5(coalesce(string_agg(c.conrelid::regclass || ' ' || c.conname || ' ' || pg_get_constraintdef(c.oid), '|' order by c.conrelid::regclass::text, c.conname), ''))
+  -- CHECK bodies are compared without grouping parentheses: pg_dump re-parses
+  -- them and Postgres flattens nested ANDs (e.g. partner_locations_text_lengths,
+  -- 0028), which changed the text but never the meaning. Operators, operands and
+  -- their order still count; PK / UNIQUE / FK / EXCLUDE definitions stay exact.
+  select 'schema:constraints', count(*) || ' ' || md5(coalesce(string_agg(c.conrelid::regclass || ' ' || c.conname || ' ' ||
+           case when c.contype = 'c' then regexp_replace(pg_get_constraintdef(c.oid), '[()]', '', 'g') else pg_get_constraintdef(c.oid) end,
+           '|' order by c.conrelid::regclass::text, c.conname), ''))
     from pg_constraint c join pg_namespace n on n.oid = c.connamespace where n.nspname = 'public'
   union all
   select 'schema:indexes', count(*) || ' ' || md5(coalesce(string_agg(indexdef, '|' order by indexdef), ''))
