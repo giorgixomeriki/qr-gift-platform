@@ -11,11 +11,11 @@ export default function OnlineGiftLayout({ children }: { children: React.ReactNo
   return (
     <div className="site-skin flex min-h-dvh flex-col">
       <DemoRibbon />
-      <SiteHeader />
+      <SiteHeader tone="night" />
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-page pb-20 pt-12 outline-none md:pt-16">
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter tone="night" />
     </div>
   );
 }

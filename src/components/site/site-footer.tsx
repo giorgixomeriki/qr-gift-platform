@@ -6,6 +6,7 @@ import { getSiteContext } from "./context";
 import { MerchantDetails } from "./merchant-details";
 import { MERCHANT_FIELDS, MERCHANT_FIELD_NAMES } from "@/lib/merchant/info";
 import { DemoNotice } from "./demo";
+import "./site-night.css";
 
 /**
  * The site-wide footer for the public pages: links to every information page
@@ -13,7 +14,7 @@ import { DemoNotice } from "./demo";
  * footer). Until the required details are configured it says so in one line
  * and links to the contact page, instead of filling the footer with markers.
  */
-/** `tone="night"`: the Your Star pages (styles: site-night in star.css). */
+/** `tone="night"`: every public page (styles: site-night.css). */
 export async function SiteFooter({ tone }: { tone?: "night" } = {}) {
   const t = await getTranslations("site");
   const ctx = await getSiteContext();

@@ -5,8 +5,9 @@ import { BrandLockup } from "@/components/ui/logo";
 import { SITE_PAGES } from "@/lib/site/routes";
 import { MobileNav } from "./mobile-nav";
 import { NavLinks } from "./nav-links";
+import "./site-night.css";
 
-/** `tone="night"`: the Your Star pages — midnight glass, gold lockup, ivory type (styles: site-night in star.css). */
+/** `tone="night"`: every public page — midnight glass, gold lockup, ivory type (styles: site-night.css). */
 export async function SiteHeader({ tone }: { tone?: "night" } = {}) {
   const t = await getTranslations("site.nav");
   const primary = SITE_PAGES.filter((p) => p.primary).map((p) => ({ href: p.href, label: t(p.key) }));

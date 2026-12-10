@@ -2,28 +2,6 @@
    One world: midnight sky, champagne gold, ivory cotton paper, burgundy wax.
    Motion: transforms and opacity only; everything rests under reduced motion. */
 
-/* ── Brand chrome on the night pages (header, footer) ── */
-.site-night {
-  --paper: #070b1f;
-  --surface: #0c1330;
-  --surface-sunken: rgb(255 255 255 / 0.06);
-  --ink: #f6f0e3;
-  --ink-2: rgb(246 240 227 / 0.8);
-  --ink-3: rgb(246 240 227 / 0.62);
-  --line: rgb(232 205 149 / 0.14);
-  --line-strong: rgb(232 205 149 / 0.38);
-  --ember: #e8cd95;
-  color: var(--ink);
-}
-.site-night--head {
-  background: rgb(6 9 26 / 0.62) !important;
-  backdrop-filter: blur(14px) saturate(140%);
-}
-.site-night--foot {
-  background:
-    radial-gradient(70% 120% at 50% 0%, rgb(232 205 149 / 0.07), transparent 60%),
-    #050816 !important;
-}
 .sx-page {
   background: #050816;
 }
