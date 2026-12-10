@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { analyticsEvents, qrBatches, qrCodes } from "@/db/schema";
 
@@ -48,7 +48,8 @@ export async function getPartnerInventorySummary(tx: Tx, partnerId: string): Pro
       distributed: sql<number>`count(*) filter (where ${qrCodes.distributionStatus} = 'DISTRIBUTED')::int`,
     })
     .from(qrCodes)
-    .where(eq(qrCodes.partnerId, partnerId));
+    // Cards removed with a deleted partner (migrations/0041) are not inventory.
+    .where(and(eq(qrCodes.partnerId, partnerId), isNull(qrCodes.deletedAt)));
 
   // Attributed to the partner that HELD the card when it was scanned
   // (analytics_events.partner_id, stamped at scan time). Before admin

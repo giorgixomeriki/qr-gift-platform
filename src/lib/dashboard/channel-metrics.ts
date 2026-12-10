@@ -44,7 +44,7 @@ export async function getChannelMetrics(tx: Tx): Promise<Record<ChannelKey, Chan
            count(*)::int as generated,
            count(*) filter (where status = 'DRAFT')::int as drafts,
            count(*) filter (where status = 'ACTIVE')::int as activations
-      from qr_codes group by channel`)) as unknown as { channel: ChannelKey; generated: number; drafts: number; activations: number }[];
+      from qr_codes where deleted_at is null group by channel`)) as unknown as { channel: ChannelKey; generated: number; drafts: number; activations: number }[];
 
   const moneyRows = (await tx.execute(sql`
     select q.channel::text as channel,

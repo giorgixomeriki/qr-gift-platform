@@ -189,7 +189,7 @@ async function catalogChecks() {
     where n.nspname = 'public' and c.relkind = 'r' and not has_table_privilege('app_runtime', c.oid, p.priv)
       and c.relname not in ('partner_payout_items', 'payment_refunds', 'checkout_consents',
                             'qr_handovers', 'qr_handover_items', 'qr_handover_acceptance_marks',
-                            'qr_handover_reports', 'marketplace_orders', 'legal_texts')`;
+                            'qr_handover_reports', 'marketplace_orders', 'legal_texts', 'retired_qr_tokens')`;
   // checkout_consents: append-only evidence (0023). qr_handovers / _items: no
   // DELETE, history is permanent (0026); since 0027 no INSERT either — only
   // app_admin_transfer_qr_cards() (definer) creates them. qr_handover_acceptance_marks:
@@ -198,6 +198,7 @@ async function catalogChecks() {
   // marketplace_orders: no DELETE — a recorded marketplace receipt is permanent; it is
   // canceled or refunded, never removed (0034).
   // legal_texts: SELECT/INSERT only — exact legal wording behind every consent, never changed or removed (0036).
+  // retired_qr_tokens: no app privilege at all — only app_admin_delete_partner() (definer) writes it (0041).
   check("A10. app_runtime keeps SELECT/INSERT/UPDATE/DELETE on application tables", runtimeGaps.length === 0, runtimeGaps.slice(0, 5));
   const helperGaps: string[] = [];
   for (const fn of RUNTIME_HELPERS) {

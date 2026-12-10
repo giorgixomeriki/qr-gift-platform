@@ -39,10 +39,15 @@ export const partners = pgTable("partners", {
   // migrations/0033: the ONE house row owning direct online QRs. Commission
   // always 0 (CHECK), no logins, no handovers; set only by migrations.
   isDirectOnline: boolean("is_direct_online").notNull().default(false),
+  // migrations/0041: set once, only by app_admin_delete_partner (DB trigger);
+  // a deleted partner stays SUSPENDED for good and keeps its history.
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  deletedBy: uuid("deleted_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().default(sql`now()`),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().default(sql`now()`),
 }, (table) => [
   check("partners_commission_rate_bps_range", sql`${table.commissionRateBps} >= 0 and ${table.commissionRateBps} <= 10000`),
+  check("partners_deleted_suspended", sql`${table.deletedAt} is null or ${table.status} = 'SUSPENDED'`),
 ]).enableRLS();
 
 /**

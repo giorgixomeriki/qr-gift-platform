@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { partners, partnerMembers } from "@/db/schema";
 import { recordAuditLog } from "@/lib/audit";
@@ -59,9 +59,18 @@ export async function createPartner(tx: Tx, adminUserId: string, input: CreatePa
   return created;
 }
 
-/** Real partners (and central stock). Never the direct online channel's house row (migrations/0033). */
+/** Real partners (and central stock). Never the direct online channel's house row (migrations/0033), never a deleted partner (0041). */
 export async function listPartners(tx: Tx) {
-  return tx.select().from(partners).where(eq(partners.isDirectOnline, false)).orderBy(partners.createdAt);
+  return tx.select().from(partners).where(and(eq(partners.isDirectOnline, false), isNull(partners.deletedAt))).orderBy(partners.createdAt);
+}
+
+/** Deleted partners (migrations/0041), newest first: their sales, refunds and payouts stay reachable for admins. */
+export async function listDeletedPartners(tx: Tx) {
+  return tx
+    .select({ id: partners.id, name: partners.name, slug: partners.slug, deletedAt: partners.deletedAt })
+    .from(partners)
+    .where(isNotNull(partners.deletedAt))
+    .orderBy(desc(partners.deletedAt));
 }
 
 export async function getPartnerById(tx: Tx, partnerId: string) {

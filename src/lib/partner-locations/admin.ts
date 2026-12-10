@@ -32,7 +32,7 @@ export async function listPartnerLocations(tx: Tx, partnerId: string): Promise<A
   const rows = await tx.select().from(partnerLocations).where(eq(partnerLocations.partnerId, partnerId)).orderBy(asc(partnerLocations.createdAt));
   const [stock] = await tx.execute<{ in_stock: boolean }>(sql`
     select exists (
-      select 1 from qr_codes where partner_id = ${partnerId}::uuid and status = 'AVAILABLE' and distribution_status = 'DISTRIBUTED'
+      select 1 from qr_codes where partner_id = ${partnerId}::uuid and status = 'AVAILABLE' and distribution_status = 'DISTRIBUTED' and deleted_at is null
     ) as in_stock`);
   const inStock = stock?.in_stock ?? false;
   return rows.map((r) => ({ ...r, availability: !r.stocksCards ? "OUT" : inStock ? "AVAILABLE" : "UNKNOWN" }));
@@ -42,7 +42,7 @@ export async function listPartnerLocations(tx: Tx, partnerId: string): Promise<A
 export async function getPartnerCardStock(tx: Tx, partnerId: string): Promise<{ distributedUnsold: number }> {
   const [row] = await tx.execute<{ n: number }>(sql`
     select count(*)::int as n from qr_codes
-    where partner_id = ${partnerId}::uuid and status = 'AVAILABLE' and distribution_status = 'DISTRIBUTED'`);
+    where partner_id = ${partnerId}::uuid and status = 'AVAILABLE' and distribution_status = 'DISTRIBUTED' and deleted_at is null`);
   return { distributedUnsold: row?.n ?? 0 };
 }
 

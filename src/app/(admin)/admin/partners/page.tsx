@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Store } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin, requireAdminPage } from "@/lib/auth/admin";
-import { listPartners } from "@/lib/partners/service";
+import { listDeletedPartners, listPartners } from "@/lib/partners/service";
 import { CreatePartnerForm } from "@/components/admin/create-partner-form";
 import { env } from "@/lib/env";
 import { DefaultPriceForm } from "@/components/admin/default-price-form";
@@ -21,8 +21,9 @@ export default async function AdminPartnersPage() {
   // into an unhandled server exception / generic error page.
   if (!isAdmin) return <NotAdmin message={t("notAdmin", { email: user.email ?? "" })} />;
 
-  const { partners, defaultPricing, overrides } = await requireAdmin(async (tx) => ({
+  const { partners, deletedPartners, defaultPricing, overrides } = await requireAdmin(async (tx) => ({
     partners: await listPartners(tx),
+    deletedPartners: await listDeletedPartners(tx),
     defaultPricing: await getDefaultPricing(tx),
     overrides: await listPartnerPriceOverrides(tx),
   }));
@@ -89,6 +90,21 @@ export default async function AdminPartnersPage() {
           </div>
         )}
       </Panel>
+
+      {deletedPartners.length > 0 && (
+        <Panel title={tp("deletedTitle")} description={tp("deletedHint")} flush>
+          <ul className="divide-y divide-line" data-testid="deleted-partners">
+            {deletedPartners.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-3" data-testid="deleted-partner-row">
+                <Link href={`/admin/partners/${p.id}`} className="text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
+                  {p.name}
+                </Link>
+                <span className="text-caption text-ink-3 tabular-nums">{p.deletedAt!.toLocaleDateString(locale === "ka" ? "ka-GE" : "en-GB")}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
     </div>
   );
 }

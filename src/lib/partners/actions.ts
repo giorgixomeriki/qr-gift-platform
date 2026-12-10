@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/admin";
+import { MfaRequiredError, UnauthorizedError, requireAdmin } from "@/lib/auth/admin";
 import { requirePartnerContext } from "@/lib/auth/partner-context";
 import {
   createPartnerSchema,
@@ -16,6 +16,8 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/log";
 import { env } from "@/lib/env";
 import { LoginAccessError } from "./login-access";
+import { z } from "zod";
+import { deletePartner, previewPartnerDeletion, PartnerDeletionError, type PartnerDeletionPreview, type PartnerDeletionResult } from "./deletion";
 
 export type ActionResult = { ok: true } | { ok: false; error: string; code?: string };
 export type AddMemberByEmailResult = { ok: true; invited: boolean } | { ok: false; error: string };
@@ -92,6 +94,53 @@ export async function adminSetPartnerStatusAction(partnerId: string, status: unk
     return { ok: true };
   } catch (err) {
     return errorResult("adminSetPartnerStatusAction", err, { partnerId });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Admin-only: delete a partner (migrations/0041). Irreversible and it cancels
+// orders, so it needs a real second factor like the money actions (no MFA
+// pause). The confirmation sends back the numbers the admin saw.
+// ---------------------------------------------------------------------------
+
+export type PartnerDeletionPreviewResult = { ok: true; preview: PartnerDeletionPreview } | { ok: false; error: string; code?: string };
+export type PartnerDeletionActionResult = { ok: true; result: PartnerDeletionResult } | { ok: false; error: string; code?: string };
+
+const partnerIdSchema = z.string().uuid();
+const deletionConfirmSchema = z.object({
+  qrToDelete: z.number().int().min(0),
+  paidPreserved: z.number().int().min(0),
+});
+
+function deletionError(scope: string, err: unknown, partnerId: string): { ok: false; error: string; code?: string } {
+  if (err instanceof PartnerDeletionError) return { ok: false, error: err.code, code: err.code };
+  if (err instanceof MfaRequiredError) return { ok: false, error: err.message, code: "mfa_required" };
+  if (err instanceof UnauthorizedError) return { ok: false, error: err.message, code: "unauthorized" };
+  logServerError(scope, err, { partnerId });
+  return { ok: false, error: "Something went wrong" };
+}
+
+export async function adminPreviewPartnerDeletionAction(partnerId: string): Promise<PartnerDeletionPreviewResult> {
+  try {
+    const id = partnerIdSchema.parse(partnerId);
+    const preview = await requireAdmin((tx) => previewPartnerDeletion(tx, id), { financial: true });
+    return { ok: true, preview };
+  } catch (err) {
+    return deletionError("adminPreviewPartnerDeletionAction", err, partnerId);
+  }
+}
+
+export async function adminDeletePartnerAction(partnerId: string, confirmed: unknown): Promise<PartnerDeletionActionResult> {
+  try {
+    const id = partnerIdSchema.parse(partnerId);
+    const counts = deletionConfirmSchema.parse(confirmed);
+    const result = await requireAdmin((tx) => deletePartner(tx, id, counts), { financial: true });
+    revalidatePath("/admin/partners");
+    revalidatePath(`/admin/partners/${id}`);
+    revalidatePath("/admin/dashboard");
+    return { ok: true, result };
+  } catch (err) {
+    return deletionError("adminDeletePartnerAction", err, partnerId);
   }
 }
 

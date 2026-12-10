@@ -19,11 +19,12 @@ import { getPartnerCardStock, listPartnerLocations } from "@/lib/partner-locatio
 import { formatMinorAmount } from "@/lib/format/money";
 import { NotAdmin } from "@/components/admin/not-admin";
 import { PartnerStatusToggle } from "@/components/admin/partner-status-toggle";
+import { DeletePartnerDialog } from "@/components/admin/delete-partner-dialog";
 import { PartnerPricingManager } from "@/components/admin/partner-pricing-manager";
 import { PayoutManager } from "@/components/admin/payout-manager";
 import { PartnerLocationsManager, type AdminLocationRow } from "@/components/admin/partner-locations-manager";
 import { SalesTrace } from "@/components/admin/sales-trace";
-import { EmptyState, PageHeader, Panel, Stat, StatGroup } from "@/components/dashboard/ui";
+import { Badge, EmptyState, PageHeader, Panel, Stat, StatGroup } from "@/components/dashboard/ui";
 import { Notice } from "@/components/ui/notice";
 import { MembershipManager } from "@/components/partners/membership-manager";
 import { BatchBlock } from "@/components/qr/batch-block";
@@ -100,6 +101,7 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
   const tStats = await getTranslations("partner.dashboard");
   const tPerf = await getTranslations("batchPerformance");
   const locale = await getLocale();
+  const deleted = partner.deletedAt !== null;
   const performanceLabel = (batchId: string) => {
     const p = performance.find((row) => row.batchId === batchId);
     if (!p) return undefined;
@@ -131,9 +133,31 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
         <PageHeader
           title={partner.name}
           description={<span className="font-mono text-caption">{partner.slug}</span>}
-          actions={partner.isCentralStock ? undefined : <PartnerStatusToggle partnerId={partner.id} status={partner.status} />}
+          actions={
+            partner.isCentralStock ? undefined : (
+              <div className="flex flex-wrap items-center gap-2">
+                {deleted ? (
+                  <span data-testid="partner-deleted-badge">
+                    <Badge tone="danger">{td("deletedBadge")}</Badge>
+                  </span>
+                ) : (
+                  <PartnerStatusToggle partnerId={partner.id} status={partner.status} />
+                )}
+                {/* Same tree position either way: the dialog keeps its summary when the page re-renders as deleted. */}
+                <DeletePartnerDialog partnerId={partner.id} partnerName={partner.name} deleted={deleted} />
+              </div>
+            )
+          }
         />
       </div>
+
+      {deleted && (
+        <Notice tone="warning" title={td("deletedBadge")}>
+          <span data-testid="partner-deleted-notice">
+            {td("deletedNotice", { date: partner.deletedAt!.toLocaleDateString(locale === "ka" ? "ka-GE" : "en-GB") })}
+          </span>
+        </Notice>
+      )}
 
       {partner.isCentralStock ? (
         <Notice tone="info" title={tInventory("central.title")}>
@@ -141,6 +165,7 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
         </Notice>
       ) : (
         <>
+      {!deleted && (
       <Panel title={tAccess("title")} description={tAccess("hint")}>
         <PartnerLoginPanel
           partnerId={partner.id}
@@ -152,10 +177,13 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
           phoneEnabled={env.PARTNER_PHONE_AUTH_ENABLED}
         />
       </Panel>
+      )}
 
+      {!deleted && (
       <Panel title={td("pricingTitle")} description={td("pricingHint")}>
         <PartnerPricingManager partnerId={partner.id} pricing={pricing} history={pricingHistory} />
       </Panel>
+      )}
 
       <Panel title={td("payoutsTitle")} flush>
         <PayoutManager
@@ -185,15 +213,19 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
         <Stat label={tStats("stats.batches")} value={data.inventory.batchCount} testId="admin-metric-batch-count" />
       </StatGroup>
 
+      {!deleted && (
       <Panel title={tLoc("title")} description={tLoc("hint")}>
         <PartnerLocationsManager partnerId={partner.id} locations={locationRows} distributedUnsold={cardStock.distributedUnsold} />
       </Panel>
+      )}
 
       <section className="flex flex-col gap-4">
         <h2 className="text-h2">{td("batchesTitle")}</h2>
+        {!deleted && (
         <Panel title={td("createBatchTitle")}>
           <CreateBatchForm createAction={createBatch} />
         </Panel>
+        )}
         {batchesWithCodes.map(({ batch, qrCodes }, index) => (
           <BatchBlock
             key={batch.id}
@@ -212,7 +244,7 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
         )}
       </section>
 
-      {(env.PARTNER_TEAM_MEMBERS_ENABLED || members.length > 1) && (
+      {!deleted && (env.PARTNER_TEAM_MEMBERS_ENABLED || members.length > 1) && (
       <Panel title={td("membershipTitle")} flush>
         <MembershipManager members={members} addAction={addMember} updateRoleAction={updateMemberRole} removeAction={removeMember} />
       </Panel>

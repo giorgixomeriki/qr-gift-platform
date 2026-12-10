@@ -61,6 +61,12 @@ export const qrCodes = pgTable(
     distributedAt: timestamp("distributed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().default(sql`now()`),
     activatedAt: timestamp("activated_at", { withTimezone: true }),
+    /**
+     * migrations/0041: a card removed with its deleted partner but still
+     * referenced by history (orders, handovers, scans). Never counted as
+     * inventory, resolves as not found, never changes again.
+     */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (table) => [
     index("qr_codes_partner_id_idx").on(table.partnerId),
@@ -148,3 +154,17 @@ export const qrHandoverReports = pgTable(
   },
   (table) => [index("qr_handover_reports_handover_idx").on(table.handoverId, table.createdAt)],
 ).enableRLS();
+
+/**
+ * Tokens of cards removed with a deleted partner (migrations/0041), SHA-256
+ * hashed: a DB trigger refuses to mint any of them again. No policies, no
+ * grants: written only by app_admin_delete_partner().
+ */
+export const retiredQrTokens = pgTable("retired_qr_tokens", {
+  tokenSha256: text("token_sha256").primaryKey(),
+  qrCodeId: uuid("qr_code_id").notNull(),
+  partnerId: uuid("partner_id").notNull(),
+  removal: text("removal").notNull(),
+  retiredBy: uuid("retired_by"),
+  retiredAt: timestamp("retired_at", { withTimezone: true }).notNull().default(sql`now()`),
+}).enableRLS();

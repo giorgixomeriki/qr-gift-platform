@@ -288,6 +288,13 @@
       "when": 1796630400000,
       "tag": "0040_draft_expiry_unpaid_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796716800000,
+      "tag": "0041_admin_partner_deletion",
+      "breakpoints": true
     }
   ]
 }

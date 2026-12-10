@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { partners, qrCodes, qrBatches, orders, partnerLedgerEntries, analyticsEvents } from "@/db/schema";
 
@@ -46,8 +46,8 @@ export async function getAdminMetrics(tx: Tx): Promise<AdminMetrics> {
       active: sql<number>`count(*) filter (where ${partners.status} = 'ACTIVE')::int`,
     })
     .from(partners)
-    // The direct online channel's house row (migrations/0033) is not a partner.
-    .where(eq(partners.isDirectOnline, false));
+    // The direct online channel's house row (migrations/0033) is not a partner; a deleted one (0041) no longer is.
+    .where(and(eq(partners.isDirectOnline, false), isNull(partners.deletedAt)));
 
   // Physical cards only: direct online QRs are reported per channel (channel-metrics.ts).
   const [batchRow] = await tx.select({ count: sql<number>`count(*)::int` }).from(qrBatches).where(eq(qrBatches.channel, "PHYSICAL_PARTNER"));
@@ -60,7 +60,7 @@ export async function getAdminMetrics(tx: Tx): Promise<AdminMetrics> {
       blocked: sql<number>`count(*) filter (where ${qrCodes.status} = 'BLOCKED')::int`,
     })
     .from(qrCodes)
-    .where(eq(qrCodes.channel, "PHYSICAL_PARTNER"));
+    .where(and(eq(qrCodes.channel, "PHYSICAL_PARTNER"), isNull(qrCodes.deletedAt)));
 
   const [salesRow] = await tx
     .select({ count: sql<number>`count(*)::int` })

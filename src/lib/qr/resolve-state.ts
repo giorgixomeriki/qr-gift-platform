@@ -49,13 +49,15 @@ export async function resolveQrState(publicToken: string): Promise<QrResolution>
         status: qrCodes.status,
         partnerId: qrCodes.partnerId,
         channel: qrCodes.channel,
+        deletedAt: qrCodes.deletedAt,
         partnerActive: sql<boolean>`app_partner_is_active(${qrCodes.partnerId})`,
       })
       .from(qrCodes)
       .where(eq(qrCodes.publicToken, publicToken))
       .limit(1);
 
-    if (!qr) return { kind: "not_found" };
+    // A card removed with its deleted partner (migrations/0041) never existed, as far as the public can tell.
+    if (!qr || qr.deletedAt !== null) return { kind: "not_found" };
     if (!qr.partnerActive && (qr.status === "AVAILABLE" || qr.status === "DRAFT")) return { kind: "blocked" };
 
     switch (qr.status) {

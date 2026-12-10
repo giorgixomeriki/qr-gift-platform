@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { qrBatches, qrCodes, orders, payments, partnerLedgerEntries, paymentRefunds } from "@/db/schema";
 import { toInventoryRow } from "@/lib/qr/credential-access";
@@ -35,7 +35,7 @@ export async function getBatchPerformance(tx: Tx, partnerId: string): Promise<Ba
       batchId: qrBatches.id,
       label: qrBatches.label,
       quantity: qrBatches.quantity,
-      distributed: sql<number>`(select count(*) from qr_codes q where q.batch_id = ${batchIdRef} and q.distribution_status = 'DISTRIBUTED')::int`,
+      distributed: sql<number>`(select count(*) from qr_codes q where q.batch_id = ${batchIdRef} and q.distribution_status = 'DISTRIBUTED' and q.deleted_at is null)::int`,
       // Scans made while THIS partner held the card (event stamp): a card that
       // arrived by admin handover doesn't bring the previous shop's scans.
       scanned: sql<number>`(select count(distinct e.qr_code_id) from analytics_events e join qr_codes q on q.id = e.qr_code_id where q.batch_id = ${batchIdRef} and e.event_type = 'QR_SCANNED' and e.partner_id = "qr_batches"."partner_id")::int`,
@@ -183,6 +183,7 @@ export async function getQrResults(tx: Tx, partnerId: string, viewer: "PARTNER" 
     .where(
       and(
         eq(qrCodes.partnerId, partnerId),
+        isNull(qrCodes.deletedAt),
         sql`(exists (select 1 from analytics_events e where e.qr_code_id = ${qrIdRef} and e.event_type = 'QR_SCANNED' and e.partner_id = ${partnerId})
              or exists (select 1 from orders o where o.qr_code_id = ${qrIdRef} and o.status in ('PAID', 'REFUNDED', 'PARTIALLY_REFUNDED')))`,
       ),

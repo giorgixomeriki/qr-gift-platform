@@ -1092,7 +1092,9 @@
       "empty": "No partners yet.",
       "createTitle": "Add a partner",
       "tablePrice": "Price",
-      "commissionInvalid": "Enter a commission between 0 and 100% (up to two decimals)."
+      "commissionInvalid": "Enter a commission between 0 and 100% (up to two decimals).",
+      "deletedTitle": "Deleted partners",
+      "deletedHint": "Kept for history: sales, refunds, commissions and payouts."
     },
     "partnerDetail": {
       "membershipTitle": "Members",
@@ -1107,7 +1109,40 @@
       "salesTitle": "Sales attribution",
       "salesHint": "Every paid activation traced QR → batch → order → payment → commission. No greeting content.",
       "pricingTitle": "Pricing",
-      "pricingHint": "Activation price and commission for this partner's QR cards. Super Admin only."
+      "pricingHint": "Activation price and commission for this partner's QR cards. Super Admin only.",
+      "deletePartner": "Delete partner",
+      "deletedBadge": "Deleted",
+      "deletedNotice": "This partner was deleted on {date}. Logins are revoked and unused cards were permanently removed. Paid greetings, sales history, refunds, commissions and payouts are kept below.",
+      "deleteDialog": {
+        "title": "Delete “{name}”?",
+        "loading": "Checking cards and payments…",
+        "intro": "This cannot be undone.",
+        "qrToDelete": "QR codes to be permanently deleted",
+        "paidPreserved": "Paid greetings preserved (recipient links keep working)",
+        "otherPreserved": "Other records preserved (moderation / payment history)",
+        "draftsToRemove": "Abandoned unpaid drafts removed",
+        "mediaFiles": "Unused media files deleted",
+        "ordersToCancel": "Abandoned checkout orders canceled",
+        "logins": "Logins revoked",
+        "pendingInvitations": "Pending invitations revoked",
+        "publicLocations": "Public map locations hidden",
+        "keeps": "Sales statistics, refunds, commissions, payouts and the partner's name on past sales are kept. Deleted cards never return to central stock and their QR tokens can never be reused.",
+        "paymentPending": "{count, plural, one {# bank payment is} other {# bank payments are}} still pending on this partner's cards. Deletion is blocked until the bank has decided; try again in a few minutes.",
+        "typeName": "Type the partner name to confirm",
+        "confirm": "Delete permanently",
+        "done": "Partner deleted: {qr} QR codes removed, {paid} paid greetings preserved.",
+        "errors": {
+          "payment_pending": "A bank payment became pending in the meantime. Try again once it is resolved.",
+          "counts_changed": "The numbers changed since you opened this dialog. Review them again.",
+          "partner_already_deleted": "This partner is already deleted.",
+          "partner_protected": "Central stock cannot be deleted.",
+          "partner_not_found": "Partner not found.",
+          "partner_delete_forbidden": "Only an admin can delete partners.",
+          "mfa_required": "Deleting a partner needs a verified second factor. Sign in again with MFA.",
+          "unauthorized": "Only an admin can delete partners.",
+          "generic": "Something went wrong. Nothing was deleted."
+        }
+      }
     },
     "moderation": {
       "title": "Moderation",
