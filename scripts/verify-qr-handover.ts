@@ -39,6 +39,8 @@ const { getBatchPerformance, getQrResults } = require("../src/lib/dashboard/attr
 const { getPartnerMetrics } = require("../src/lib/dashboard/partner-metrics") as typeof import("../src/lib/dashboard/partner-metrics");
 const { generatePublicToken } = require("../src/lib/security/public-token") as typeof import("../src/lib/security/public-token");
 const { generateEditToken, hashEditToken } = require("../src/lib/security/edit-token") as typeof import("../src/lib/security/edit-token");
+const { startGreeting } = require("../src/lib/greetings/start") as typeof import("../src/lib/greetings/start");
+const { setPartnerStatus } = require("../src/lib/partners/service") as typeof import("../src/lib/partners/service");
 const { resolveQrState } = require("../src/lib/qr/resolve-state") as typeof import("../src/lib/qr/resolve-state");
 const { startCheckout, confirmPaymentSuccess, activatePaidOrder } = require("../src/lib/payments/service") as typeof import("../src/lib/payments/service");
 
@@ -101,7 +103,11 @@ async function main() {
   if (!product || !theme) throw new Error("Seed data missing — run npm run db:seed first");
 
   // Leftover central stock from an earlier run on this test DB: retire it.
-  await su`update partners set is_central_stock = false, slug = slug || '-retired-' || ${RUN} where is_central_stock or slug = 'qr-starr-central-stock'`;
+  // (0043 forbids clearing the flag; this test-DB-only cleanup bypasses user triggers.)
+  await su.begin(async (t) => {
+    await t`set local session_replication_role = replica`;
+    await t`update partners set is_central_stock = false, slug = slug || '-retired-' || ${RUN} where is_central_stock or slug = 'qr-starr-central-stock'`;
+  });
 
   async function makePartner(tag: string, opts: { status?: "ACTIVE" | "SUSPENDED"; rateBps?: number } = {}) {
     const [p] = await su<{ id: string }[]>`insert into partners (slug, name, status, commission_rate_bps) values (${`ho-${tag}-${RUN}`}, ${`Handover ${tag} ${RUN}`}, ${opts.status ?? "ACTIVE"}, ${opts.rateBps ?? 0}) returning id`;
@@ -120,8 +126,8 @@ async function main() {
 
   const central = await asAdmin((tx) => H.ensureCentralStockPartner(tx, adminUserId));
   const centralAgain = await asAdmin((tx) => H.ensureCentralStockPartner(tx, adminUserId));
-  check("central stock created once (idempotent), SUSPENDED, 0% commission",
-    central.id === centralAgain.id && central.status === "SUSPENDED" &&
+  check("central stock created once (idempotent), ACTIVE, 0% commission",
+    central.id === centralAgain.id && central.status === "ACTIVE" &&
     (await su`select commission_rate_bps from partners where id = ${central.id}`)[0]?.commission_rate_bps === 0);
   check("a second central stock is impossible (unique index)",
     (await errorOf(() => su`insert into partners (slug, name, is_central_stock) values (${`dup-${RUN}`}, 'dup', true)`)) !== null);
@@ -529,9 +535,14 @@ async function main() {
   }
 
   // -------------------------------------------------------------------------
-  console.log("\n--- 13. Central stock is never a commercial partner ---");
+  console.log("\n--- 13. Central stock: permanently operational, never a commercial partner (0043) ---");
   {
-    check("can't be reactivated", (await errorOf(() => asAdmin((tx) => tx.update(partners).set({ status: "ACTIVE" }).where(eq(partners.id, central.id))))) !== null);
+    check("can't be suspended (database)", (await errorOf(() => asAdmin((tx) => tx.update(partners).set({ status: "SUSPENDED" }).where(eq(partners.id, central.id))))) !== null);
+    check("can't be suspended (service)", (await errorOf(() => asAdmin((tx) => setPartnerStatus(tx, adminUserId, central.id, "SUSPENDED")))) !== null);
+    check("can't be soft-deleted", (await errorOf(() => su`update partners set deleted_at = now(), status = 'SUSPENDED' where id = ${central.id}`)) !== null);
+    check("can't be hard-deleted", (await errorOf(() => su`delete from partners where id = ${central.id}`)) !== null);
+    check("flag can't be cleared", (await errorOf(() => su`update partners set is_central_stock = false where id = ${central.id}`)) !== null);
+    check("still ACTIVE, 0 bps", (await su`select status, commission_rate_bps from partners where id = ${central.id}`).every((r) => r.status === "ACTIVE" && r.commission_rate_bps === 0));
     check("can't earn commission", (await errorOf(() => su`update partners set commission_rate_bps = 1000 where id = ${central.id}`)) !== null);
     check("can't get a login (member)", (await errorOf(() => su`insert into partner_members (partner_id, user_id, role) values (${central.id}, ${randomUUID()}, 'OWNER')`)) !== null);
     check("can't receive a transfer (even inserted directly)",
@@ -540,7 +551,17 @@ async function main() {
       }))) !== null);
     const [centralCard] = await su<{ public_token: string }[]>`select public_token from qr_codes where partner_id = ${central.id} and status = 'AVAILABLE' limit 1`;
     const state = await resolveQrState(centralCard!.public_token);
-    check("a central-stock card can't be started by a customer (/g resolves blocked)", state.kind === "blocked", state);
+    check("a central-stock card can be started by a customer (/g resolves available, 0043)", state.kind === "available", state);
+    // Real customer flow on a central-stock card (claim RLS, checkout, payment, activation): 0 % commission.
+    const { greetingId: cg, editToken: ce } = await startGreeting(centralCard!.public_token);
+    await su`insert into greeting_content (greeting_id, type, slot, text_value, status) values (${cg}, 'text', 0, 'central verify', 'READY')`;
+    const { order: co } = await startCheckout({ greetingId: cg, editToken: ce, productId: product!.id as string });
+    await confirmPaymentSuccess({ provider: "TEST", providerPaymentId: `test_${co.grossAmountMinor}_${co.currency}_${randomUUID()}`, orderId: co.id, amountMinor: co.grossAmountMinor, currency: co.currency });
+    await activatePaidOrder(co.id);
+    const [cr] = await su`select o.partner_id, o.status, o.commission_rate_bps, o.partner_commission_minor, o.gross_amount_minor, q.status qr_status from orders o join qr_codes q on q.id = o.qr_code_id where o.id = ${co.id}`;
+    check("central-stock sale: PAID, card ACTIVE, attributed to central stock at 0 % commission",
+      cr?.partner_id === central.id && cr?.status === "PAID" && cr?.qr_status === "ACTIVE" && cr?.commission_rate_bps === 0 && cr?.partner_commission_minor === 0 && cr?.gross_amount_minor > 0, cr);
+    check("…and resolves active for the recipient", (await resolveQrState(centralCard!.public_token)).kind === "active");
   }
 
   console.log(`\n${passed} passed, ${failed} failed`);

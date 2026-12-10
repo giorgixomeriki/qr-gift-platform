@@ -35,7 +35,8 @@ export type QrResolution =
  * can't be started and a DRAFT can't be continued to checkout, so both
  * resolve to "blocked". A greeting that is already ACTIVE (paid for) stays
  * readable by its recipient: suspension is about the partner's business,
- * not about taking away something a customer already bought.
+ * not about taking away something a customer already bought. Central stock
+ * is never suspended (migrations/0043), so its printed cards always scan.
  *
  * Refund Model C: an ACTIVE greeting whose purchase was fully refunded
  * (order REFUNDED, no PAID order — app_greeting_refund_suspended) resolves to

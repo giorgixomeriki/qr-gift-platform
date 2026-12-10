@@ -167,7 +167,7 @@ async function main() {
   let [central] = await admin`select id from partners where is_central_stock`;
   if (!central) {
     [central] = await admin`insert into partners (slug, name, status, commission_rate_bps, is_central_stock)
-      values (${"central-" + crypto.randomUUID().slice(0, 8)}, 'Central stock', 'SUSPENDED', 0, true) returning id`;
+      values (${"central-" + crypto.randomUUID().slice(0, 8)}, 'Central stock', 'ACTIVE', 0, true) returning id`;
   }
 
   const before = {

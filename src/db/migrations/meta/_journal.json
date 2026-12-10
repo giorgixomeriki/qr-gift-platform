@@ -302,6 +302,13 @@
       "when": 1796803200000,
       "tag": "0042_multicurrency_online_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796889600000,
+      "tag": "0043_central_stock_operational",
+      "breakpoints": true
     }
   ]
 }

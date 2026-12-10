@@ -1813,7 +1813,7 @@
         "create": "Create central stock",
         "manage": "Central stock batches & printing",
         "dormant": "A card in central stock can't be started by a customer until it is transferred to a partner.",
-        "partnerPageNote": "This is central stock: no login, commission, pricing or payouts, and always suspended. Only create and print batches here; cards go to partners from “QR inventory”."
+        "partnerPageNote": "This is central stock: no login, no commission and no payouts. It is always active: its cards can be activated by customers before they go to a partner (0 % commission), and it can't be suspended or deleted. Create and print batches here; cards go to partners from “QR inventory”."
       },
       "history": {
         "title": "Handover history",

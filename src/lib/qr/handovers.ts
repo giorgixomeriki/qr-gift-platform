@@ -61,9 +61,10 @@ export async function getCentralStockPartner(tx: Tx) {
 
 /**
  * Creates the central-stock partner the first time it is needed. Always
- * SUSPENDED with 0% commission and never a login (enforced by the database,
- * migrations/0026): a card still in central stock resolves as unavailable on
- * /g/{token}, so it can't be started or sold before a store accepts it.
+ * ACTIVE with 0% commission, never a login, never suspended or deleted
+ * (enforced by the database, migrations/0026 + 0043): a printed card still in
+ * central stock can be started and bought like any other card (no partner
+ * commission); after a handover it earns the receiving partner's commission.
  */
 export async function ensureCentralStockPartner(tx: Tx, adminUserId: string) {
   const existing = await getCentralStockPartner(tx);
@@ -74,7 +75,7 @@ export async function ensureCentralStockPartner(tx: Tx, adminUserId: string) {
       slug: CENTRAL_STOCK_SLUG,
       name: "QR STARR — ცენტრალური საწყობი",
       commissionRateBps: 0,
-      status: "SUSPENDED",
+      status: "ACTIVE",
       isCentralStock: true,
     })
     .returning({ id: partners.id, name: partners.name, status: partners.status });

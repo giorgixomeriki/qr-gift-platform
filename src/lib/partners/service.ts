@@ -109,6 +109,9 @@ export async function setPartnerStatus(
   partnerId: string,
   status: "ACTIVE" | "SUSPENDED",
 ) {
+  // Central stock is permanently operational (migrations/0043): its printed cards must always scan.
+  const [target] = await tx.select({ isCentralStock: partners.isCentralStock }).from(partners).where(eq(partners.id, partnerId)).limit(1);
+  if (target?.isCentralStock && status !== "ACTIVE") throw new PartnerServiceError("Central stock cannot be suspended");
   const [updated] = await tx
     .update(partners)
     .set({ status, updatedAt: new Date() })
