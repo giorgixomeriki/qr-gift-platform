@@ -309,6 +309,13 @@
       "when": 1796889600000,
       "tag": "0043_central_stock_operational",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796976000000,
+      "tag": "0044_recipient_locale",
+      "breakpoints": true
     }
   ]
 }

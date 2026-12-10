@@ -8,6 +8,7 @@ import { onlineGiftEnabled } from "@/lib/online-gift/flag";
 import { startOnlineGiftAction } from "@/lib/online-gift/actions";
 import { readRememberedGifts } from "@/lib/online-gift/session";
 import { getOnlineDisplayPrice } from "@/lib/online-gift/price";
+import { SELECTABLE_THEMES } from "@/lib/themes/registry";
 import { formatMinorAmount } from "@/lib/format/money";
 import { enabledCurrencies, requestCurrency } from "@/lib/currency/server";
 import { CurrencySwitcher } from "@/components/greeting/currency-switcher";
@@ -67,7 +68,7 @@ export default async function OnlineGiftStartPage({ searchParams }: { searchPara
         {steps.map((s) => (
           <li key={s.title} className="og-step">
             <h2>{s.title}</h2>
-            <p>{s.body}</p>
+            <p>{s.body.replace("{themeCount}", String(SELECTABLE_THEMES.length))}</p>
           </li>
         ))}
       </ol>

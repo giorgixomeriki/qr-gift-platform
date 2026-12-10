@@ -4,7 +4,7 @@ import { publicEnv } from "@/lib/env.public";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security/csp";
 import { musicArtOrigins, spotifyEmbedEnabled, youtubeEmbedEnabled } from "@/lib/music/flag";
 import { LOCALE_COOKIE } from "@/lib/i18n/config";
-import { isEnglishOnlyPath, isPublicPath, LOCALE_HEADER, localizedPath, splitEnglishPrefix } from "@/lib/i18n/routing";
+import { GREETING_TOKEN_HEADER, greetingTokenOf, isEnglishOnlyPath, isPublicPath, LOCALE_HEADER, localizedPath, splitEnglishPrefix } from "@/lib/i18n/routing";
 
 /**
  * Two jobs:
@@ -43,6 +43,9 @@ export async function middleware(request: NextRequest) {
     if (csp) headers.set("content-security-policy", csp);
     if (locale.force) headers.set(LOCALE_HEADER, locale.force);
     else headers.delete(LOCALE_HEADER); // only public pages carry a language
+    const greetingToken = greetingTokenOf(pathname);
+    if (greetingToken) headers.set(GREETING_TOKEN_HEADER, greetingToken);
+    else headers.delete(GREETING_TOKEN_HEADER);
     if (locale.rewrite) return NextResponse.rewrite(locale.rewrite, { request: { headers } });
     return NextResponse.next({ request: { headers } });
   };
@@ -110,7 +113,7 @@ function resolvePublicLocale(request: NextRequest): PublicLocale {
 
   const en = splitEnglishPrefix(pathname);
   if (en) {
-    if (!isPublicPath(en.path)) return {}; // e.g. /en/g/… — not a page; Next answers 404
+    if (!isPublicPath(en.path)) return { force: "en" }; // e.g. /en/nope: not a page; Next answers 404, in English
     return { force: "en", rewrite: to(en.path), remember: "en" };
   }
 

@@ -156,7 +156,7 @@ export default async function DigitalGreetingsPage() {
               <p className="ix-price__amount" data-testid="intl-price-amount" data-currency={price.currency}>{formatMinorAmount(price.amountMinor, price.currency, "en")}</p>
               <p className="ix-price__unit">{copy.pricing.perGreeting}</p>
               {multi && <CurrencySwitcher value={chosen.currency} source={chosen.source} options={currencies} className="og-currency" />}
-              <p className="og-fine">{multi ? copy.pricing.currencyNoteMulti : copy.pricing.currencyNote}</p>
+              <p className="og-fine">{multi ? copy.pricing.currencyNoteMulti.replace("{currencies}", currencies.join(currencies.length > 2 ? ", " : " or ").replace(/, ([A-Z]{3})$/, " or $1")) : copy.pricing.currencyNote}</p>
             </>
           ) : (
             <p className="og-fine">{copy.pricing.unavailable}</p>

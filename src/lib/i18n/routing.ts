@@ -17,6 +17,19 @@ import { defaultLocale, type Locale } from "./config";
 export const LOCALE_HEADER = "x-qr-locale";
 export const EN_PREFIX = "/en";
 
+/**
+ * Set by middleware on /g/{token} requests only (any client-sent value is
+ * replaced or removed): lets the request locale follow the greeting's sender
+ * when the visitor has made no choice of their own (request.ts).
+ */
+export const GREETING_TOKEN_HEADER = "x-qr-greeting-token";
+
+/** The public token of a /g/{token} page, else null. */
+export function greetingTokenOf(pathname: string): string | null {
+  const m = /^\/g\/([A-Za-z0-9]{8,64})\/?$/.exec(pathname);
+  return m ? m[1]! : null;
+}
+
 /** Pages that exist in both languages. Order = sitemap order. */
 export const LOCALIZED_PATHS = ["/", "/how-it-works", "/pricing", "/about", "/contact", "/gift", "/terms", "/privacy", "/delivery-and-refunds"] as const;
 

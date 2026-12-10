@@ -1,7 +1,8 @@
 import { getRequestConfig } from "next-intl/server";
 import { cookies, headers } from "next/headers";
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from "./config";
-import { LOCALE_HEADER } from "./routing";
+import { GREETING_TOKEN_HEADER, LOCALE_HEADER } from "./routing";
+import { recipientLocale, senderLocaleForToken } from "./recipient-locale";
 
 /**
  * Locale is deliberately NOT part of the URL: the permanent public QR URL
@@ -17,16 +18,21 @@ import { LOCALE_HEADER } from "./routing";
  * client-sent value), and that wins over the cookie, so `/en/about` is always
  * English and `/about` always Georgian for crawlers and shared links.
  *
- * The sender/recipient surfaces do NOT use this — they render in the greeting's
- * own `locale` column (or the partner's `defaultLocale` before one is set),
- * fetched explicitly per-request, since that locale belongs to the QR/greeting,
- * not to the visiting browser's preference.
+ * Exception — a recipient on /g/{token} with no cookie: the sender's language
+ * (their checkout consent), else for a paid greeting without one, the browser's
+ * (lib/i18n/recipient-locale.ts). Middleware sets GREETING_TOKEN_HEADER there only.
  */
 export default getRequestConfig(async () => {
-  const urlLocale = (await headers()).get(LOCALE_HEADER) ?? undefined;
+  const headerList = await headers();
+  const urlLocale = headerList.get(LOCALE_HEADER) ?? undefined;
   const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
 
-  const locale: Locale = isLocale(urlLocale) ? urlLocale : isLocale(cookieLocale) ? cookieLocale : defaultLocale;
+  // A recipient who hasn't chosen a language sees the sender's (recipient-locale.ts).
+  // An explicit choice (the cookie) always wins.
+  const token = !isLocale(urlLocale) && !isLocale(cookieLocale) ? headerList.get(GREETING_TOKEN_HEADER) : null;
+  const fromGreeting = token ? recipientLocale(await senderLocaleForToken(token), headerList.get("accept-language")) : null;
+
+  const locale: Locale = isLocale(urlLocale) ? urlLocale : isLocale(cookieLocale) ? cookieLocale : (fromGreeting ?? defaultLocale);
 
   // messages/site/<locale>.json holds the public information pages' copy
   // (site, about, service, pricing, contact, refunds, privacy, terms): long

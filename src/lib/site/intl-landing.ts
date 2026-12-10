@@ -113,7 +113,7 @@ export const copy = {
     perGreeting: "per greeting, paid once after you preview it",
     currencyNote: "Charged in Georgian lari (GEL). Your card issuer converts it to your currency and may add its own fee.",
     /** Shown instead of currencyNote while MULTICURRENCY_ENABLED=1. */
-    currencyNoteMulti: "Charged exactly as shown, in the currency you choose: GEL, USD or EUR. One-time payment, no subscription. If your card is in another currency, your card issuer converts it and may add its own fee.",
+    currencyNoteMulti: "Charged exactly as shown, in the currency you choose: {currencies}. One-time payment, no subscription. If your card is in another currency, your card issuer converts it and may add its own fee.",
     included: ["Everything above, in any design", "Link, QR code and printable card", "No subscription and no account"],
     unavailable: "The price is shown when you start your greeting.",
   },
