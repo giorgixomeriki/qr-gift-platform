@@ -25,7 +25,7 @@
       "legal": "Policies",
       "merchantHeading": "Merchant information",
       "merchantPending": "Our registered business details are being finalised and will be published here.",
-      "currency": "All prices are in Georgian lari (GEL).",
+      "currency": "Partner cards are priced in Georgian lari (GEL); online greetings in GEL, USD or EUR.",
       "copyright": "© {year} QR Starr"
     },
     "merchant": {
@@ -195,7 +195,7 @@
         "id": "what-you-buy",
         "title": "What you buy",
         "blocks": [
-          { "type": "p", "text": "You buy the **activation of one digital greeting on one QR STARR card**. The activation fee is a one-time payment, shown in Georgian lari (GEL) before you pay. See [Pricing](/pricing)." },
+          { "type": "p", "text": "You buy the **activation of one digital greeting on one QR STARR card**. The activation fee is a one-time payment, shown before you pay, in Georgian lari (GEL) or, for an online greeting, in the currency you choose (GEL, USD or EUR). See [Pricing](/pricing)." },
           { "type": "p", "text": "The physical card comes with your gift from the partner shop." },
           { "type": "p", "text": "The only amount QR STARR charges is the activation fee. The partner shop sets its own terms for the card." }
         ]
@@ -287,10 +287,10 @@
   },
   "pricing": {
     "metaTitle": "Pricing",
-    "metaDescription": "The price of activating a QR STARR digital greeting, in Georgian lari (GEL).",
+    "metaDescription": "The price of activating a QR STARR digital greeting: Georgian lari (GEL) for partner cards; GEL, USD or EUR online.",
     "eyebrow": "Pricing",
     "title": "Simple, one-time pricing",
-    "lead": "One activation fee per greeting, shown in Georgian lari (GEL) before you pay. No subscription.",
+    "lead": "One activation fee per greeting, shown before you pay. Partner cards: Georgian lari (GEL). Online greetings: GEL, USD or EUR. No subscription.",
     "card": {
       "label": "Standard price",
       "unit": "per greeting, one-time activation",
@@ -320,7 +320,7 @@
             "type": "list",
             "items": [
               "You pay once, after previewing your greeting and before it is activated.",
-              "The amount is in Georgian lari (GEL) and is shown before you pay.",
+              "The amount is in Georgian lari (GEL) or, for an online greeting, in the currency you choose (USD or EUR), and is shown before you pay.",
               "Nothing is charged if you stop before completing payment."
             ]
           },
@@ -417,7 +417,7 @@
         "id": "what-you-buy",
         "title": "What you buy",
         "blocks": [
-          { "type": "p", "text": "The activation fee makes your digital greeting available on one QR Starr card, or, for an online greeting, through its private link and QR code. The amount is shown in Georgian lari (GEL) before you pay. See [Pricing](/pricing)." }
+          { "type": "p", "text": "The activation fee makes your digital greeting available on one QR Starr card, or, for an online greeting, through its private link and QR code. The amount is shown before you pay, in Georgian lari (GEL) or, for an online greeting, in the currency you choose (GEL, USD or EUR). A refund is made in the currency and amount of the original payment. See [Pricing](/pricing)." }
         ]
       },
       {
@@ -782,7 +782,7 @@
               "An online greeting is created directly on qrapp.ge, without a physical card. After activation you receive a private link, its QR code and a printable card (PDF), which you can send or print yourself.",
               "In these terms, “card” also means the private link and QR code of an online greeting. The card you pay with is called your “bank card”.",
               "By scanning an unused card, or by starting an online greeting on qrapp.ge, you can create a **digital greeting**: a written message, up to {{fact.photoCount}} photos, one video and one voice note, in a design you choose.",
-              "To make the greeting available on the card you pay a one-time **activation fee**, shown in Georgian lari (GEL) before you pay.",
+              "To make the greeting available on the card you pay a one-time **activation fee**, shown before you pay, in Georgian lari (GEL) or, for a direct online greeting, in the currency you choose (GEL, USD or EUR).",
               "The greeting is delivered digitally and immediately: it is activated on the card as soon as payment is confirmed. The recipient opens it by scanning the same card or opening its link, straight away or, if you chose an opening date and time, from that moment.",
               "You can also add a link to a song on Spotify, YouTube or YouTube Music. The song stays on that service: it opens there or, where available, plays in that service’s official player inside the greeting after a tap. QR Starr does not host, copy or sell it."
             ]
@@ -933,7 +933,7 @@
         "id": "law-and-disputes",
         "title": "Applicable law and disputes",
         "blocks": [
-          { "type": "p", "text": "These terms are governed by the law of Georgia. If you live outside Georgia, this choice of law does not deprive you of the protection of mandatory consumer law of your country of residence, where that law applies to you. Prices are in Georgian lari (GEL); if your card is in another currency, your card issuer converts the amount and may charge its own fee, and QR Starr charges no conversion fee. If something goes wrong, please contact us first; most issues can be resolved quickly." },
+          { "type": "p", "text": "These terms are governed by the law of Georgia. If you live outside Georgia, this choice of law does not deprive you of the protection of mandatory consumer law of your country of residence, where that law applies to you. Prices are in Georgian lari (GEL); a direct online greeting can also be paid in US dollars (USD) or euros (EUR), as chosen and shown before payment. If your card is in another currency, your card issuer converts the amount and may charge its own fee, and QR Starr charges no conversion fee. If something goes wrong, please contact us first; most issues can be resolved quickly." },
           { "type": "p", "text": "If a dispute cannot be resolved with us directly, it is decided by the competent court of Georgia under the general rules of jurisdiction. Nothing in these terms limits the mandatory rights you have as a consumer, including your right to apply to the Georgian Competition and Consumer Agency (LEPL), the body responsible for consumer protection in Georgia." }
         ]
       },
