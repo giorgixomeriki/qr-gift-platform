@@ -29,8 +29,9 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // The printable gift card (lib/online-gift/card-pdf.ts) runs PDFKit in
   // Node: keep it a runtime require, not bundled, so its own data files and
-  // font engine load as published.
-  serverExternalPackages: ["pdfkit"],
+  // font engine load as published. fontkit (PDFKit's font engine) also turns
+  // the printable card's text into outlines (lib/online-gift/print-card).
+  serverExternalPackages: ["pdfkit", "fontkit"],
   // Metadata (favicon/app-icon links, <title>, robots) always in the initial
   // <head>. By default Next 15.2+ streams metadata for every non-bot browser:
   // on routes whose metadata resolves after the shell (not-found, the legal

@@ -200,7 +200,11 @@
   display: grid;
   gap: 2rem;
   align-items: start;
-  grid-template-areas: "head" "ticket" "body";
+  grid-template-areas: "head" "ticket" "body" "card";
+}
+.og-delivery__card {
+  grid-area: card;
+  min-width: 0;
 }
 .og-delivery__head {
   grid-area: head;
@@ -214,7 +218,7 @@
 @media (min-width: 56rem) {
   .og-delivery {
     grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-    grid-template-areas: "head ticket" "body ticket";
+    grid-template-areas: "head ticket" "body ticket" "card card";
     column-gap: 3.5rem;
     row-gap: 0;
   }

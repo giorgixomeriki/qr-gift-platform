@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr/CheckCircle";
-import { FilePdf } from "@phosphor-icons/react/dist/ssr/FilePdf";
 import { FileSvg } from "@phosphor-icons/react/dist/ssr/FileSvg";
 import { ImageSquare } from "@phosphor-icons/react/dist/ssr/ImageSquare";
 import { Eye } from "@phosphor-icons/react/dist/ssr/Eye";
 import { loadOnlineDelivery } from "@/lib/online-gift/delivery";
 import { generateQrSvg } from "@/lib/qr/asset";
 import { PendingRefresh, RecipientLink } from "@/components/online-gift/delivery-actions";
+import { PrintCardPanel } from "@/components/online-gift/print-card-panel";
+import { printCardLocale } from "@/lib/online-gift/print-card/copy";
 import "@/components/online-gift/online-gift.css";
+import "@/components/online-gift/print-card.css";
 
 /**
  * The gift-delivery screen of a direct online gift: the QR code, the
- * recipient link, the downloads (PNG, SVG, printable PDF card in Georgian or
- * English), copy and native share. Shown only to the gift's own sender
+ * recipient link, copy and native share, the QR downloads (PNG, SVG) and the
+ * printable "Your star" card — previewed from its template with the gift's
+ * code in the circle, in Georgian or English, to print or download (PDF/PNG). Shown only to the gift's own sender
  * (edit-token cookie) and only once the database says the greeting is ACTIVE
  * — see lib/online-gift/delivery.ts. Never cached; never indexed. Not
  * behind ONLINE_GIFT_ENABLED: a gift already bought stays deliverable even
@@ -71,8 +74,6 @@ export default async function OnlineGiftDeliveryPage({ params }: { params: Promi
     ? new Intl.DateTimeFormat(locale === "ka" ? "ka-GE" : "en-GB", { dateStyle: "long", timeStyle: "short", timeZone: delivery.scheduled.timeZone }).format(delivery.scheduled.unlockAt)
     : null;
   const downloads = [
-    { href: `${base}/card?lang=ka`, label: t("cardKa"), icon: FilePdf, testId: "download-card-ka" },
-    { href: `${base}/card?lang=en`, label: t("cardEn"), icon: FilePdf, testId: "download-card-en" },
     { href: `${base}/qr?format=png`, label: t("png"), icon: ImageSquare, testId: "download-png" },
     { href: `${base}/qr?format=svg`, label: t("svg"), icon: FileSvg, testId: "download-svg" },
   ];
@@ -139,6 +140,29 @@ export default async function OnlineGiftDeliveryPage({ params }: { params: Promi
           </a>
         </div>
       </aside>
+
+      <div className="og-delivery__card">
+        <PrintCardPanel
+          key={locale}
+          base={base}
+          initialLang={printCardLocale(locale)}
+          labels={{
+            title: t("cardTitle"),
+            lead: t("cardLead"),
+            langGroup: t("cardLangGroup"),
+            langKa: t("cardLangKa"),
+            langEn: t("cardLangEn"),
+            back: t("cardBack"),
+            front: t("cardFront"),
+            backAlt: t("cardBackAlt"),
+            frontAlt: t("cardFrontAlt"),
+            print: t("cardPrint"),
+            pdf: t("cardPdf"),
+            png: t("cardPng"),
+            pngError: t("cardPngError"),
+          }}
+        />
+      </div>
     </div>
   );
 }
