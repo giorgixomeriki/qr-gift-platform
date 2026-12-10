@@ -8,41 +8,31 @@ import { Play } from "@phosphor-icons/react/dist/ssr/Play";
 import { X } from "@phosphor-icons/react/dist/ssr/X";
 import { trackFunnel } from "@/lib/analytics-client";
 import type { EmotionsCopy, OccasionKey } from "@/lib/site/emotions";
-import { EmotionsSky } from "./sky";
+import type { StarPageData } from "@/lib/site/star-page";
+import { StarSeal } from "./star-seal";
 
 const DemoGreeting = dynamic(() => import("./demo-greeting"), { ssr: false });
 
 type Locale = "ka" | "en";
 type Theme = "romantic" | "birthday" | "wedding" | "celebration" | "elegant" | "minimal" | "luxury-vintage" | "sakura-dream";
-type Occasion = { key: OccasionKey; themes: string[]; photo: string };
 type Demo = { theme: string; occasion: OccasionKey };
+export type SeasonHero = { eyebrow: string; title: string; lead: string; faq: { q: string; a: string }[] };
 
 /**
- * "The World of Emotions" landing (PROTOTYPE): hero over a night sky, an
- * optional occasion choice that suggests existing designs, and a demo that
- * plays the real recipient experience with sample content. No intro, nothing
- * blocks: every part of the page is readable and usable at once, and the
- * demo opens only on request. Create always leads to the existing /gift page.
+ * "Send someone a star" (direction B, PROTOTYPE). Online gifting first: a real
+ * greeting in the hero (StarSeal: a star falls and becomes the wax seal, the
+ * letter opens on an actual design render), the two CTAs, the price in the one
+ * currency checkout will charge, then how it works, a playable sample, trust,
+ * pricing, the seasonal pages and a pointer to the partner page. Every create
+ * link goes to the existing /gift page; nothing here buys or stores anything.
  */
-export function EmotionsLanding({
-  copy,
-  locale,
-  createHref,
-  price,
-  intlPrices,
-  occasions,
-}: {
-  copy: EmotionsCopy;
-  locale: Locale;
-  createHref: string;
-  price: string | null;
-  intlPrices: string[];
-  occasions: Occasion[];
-}) {
+export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy: EmotionsCopy; data: StarPageData; season?: SeasonHero; defaultOccasion?: OccasionKey }) {
   const tt = useTranslations("themes");
-  const [occasion, setOccasion] = useState<OccasionKey | null>(null);
+  const { locale, createHref, price, occasions, links } = data;
+  const [occasion, setOccasion] = useState<OccasionKey | null>(defaultOccasion ?? null);
   const [demo, setDemo] = useState<Demo | null>(null);
   const chosen = occasions.find((o) => o.key === occasion) ?? null;
+  const heroTheme = season ? "elegant" : "romantic";
 
   useEffect(() => {
     trackFunnel({ eventType: "LANDING_VIEWED", surface: "emotions", locale });
@@ -56,40 +46,55 @@ export function EmotionsLanding({
     [locale],
   );
 
-  const priceLine = price ? copy.hero.priceLine.replace("{price}", price) : copy.hero.priceUnavailable;
+  const priceLine = price ? copy.hero.priceLine.replace("{price}", price.label) : copy.hero.priceUnavailable;
   const demoOccasion = occasions.find((o) => o.key === demo?.occasion);
+  const playHero = () => openDemo({ theme: chosen?.themes[0] ?? heroTheme, occasion: chosen?.key ?? (season ? "newyear" : "love") });
+  const faq = season ? [...season.faq, ...copy.faq.items] : copy.faq.items;
 
   return (
     <div className="emo" data-testid="emotions-landing">
-      <section className="emo-hero" aria-labelledby="emo-title">
-        <EmotionsSky />
+      <section className="emo-hero emo-hero--star" aria-labelledby="emo-title">
         <div className="emo-hero__glow" aria-hidden />
-        <div className="emo-hero__inner">
-          <p className="emo-eyebrow">{copy.hero.eyebrow}</p>
+        <div className="emo-hero__copy">
+          <p className="emo-eyebrow">{season?.eyebrow ?? copy.hero.eyebrow}</p>
           <h1 id="emo-title" className="emo-title">
-            {copy.hero.title} <em>{copy.hero.titleAccent}</em>
+            {season?.title ?? copy.hero.title}
           </h1>
-          <p className="emo-lead">{copy.hero.lead}</p>
+          <p className="emo-lead">{season?.lead ?? copy.hero.lead}</p>
+        </div>
+        <div className="emo-hero__actions">
           <div className="emo-ctas">
             <a className="emo-btn emo-btn--gold" href={createHref} data-testid="emotions-create">
               {copy.hero.create}
               <ArrowRight size={16} weight="bold" aria-hidden />
             </a>
-            <button
-              type="button"
-              className="emo-btn emo-btn--ghost"
-              onClick={() => openDemo({ theme: chosen?.themes[0] ?? "romantic", occasion: chosen?.key ?? "love" })}
-              data-testid="emotions-demo"
-            >
+            <button type="button" className="emo-btn emo-btn--ghost" onClick={playHero} data-testid="emotions-demo">
               <Play size={15} weight="fill" aria-hidden />
               {copy.hero.demo}
             </button>
           </div>
-          <p className="emo-price" data-testid="emotions-price">
+          <p className="emo-price" data-testid="emotions-price" data-currency={price?.currency}>
             {priceLine}
-            {intlPrices.length > 0 && <span className="emo-price__intl"> · {copy.hero.intlNote.replace("{prices}", intlPrices.join(" / "))}</span>}
           </p>
         </div>
+        <StarSeal theme={heroTheme} locale={locale} caption={copy.hero.cardCaption} onPlay={playHero} />
+      </section>
+
+      <section className="emo-section" aria-labelledby="emo-steps">
+        <h2 id="emo-steps" className="emo-h2">
+          {copy.steps.title}
+        </h2>
+        <ol className="emo-steps">
+          {copy.steps.items.map((s, i) => (
+            <li key={s.title}>
+              <span className="emo-steps__n" aria-hidden>
+                {i + 1}
+              </span>
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="emo-section" aria-labelledby="emo-occasions">
@@ -138,29 +143,77 @@ export function EmotionsLanding({
         )}
       </section>
 
-      <section className="emo-section" aria-labelledby="emo-benefits">
-        <h2 id="emo-benefits" className="emo-h2">
-          {copy.benefits.title}
-        </h2>
-        <ul className="emo-benefits">
-          {copy.benefits.items.map((b) => (
-            <li key={b.title}>
-              <span className="emo-benefits__star" aria-hidden>
-                ✦
-              </span>
-              <h3>{b.title}</h3>
-              <p>{b.body}</p>
-            </li>
-          ))}
-        </ul>
+      <section className="emo-section emo-section--split" aria-labelledby="emo-pricing">
+        <div className="emo-panel" data-testid="emotions-pricing">
+          <h2 id="emo-pricing" className="emo-h2 emo-h2--left">
+            {copy.pricing.title}
+          </h2>
+          {price && (
+            <p className="emo-bigprice">
+              <span data-testid="intl-price-amount">{price.label}</span> <small>{copy.pricing.perGreeting}</small>
+            </p>
+          )}
+          <ul className="emo-included">
+            {copy.pricing.included.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          {price && <p className="emo-fine">{copy.pricing.charged.replace("{currency}", price.currency)}</p>}
+          <a className="emo-link" href={links.refunds}>
+            {copy.pricing.policies}
+          </a>
+        </div>
+        <div className="emo-panel" data-testid="emotions-trust">
+          <h2 className="emo-h2 emo-h2--left">{copy.trust.title}</h2>
+          <ul className="emo-trust">
+            {copy.trust.items.map((t) => (
+              <li key={t.title}>
+                <h3>{t.title}</h3>
+                <p>{t.body}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="emo-fine">
+            {data.operator && <>{copy.trust.operator.replace("{name}", data.operator)} </>}
+            {data.supportEmail && (
+              <>
+                {copy.trust.support.split("{email}")[0]}
+                <a className="emo-link" href={`mailto:${data.supportEmail}`}>
+                  {data.supportEmail}
+                </a>
+                {copy.trust.support.split("{email}")[1]}{" "}
+              </>
+            )}
+            <a className="emo-link" href={links.contact}>
+              {copy.trust.contact}
+            </a>
+          </p>
+        </div>
       </section>
+
+      {!season && (
+        <section className="emo-section emo-seasonal" aria-labelledby="emo-seasonal">
+          <h2 id="emo-seasonal" className="emo-h2">
+            {copy.seasonal.title}
+          </h2>
+          <p className="emo-sub">{copy.seasonal.lead}</p>
+          <div className="emo-ctas">
+            <a className="emo-btn emo-btn--ghost" href={links.christmas} data-testid="emotions-christmas">
+              {copy.seasonal.christmas}
+            </a>
+            <a className="emo-btn emo-btn--ghost" href={links.newyear} data-testid="emotions-newyear">
+              {copy.seasonal.newyear}
+            </a>
+          </div>
+        </section>
+      )}
 
       <section className="emo-section emo-section--narrow" aria-labelledby="emo-faq">
         <h2 id="emo-faq" className="emo-h2">
           {copy.faq.title}
         </h2>
         <div className="emo-faq">
-          {copy.faq.items.map((f) => (
+          {faq.map((f) => (
             <details key={f.q}>
               <summary>{f.q}</summary>
               <p>{f.a}</p>
@@ -178,6 +231,12 @@ export function EmotionsLanding({
           <ArrowRight size={16} weight="bold" aria-hidden />
         </a>
         <p className="emo-price">{priceLine}</p>
+        <p className="emo-partners">
+          {copy.partners.body}{" "}
+          <a className="emo-link" href={links.partners} data-testid="emotions-partners">
+            {copy.partners.link}
+          </a>
+        </p>
       </section>
 
       {demo && (
@@ -187,7 +246,7 @@ export function EmotionsLanding({
           createHref={createHref}
           theme={demo.theme}
           message={copy.samples[demo.occasion]}
-          photo={demoOccasion ? demoOccasion.photo : null}
+          photo={demoOccasion?.photo || null}
           onClose={() => setDemo(null)}
         />
       )}

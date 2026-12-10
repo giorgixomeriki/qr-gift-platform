@@ -392,3 +392,307 @@
     animation: none;
   }
 }
+
+/* ── "Send someone a star" (direction B) ───────────── */
+.emo-hero--star {
+  grid-template-columns: 1fr;
+  grid-template-areas: "copy" "visual" "actions";
+  gap: 1.25rem;
+  min-height: 0;
+  padding-top: clamp(1.75rem, 5vh, 4rem);
+}
+.emo-hero__copy { grid-area: copy; max-width: 40rem; }
+.emo-hero__actions { grid-area: actions; }
+.emo-hero--star .star-seal { grid-area: visual; }
+.emo-hero--star .emo-lead { margin-top: 0.8rem; }
+@media (max-width: 959px) {
+  .emo-hero--star .emo-lead { font-size: 1rem; }
+  .emo-hero--star .star-seal { --w: min(54vw, 14rem); margin-bottom: 1.5rem; }
+}
+@media (min-width: 960px) {
+  .emo-hero--star {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas: "copy visual" "actions visual";
+    align-content: center;
+    max-width: 76rem;
+    margin-inline: auto;
+    text-align: left;
+    column-gap: 4rem;
+    row-gap: 0;
+    min-height: min(82svh, 46rem);
+  }
+  .emo-hero--star .emo-hero__copy { align-self: end; }
+  .emo-hero--star .emo-hero__actions { align-self: start; }
+  .emo-hero--star .emo-ctas {
+    justify-content: flex-start;
+  }
+}
+.emo-hero--star .emo-title {
+  font-size: clamp(2.5rem, 1.6rem + 4.6vw, 5rem);
+}
+
+.star-seal {
+  --w: min(70vw, 20rem);
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 4 / 5.9;
+  margin: 0 auto 2rem;
+}
+.star-seal__stage,
+.star-seal__front {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 38%;
+}
+.star-seal__back {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.6rem;
+  background: linear-gradient(180deg, #efe6d3, #e4d7bd);
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.6);
+}
+.star-seal__front {
+  z-index: 3;
+  border-radius: 0 0 0.6rem 0.6rem;
+  background: linear-gradient(180deg, #f6eedd, #eadfc7);
+  clip-path: polygon(0 18%, 50% 62%, 100% 18%, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.star-seal__flap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 4;
+  height: 62%;
+  background: linear-gradient(180deg, #e9dcc0, #dccaa6);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  animation: star-flap 0.7s cubic-bezier(0.5, 0, 0.2, 1) 1.55s both;
+}
+.star-seal__wax {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  border-radius: 50%;
+  color: #f5dca6;
+  background: radial-gradient(circle at 35% 30%, #a3324a, #6d1a2c 70%);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.35), inset 0 0 0 3px rgb(0 0 0 / 0.12);
+  animation: star-wax 1.55s linear both, star-wax-off 0.5s ease-in 1.6s forwards;
+}
+.star-seal__star {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  z-index: 7;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: -0.8rem 0 0 -0.8rem;
+  color: var(--emo-gold-hi);
+  filter: drop-shadow(0 0 10px rgb(245 220 166 / 0.9));
+  animation: star-fall 1.15s cubic-bezier(0.3, 0.1, 0.25, 1) both;
+}
+.star-seal__card {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  cursor: pointer;
+  background: none;
+  box-shadow: 0 24px 50px -18px rgb(0 0 0 / 0.7);
+  animation: star-card 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 1.95s both;
+}
+.star-seal__card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.star-seal__play {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--emo-night);
+  background: var(--emo-gold-hi);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+}
+.star-seal__caption {
+  position: absolute;
+  inset: calc(100% + 0.75rem) 0 auto;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--emo-mist);
+}
+@keyframes star-fall {
+  0% { transform: translate(9rem, -16rem) scale(0.4) rotate(-40deg); opacity: 0; }
+  20% { opacity: 1; }
+  85% { transform: translate(0, 0) scale(1.15) rotate(0); opacity: 1; }
+  100% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+}
+@keyframes star-wax {
+  0%, 70% { transform: scale(0); }
+  82% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes star-wax-off {
+  to { transform: translateY(-0.4rem) scale(0.9); opacity: 0; }
+}
+@keyframes star-flap {
+  from { transform: rotateX(0); }
+  to { transform: rotateX(180deg); opacity: 0; }
+}
+@keyframes star-card {
+  from { transform: translateY(45%); opacity: 0; }
+  25% { opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-seal__star { display: none; }
+  .star-seal__wax { animation: none; opacity: 0; }
+  .star-seal__flap { animation: none; opacity: 0; }
+  .star-seal__card { animation: none; }
+}
+
+.emo-steps {
+  display: grid;
+  gap: 1rem;
+  max-width: 64rem;
+  margin: 2rem auto 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+@media (min-width: 760px) {
+  .emo-steps { grid-template-columns: repeat(3, 1fr); }
+}
+.emo-steps li {
+  padding: 1.4rem 1.3rem;
+  border: 1px solid var(--emo-line);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.03);
+}
+.emo-steps__n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  font-weight: 600;
+  color: var(--emo-night);
+  background: var(--emo-gold);
+}
+.emo-steps h3,
+.emo-trust h3 {
+  margin-top: 0.8rem;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+.emo-steps p,
+.emo-trust p {
+  margin-top: 0.4rem;
+  color: var(--emo-mist);
+  line-height: 1.55;
+}
+.emo-section--split {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+@media (min-width: 860px) {
+  .emo-section--split { grid-template-columns: 1fr 1fr; }
+}
+.emo-panel {
+  padding: 1.6rem 1.5rem;
+  border: 1px solid var(--emo-line);
+  border-radius: 1.1rem;
+  background: rgb(255 255 255 / 0.035);
+}
+.emo-h2--left { text-align: left; }
+.emo-bigprice {
+  margin-top: 1rem;
+  font-family: var(--font-serif);
+  font-size: 2.6rem;
+  color: var(--emo-gold-hi);
+}
+.emo-bigprice small {
+  font-family: var(--font-sans, inherit);
+  font-size: 0.9rem;
+  color: var(--emo-mist);
+}
+.emo-included {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.emo-included li {
+  position: relative;
+  padding: 0.35rem 0 0.35rem 1.4rem;
+  line-height: 1.45;
+}
+.emo-included li::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  color: var(--emo-gold);
+}
+.emo-trust {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.emo-fine {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--emo-mist);
+}
+.emo-link {
+  color: var(--emo-gold-hi);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.emo-partners {
+  max-width: 34rem;
+  margin: 2.5rem auto 0;
+  font-size: 0.9rem;
+  color: var(--emo-mist);
+}
+.emo-section--split { text-align: left; }
+.emo-hero--star .emo-ctas { margin-top: 0.5rem; }
+@media (max-width: 959px) { .emo-hero--star .emo-title { font-size: clamp(2.3rem, 1.6rem + 4vw, 3rem); } }
+/* Phones: headline, the greeting and both CTAs in the first screen. */
+@media (max-width: 959px) {
+  .emo-hero--star { gap: 0.9rem; padding-top: 1.25rem; padding-bottom: 2.5rem; }
+  .emo-hero--star .emo-eyebrow { font-size: 0.7rem; }
+  .emo-hero--star .emo-title { margin-top: 0.4rem; }
+  .emo-hero--star .emo-lead { margin-top: 0.5rem; font-size: 0.95rem; line-height: 1.5; }
+  .emo-hero--star .star-seal { --w: min(42vw, 11.5rem); aspect-ratio: 4 / 5.6; margin-bottom: 0.4rem; }
+  .emo-hero--star .star-seal__caption { display: none; }
+  .emo-hero--star .emo-ctas { margin-top: 0; }
+  .emo-hero--star .emo-price { margin-top: 0.75rem; }
+}
+@media (min-width: 960px) {
+  .emo-hero--star { min-height: 0; padding-block: 4.5rem 5rem; }
+  .emo-hero--star .emo-lead { margin-inline: 0; max-width: 34rem; }
+  .emo-hero--star .emo-hero__actions { justify-self: start; text-align: left; }
+  .emo-hero--star .emo-ctas { margin-top: 1.75rem; }
+}
+/* Georgian runs long: smaller display size, no tracked capitals. */
+html[lang="ka"] .emo-hero--star .emo-title { font-size: clamp(2rem, 1.3rem + 3.2vw, 3.4rem); line-height: 1.15; }
+html[lang="ka"] .emo-eyebrow { letter-spacing: 0.06em; }

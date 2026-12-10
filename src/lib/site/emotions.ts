@@ -2,7 +2,7 @@ import "server-only";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
- * "The World of Emotions" — the emotional landing for the direct online gift
+ * "Send someone a star" (direction B, design audit 2026-12-10) — the landing for the direct online gift
  * (docs/growth/WORLD_OF_EMOTIONS_2026-12-10.md). PROTOTYPE, owner review.
  *
  * OFF unless EMOTIONS_LANDING_ENABLED=1 (404 otherwise). While a prototype it
@@ -13,16 +13,6 @@ import type { Locale } from "@/lib/i18n/config";
  */
 export function emotionsLandingEnabled(): boolean {
   return process.env.EMOTIONS_LANDING_ENABLED === "1";
-}
-
-/**
- * The approved USD/EUR online prices (owner brief 2026-12-10), shown next to
- * the GEL price only when EMOTIONS_INTL_PRICES=1 — i.e. only once the
- * separate multicurrency work can actually charge them. GEL always comes
- * from the live pricing row, never from here.
- */
-export function intlDisplayPrices(): string[] {
-  return process.env.EMOTIONS_INTL_PRICES === "1" ? ["$4.99", "€4.99"] : [];
 }
 
 /**
@@ -49,50 +39,76 @@ export const OCCASIONS: Record<OccasionKey, { themes: string[]; photo: string }>
 };
 
 const en = {
-  metaTitle: "Personalized digital greeting cards that open like a letter · QR STARR",
+  metaTitle: "Send someone a star · Personal digital greetings · QR STARR",
   metaDescription:
-    "Some feelings deserve more than words. Create a personal digital greeting with your letter, photos, video, voice and music, preview it free, and pay once only when you send it.",
+    "A personal digital greeting with your words, photos, voice and music. It arrives as a sealed letter and opens on their phone. Preview it free, pay once when you send it.",
   hero: {
-    eyebrow: "The World of Emotions",
-    title: "Some feelings deserve",
-    titleAccent: "more than words.",
-    lead: "Turn your words, photos, voice and music into a greeting that opens like a letter on their phone, in seconds.",
-    create: "Create a gift",
-    demo: "Try the demo",
-    priceLine: "{price} · one-time payment, only when you activate",
-    priceUnavailable: "One-time payment, only when you activate",
-    intlNote: "Also {prices}",
+    eyebrow: "QR STARR",
+    title: "Send someone a star.",
+    lead: "Your words, photos, voice and a song, sealed in a letter that opens on their phone, wherever they are.",
+    create: "Create Your Star",
+    demo: "Experience the Magic",
+    priceLine: "{price} per greeting · paid once, after you preview it",
+    priceUnavailable: "Paid once, after you preview it",
+    cardCaption: "A real greeting, as it opens",
+  },
+  steps: {
+    title: "Three steps, a few minutes",
+    items: [
+      { title: "Create", body: "Pick a design, write your words, add photos, a video, your voice or a song. Preview it exactly as they will see it." },
+      { title: "Pay once", body: "Card payment through Bank of Georgia. Your greeting goes live only after the bank confirms the payment." },
+      { title: "Send your star", body: "Share the private link, send the QR code, or print the card and hand it over." },
+    ],
   },
   occasions: {
     title: "What's the occasion?",
-    lead: "Optional. Pick one and we'll suggest designs that fit, then show you a real sample.",
+    lead: "Optional. Pick one and we'll suggest designs that fit, then play a real sample.",
     labels: { love: "Love", birthday: "Birthday", anniversary: "Anniversary", newyear: "New Year & Christmas", thanks: "Thank you", wedding: "Wedding" },
-    preview: "Preview",
+    preview: "Play sample",
     suggested: "Suggested designs",
   },
-  benefits: {
-    title: "Made in minutes. Remembered much longer.",
+  pricing: {
+    title: "One price, shown up front",
+    perGreeting: "per greeting",
+    included: ["Any design, with your letter, photos, video, voice and song", "A private link, a QR code and a printable card", "No subscription, no account, no app for them"],
+    charged: "Charged in {currency}, exactly as shown. If your card is in another currency, your card issuer converts it and may add its own fee.",
+    policies: "Delivery & refunds policy",
+  },
+  trust: {
+    title: "Good to know before you pay",
     items: [
-      { title: "Create and preview for free", body: "See exactly what they will see. You pay only when you are happy and activate it." },
-      { title: "Instant delivery", body: "A private link and a QR code the moment you activate, ready to send anywhere." },
-      { title: "Truly personal", body: "Your letter, photos, a video, your voice and a song, in a design you chose." },
-      { title: "Printable QR card", body: "Print the card at home and hand it over with flowers or a gift." },
-      { title: "One-time payment", body: "No subscription, and no app for them to install." },
+      { title: "Preview first", body: "Create and watch your greeting free. You pay only when you choose to send it." },
+      { title: "Bank of Georgia payments", body: "Card details are entered on the bank's secure page, never on ours." },
+      { title: "Private by design", body: "Every greeting has its own unguessable address and is never shown in search results." },
     ],
+    operator: "Operated by {name}.",
+    support: "Questions? Write to {email}.",
+    contact: "Contact details",
+  },
+  seasonal: {
+    title: "Christmas and New Year",
+    lead: "For the people you will miss at the table this year, wherever they are.",
+    christmas: "Christmas greetings",
+    newyear: "New Year greetings",
+  },
+  partners: {
+    title: "Florists and gift shops",
+    body: "QR STARR also makes printed QR cards that turn a bouquet or a gift into a personal greeting.",
+    link: "For partners",
   },
   faq: {
-    title: "Good to know",
+    title: "Questions",
     items: [
-      { q: "Do I pay before I see it?", a: "No. You create the greeting and watch it exactly as the recipient will. Payment comes last, when you activate it." },
-      { q: "How does the recipient open it?", a: "With the link or by scanning the QR code. It opens in the phone's browser: first a sealed envelope, then your words." },
+      { q: "Do I pay before I see it?", a: "No. You create the greeting and watch it exactly as the recipient will. Payment comes last, when you send it." },
+      { q: "How does the recipient open it?", a: "With the link or by scanning the QR code. It opens in their phone's browser, no app needed: first a sealed envelope, then your words." },
       { q: "Is my greeting private?", a: "Yes. Every greeting has its own unguessable address and is never shown in search results." },
     ],
   },
-  closing: { title: "Your words. Their moment.", create: "Create a gift" },
+  closing: { title: "Your words. Their star.", create: "Create Your Star" },
   demo: {
-    close: "Close the demo",
+    close: "Close",
     sampleNote: "This was a sample greeting.",
-    createOwn: "Create your own gift",
+    createOwn: "Create Your Star",
     loading: "Opening the envelope…",
   },
   samples: {
@@ -109,50 +125,76 @@ export type EmotionsCopy = typeof en;
 
 /** Georgian: drafted 2026-12-10, needs the owner's language review before any release. */
 const ka: EmotionsCopy = {
-  metaTitle: "პერსონალური ციფრული მილოცვა, რომელიც წერილივით იხსნება · QR STARR",
+  metaTitle: "აჩუქე ვარსკვლავი · პერსონალური ციფრული მილოცვები · QR STARR",
   metaDescription:
-    "ზოგი გრძნობა სიტყვებზე მეტს იმსახურებს. შექმენი პერსონალური ციფრული მილოცვა წერილით, ფოტოებით, ვიდეოთი, ხმითა და მუსიკით, ნახე უფასოდ და გადაიხადე ერთხელ, მხოლოდ გაგზავნისას.",
+    "პერსონალური ციფრული მილოცვა შენი სიტყვებით, ფოტოებით, ხმითა და მუსიკით. მიდის დალუქული წერილივით და იხსნება მის ტელეფონზე. ნახე უფასოდ, გადაიხადე ერთხელ, გაგზავნისას.",
   hero: {
-    eyebrow: "ემოციების სამყარო",
-    title: "ზოგი გრძნობა",
-    titleAccent: "სიტყვებზე მეტს იმსახურებს.",
-    lead: "აქციე შენი სიტყვები, ფოტოები, ხმა და მუსიკა მილოცვად, რომელიც მის ტელეფონზე წერილივით იხსნება, წამებში.",
-    create: "შექმენი საჩუქარი",
-    demo: "ნახე დემო",
-    priceLine: "{price} · ერთჯერადი გადახდა, მხოლოდ გააქტიურებისას",
-    priceUnavailable: "ერთჯერადი გადახდა, მხოლოდ გააქტიურებისას",
-    intlNote: "ასევე {prices}",
+    eyebrow: "QR STARR",
+    title: "აჩუქე ვინმეს ვარსკვლავი.",
+    lead: "შენი სიტყვები, ფოტოები, ხმა და სიმღერა, დალუქულ წერილში, რომელიც მის ტელეფონზე იხსნება, სადაც არ უნდა იყოს.",
+    create: "შექმენი შენი ვარსკვლავი",
+    demo: "იხილე მაგია",
+    priceLine: "{price} ერთი მილოცვა · გადაიხდი ერთხელ, ნახვის შემდეგ",
+    priceUnavailable: "გადაიხდი ერთხელ, ნახვის შემდეგ",
+    cardCaption: "ნამდვილი მილოცვა, როგორც იხსნება",
+  },
+  steps: {
+    title: "სამი ნაბიჯი, რამდენიმე წუთი",
+    items: [
+      { title: "შექმენი", body: "აირჩიე დიზაინი, დაწერე სიტყვები, დაამატე ფოტოები, ვიდეო, შენი ხმა ან სიმღერა. ნახე ზუსტად ისე, როგორც ის ნახავს." },
+      { title: "გადაიხადე ერთხელ", body: "ბარათით გადახდა საქართველოს ბანკის მეშვეობით. მილოცვა აქტიურდება მხოლოდ მას შემდეგ, რაც ბანკი გადახდას დაადასტურებს." },
+      { title: "გაგზავნე ვარსკვლავი", body: "გაუზიარე პირადი ბმული, გაუგზავნე QR კოდი ან ამობეჭდე ბარათი და გადაეცი." },
+    ],
   },
   occasions: {
     title: "რა შემთხვევაა?",
-    lead: "არასავალდებულოა. აირჩიე და შეგირჩევთ შესაფერის დიზაინებს, შემდეგ კი ნამდვილ ნიმუშს გაჩვენებთ.",
+    lead: "არასავალდებულოა. აირჩიე და შემოგთავაზებთ შესაფერის დიზაინებს, შემდეგ კი ნამდვილ ნიმუშს ჩაგირთავთ.",
     labels: { love: "სიყვარული", birthday: "დაბადების დღე", anniversary: "წლისთავი", newyear: "ახალი წელი და შობა", thanks: "მადლობა", wedding: "ქორწილი" },
-    preview: "ნახვა",
+    preview: "ნიმუშის ნახვა",
     suggested: "შემოთავაზებული დიზაინები",
   },
-  benefits: {
-    title: "იქმნება წუთებში. ახსოვთ გაცილებით დიდხანს.",
+  pricing: {
+    title: "ერთი ფასი, წინასწარ ცნობილი",
+    perGreeting: "ერთი მილოცვა",
+    included: ["ნებისმიერი დიზაინი, შენი წერილით, ფოტოებით, ვიდეოთი, ხმითა და სიმღერით", "პირადი ბმული, QR კოდი და ამოსაბეჭდი ბარათი", "გამოწერის, ანგარიშისა და აპლიკაციის გარეშე"],
+    charged: "ჩამოგეჭრება {currency}-ში, ზუსტად ნაჩვენები თანხა. თუ ბარათი სხვა ვალუტაშია, კონვერტაციას შენი ბანკი აკეთებს და შესაძლოა საკომისიო დაამატოს.",
+    policies: "მიწოდებისა და დაბრუნების წესები",
+  },
+  trust: {
+    title: "გადახდამდე კარგია იცოდე",
     items: [
-      { title: "შექმენი და ნახე უფასოდ", body: "ნახე ზუსტად ის, რასაც მიმღები დაინახავს. გადაიხდი მხოლოდ მაშინ, როცა კმაყოფილი იქნები და გააქტიურებ." },
-      { title: "მყისიერი მიწოდება", body: "პირადი ბმული და QR კოდი გააქტიურებისთანავე, ნებისმიერ ადგილას გასაგზავნად." },
-      { title: "ნამდვილად პერსონალური", body: "შენი წერილი, ფოტოები, ვიდეო, შენი ხმა და სიმღერა, შენ მიერ არჩეულ დიზაინში." },
-      { title: "დასაბეჭდი QR ბარათი", body: "დაბეჭდე ბარათი სახლში და გადაეცი ყვავილებთან ან საჩუქართან ერთად." },
-      { title: "ერთჯერადი გადახდა", body: "გამოწერის გარეშე. მიმღებს აპლიკაცია არ სჭირდება." },
+      { title: "ჯერ ნახე", body: "შექმენი და ნახე მილოცვა უფასოდ. იხდი მხოლოდ მაშინ, როცა გაგზავნას გადაწყვეტ." },
+      { title: "გადახდა საქართველოს ბანკით", body: "ბარათის მონაცემებს ბანკის დაცულ გვერდზე შეიყვან და არა ჩვენთან." },
+      { title: "პირადი", body: "ყოველ მილოცვას აქვს საკუთარი, გამოუცნობი მისამართი და საძიებო სისტემებში არ ჩანს." },
     ],
+    operator: "მომსახურებას ახორციელებს {name}.",
+    support: "კითხვები? მოგვწერე: {email}.",
+    contact: "საკონტაქტო ინფორმაცია",
+  },
+  seasonal: {
+    title: "შობა და ახალი წელი",
+    lead: "მათთვის, ვინც წელს სუფრასთან მოგენატრება, სადაც არ უნდა იყვნენ.",
+    christmas: "საშობაო მილოცვები",
+    newyear: "საახალწლო მილოცვები",
+  },
+  partners: {
+    title: "ყვავილების მაღაზიებს და საჩუქრების მაღაზიებს",
+    body: "QR STARR ასევე ამზადებს ნაბეჭდ QR ბარათებს, რომლებიც თაიგულს ან საჩუქარს პერსონალურ მილოცვად აქცევს.",
+    link: "პარტნიორებისთვის",
   },
   faq: {
-    title: "კარგია იცოდე",
+    title: "კითხვები",
     items: [
-      { q: "ვიხდი, სანამ ვნახავ?", a: "არა. ქმნი მილოცვას და ნახულობ ზუსტად ისე, როგორც მიმღები დაინახავს. გადახდა ბოლოს ხდება, გააქტიურებისას." },
-      { q: "როგორ ხსნის მიმღები?", a: "ბმულით ან QR კოდის დასკანერებით. ის ტელეფონის ბრაუზერში იხსნება: ჯერ დალუქული კონვერტი, შემდეგ შენი სიტყვები." },
-      { q: "ჩემი მილოცვა პირადია?", a: "დიახ. ყველა მილოცვას აქვს საკუთარი, გამოუცნობი მისამართი და საძიებო სისტემებში არასდროს ჩანს." },
+      { q: "ვიხდი, სანამ ვნახავ?", a: "არა. ქმნი მილოცვას და ნახულობ ზუსტად ისე, როგორც მიმღები ნახავს. გადახდა ბოლოსაა, გაგზავნისას." },
+      { q: "როგორ ხსნის მიმღები?", a: "ბმულით ან QR კოდის დასკანერებით. იხსნება ტელეფონის ბრაუზერში, აპლიკაციის გარეშე: ჯერ დალუქული კონვერტი, შემდეგ შენი სიტყვები." },
+      { q: "ჩემი მილოცვა პირადია?", a: "დიახ. ყოველ მილოცვას აქვს საკუთარი, გამოუცნობი მისამართი და საძიებო სისტემებში არ ჩანს." },
     ],
   },
-  closing: { title: "შენი სიტყვები. მისი წამი.", create: "შექმენი საჩუქარი" },
+  closing: { title: "შენი სიტყვები. მისი ვარსკვლავი.", create: "შექმენი შენი ვარსკვლავი" },
   demo: {
-    close: "დემოს დახურვა",
-    sampleNote: "ეს იყო სანიმუშო მილოცვა.",
-    createOwn: "შექმენი შენი საჩუქარი",
+    close: "დახურვა",
+    sampleNote: "ეს იყო ნიმუში.",
+    createOwn: "შექმენი შენი ვარსკვლავი",
     loading: "კონვერტი იხსნება…",
   },
   samples: {
@@ -166,3 +208,60 @@ const ka: EmotionsCopy = {
 };
 
 export const EMOTIONS_COPY: Record<Locale, EmotionsCopy> = { en, ka };
+
+/** Seasonal landing pages (SEO, prototype): hero + metadata on top of the same page. */
+export type SeasonKey = "christmas" | "newyear";
+export const SEASONAL_COPY: Record<SeasonKey, Record<Locale, { path: string; metaTitle: string; metaDescription: string; eyebrow: string; title: string; lead: string; faq: { q: string; a: string }[] }>> = {
+  christmas: {
+    en: {
+      path: "/christmas-greetings",
+      metaTitle: "Personal digital Christmas cards with photos, voice and music · QR STARR",
+      metaDescription: "Send a personal digital Christmas greeting that opens like a sealed letter on their phone. Your words, photos, voice and a song. Preview free, pay once.",
+      eyebrow: "Christmas greetings",
+      title: "Send a Christmas star.",
+      lead: "A Christmas greeting with your words, photos, voice and a carol, sealed in a letter that opens on their phone, however far away they are.",
+      faq: [
+        { q: "Can I send it to someone abroad?", a: "Yes. It is a link and a QR code: it opens in any phone browser, in any country, without an app." },
+        { q: "How long does it take to make?", a: "A few minutes. Write your words, add what you like, preview it, and pay once when you send it." },
+      ],
+    },
+    ka: {
+      path: "/christmas-greetings",
+      metaTitle: "პერსონალური ციფრული საშობაო ბარათები ფოტოთი, ხმითა და მუსიკით · QR STARR",
+      metaDescription: "გაუგზავნე პერსონალური საშობაო მილოცვა, რომელიც დალუქული წერილივით იხსნება მის ტელეფონზე. შენი სიტყვები, ფოტოები, ხმა და სიმღერა.",
+      eyebrow: "საშობაო მილოცვები",
+      title: "აჩუქე საშობაო ვარსკვლავი.",
+      lead: "საშობაო მილოცვა შენი სიტყვებით, ფოტოებით, ხმითა და სიმღერით, დალუქულ წერილში, რომელიც მის ტელეფონზე იხსნება, რაც არ უნდა შორს იყოს.",
+      faq: [
+        { q: "შემიძლია საზღვარგარეთ გავუგზავნო?", a: "დიახ. ეს არის ბმული და QR კოდი: იხსნება ნებისმიერი ტელეფონის ბრაუზერში, ნებისმიერ ქვეყანაში, აპლიკაციის გარეშე." },
+        { q: "რამდენი ხანი სჭირდება შექმნას?", a: "რამდენიმე წუთი. დაწერე, დაამატე რაც გინდა, ნახე და გადაიხადე ერთხელ, გაგზავნისას." },
+      ],
+    },
+  },
+  newyear: {
+    en: {
+      path: "/new-year-greetings",
+      metaTitle: "Personal digital New Year cards with photos, voice and music · QR STARR",
+      metaDescription: "Start the year with a personal digital greeting that opens like a sealed letter on their phone. Your words, photos, voice and a song. Preview free, pay once.",
+      eyebrow: "New Year greetings",
+      title: "Send a star for the new year.",
+      lead: "Thank them for this year and wish them the next, in your own words, photos, voice and music, sealed in a letter that opens on their phone.",
+      faq: [
+        { q: "Can I send it to someone abroad?", a: "Yes. It is a link and a QR code: it opens in any phone browser, in any country, without an app." },
+        { q: "Can I send the same greeting to several people?", a: "Each greeting is made for one person and has its own private link. You can create as many as you like." },
+      ],
+    },
+    ka: {
+      path: "/new-year-greetings",
+      metaTitle: "პერსონალური ციფრული საახალწლო ბარათები ფოტოთი, ხმითა და მუსიკით · QR STARR",
+      metaDescription: "დაიწყე წელი პერსონალური ციფრული მილოცვით, რომელიც დალუქული წერილივით იხსნება მის ტელეფონზე. შენი სიტყვები, ფოტოები, ხმა და სიმღერა.",
+      eyebrow: "საახალწლო მილოცვები",
+      title: "აჩუქე ვარსკვლავი ახალი წლისთვის.",
+      lead: "მადლობა უთხარი ამ წლისთვის და მიულოცე მომავალი, შენი სიტყვებით, ფოტოებით, ხმითა და მუსიკით, დალუქულ წერილში, რომელიც მის ტელეფონზე იხსნება.",
+      faq: [
+        { q: "შემიძლია საზღვარგარეთ გავუგზავნო?", a: "დიახ. ეს არის ბმული და QR კოდი: იხსნება ნებისმიერი ტელეფონის ბრაუზერში, ნებისმიერ ქვეყანაში, აპლიკაციის გარეშე." },
+        { q: "შემიძლია ერთი მილოცვა რამდენიმე ადამიანს გავუგზავნო?", a: "ყოველი მილოცვა ერთი ადამიანისთვისაა და აქვს საკუთარი პირადი ბმული. შეგიძლია შექმნა რამდენიც გინდა." },
+      ],
+    },
+  },
+};

@@ -31,7 +31,7 @@ export function greetingTokenOf(pathname: string): string | null {
 }
 
 /** Pages that exist in both languages. Order = sitemap order. */
-export const LOCALIZED_PATHS = ["/", "/how-it-works", "/pricing", "/about", "/contact", "/gift", "/terms", "/privacy", "/delivery-and-refunds", "/world-of-emotions"] as const;
+export const LOCALIZED_PATHS = ["/", "/how-it-works", "/pricing", "/about", "/contact", "/gift", "/terms", "/privacy", "/delivery-and-refunds", "/world-of-emotions", "/christmas-greetings", "/new-year-greetings", "/for-partners"] as const;
 
 /** Pages that exist only in English (international landing). The unprefixed URL redirects to `/en/...`. */
 export const EN_ONLY_PATHS = ["/digital-greetings"] as const;
