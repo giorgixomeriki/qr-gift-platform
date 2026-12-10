@@ -130,6 +130,7 @@ export function GreetingRenderer({
   continuation = false,
   openingInterlude,
   sound,
+  referral,
 }: {
   themeKey: string;
   /** The exact template version to render (a sent greeting's frozen version); latest when omitted. */
@@ -173,6 +174,12 @@ export function GreetingRenderer({
    * control, nothing fetched — behaviour unchanged.
    */
   sound?: SoundPlan | null;
+  /**
+   * Recipient mode only: shown under "Made with" once the ending has settled —
+   * the quiet "Create your own gift" link (RECIPIENT_REFERRAL_ENABLED, decided
+   * by the page) or the landing demo's call to action. Absent = unchanged.
+   */
+  referral?: React.ReactNode;
 }) {
   const t = useTranslations("greeting");
   const tt = useTranslations("themes");
@@ -541,6 +548,7 @@ export function GreetingRenderer({
                 {t("madeWith")}
               </p>
             )}
+            {mode === "recipient" && referral}
           </div>
         )}
       </footer>

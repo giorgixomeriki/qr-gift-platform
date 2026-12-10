@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   if (!isIndexableDeployment()) return [];
   const paths = [...LOCALIZED_PATHS, ...EN_ONLY_PATHS].filter((p) => {
     if (p === "/gift") return onlineGiftEnabled();
+    if (p === "/world-of-emotions") return false; // prototype: listed only after owner approval (lib/site/emotions.ts)
     if (p === "/digital-greetings") return onlineGiftEnabled() && intlLandingEnabled();
     return true;
   });

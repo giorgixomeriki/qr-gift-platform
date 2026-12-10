@@ -235,6 +235,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
               design,
               backdrop: backdropRow ? { url: backdropRow.signedUrl! } : null,
             }}
+            referral={process.env.RECIPIENT_REFERRAL_ENABLED === "1"}
             sound={recipientSoundPlan({ templateId: data.themeKey, settings: data.themeKey === "create-your-own" ? design?.sound : null, activatedAt: data.greeting.activatedAt })}
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}

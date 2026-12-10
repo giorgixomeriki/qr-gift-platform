@@ -1,0 +1,394 @@
+/* The World of Emotions (PROTOTYPE) — midnight blue, gold, a quiet night sky. */
+.emo {
+  --emo-night: #070b1f;
+  --emo-deep: #0c1433;
+  --emo-blue: #16224f;
+  --emo-gold: #e2bf78;
+  --emo-gold-hi: #f5dca6;
+  --emo-ivory: #f4efe4;
+  --emo-mist: rgb(222 228 248 / 0.72);
+  --emo-line: rgb(226 191 120 / 0.22);
+  color: var(--emo-ivory);
+  background:
+    radial-gradient(120% 60% at 50% 0%, #1b2a63 0%, transparent 60%),
+    linear-gradient(180deg, var(--emo-deep) 0%, var(--emo-night) 55%, #05081a 100%);
+  overflow-x: clip;
+}
+
+/* ── Hero ─────────────────────────────────────────── */
+.emo-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: min(88svh, 52rem);
+  padding: clamp(4rem, 12vh, 7.5rem) var(--page-x, 1.25rem) clamp(3rem, 8vh, 5rem);
+  text-align: center;
+}
+.emo-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+}
+.emo-hero__glow {
+  position: absolute;
+  inset: auto 0 -10% 0;
+  z-index: -1;
+  height: 60%;
+  background: radial-gradient(60% 70% at 50% 100%, rgb(226 191 120 / 0.16), transparent 70%);
+  pointer-events: none;
+}
+.emo-hero__inner {
+  max-width: 44rem;
+}
+.emo-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--emo-gold);
+}
+.emo-title {
+  margin-top: 1.1rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 1.5rem + 4.4vw, 4.6rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.emo-title em {
+  display: block;
+  font-style: italic;
+  background: linear-gradient(100deg, var(--emo-gold) 10%, var(--emo-gold-hi) 45%, var(--emo-gold) 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:lang(ka) .emo-title em {
+  font-style: normal;
+}
+.emo-lead {
+  margin: 1.4rem auto 0;
+  max-width: 34rem;
+  font-size: clamp(1.02rem, 0.95rem + 0.35vw, 1.2rem);
+  line-height: 1.6;
+  color: var(--emo-mist);
+  text-wrap: pretty;
+}
+.emo-ctas {
+  margin-top: 2.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.emo-price {
+  margin-top: 1.1rem;
+  font-size: 0.92rem;
+  color: var(--emo-mist);
+}
+.emo-price__intl {
+  white-space: nowrap;
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+.emo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 1rem;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+.emo-btn:focus-visible,
+.emo-chip:focus-visible,
+.emo-design:focus-visible,
+.emo-faq summary:focus-visible {
+  outline: 2px solid var(--emo-gold-hi);
+  outline-offset: 3px;
+}
+.emo-btn--gold {
+  color: #1a1306;
+  background: linear-gradient(180deg, var(--emo-gold-hi), var(--emo-gold));
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 12px 30px -12px rgb(226 191 120 / 0.65);
+}
+.emo-btn--gold:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 16px 36px -12px rgb(226 191 120 / 0.8);
+}
+.emo-btn--ghost {
+  color: var(--emo-ivory);
+  border: 1px solid rgb(244 239 228 / 0.35);
+  background: rgb(255 255 255 / 0.04);
+  backdrop-filter: blur(6px);
+}
+.emo-btn--ghost:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.emo-btn--sm {
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  font-size: 0.92rem;
+}
+
+/* ── Sections ─────────────────────────────────────── */
+.emo-section {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 8vw, 5.5rem) var(--page-x, 1.25rem);
+  text-align: center;
+}
+.emo-section--narrow {
+  max-width: 44rem;
+}
+.emo-h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.8rem);
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.emo-sub {
+  margin: 0.9rem auto 0;
+  max-width: 34rem;
+  color: var(--emo-mist);
+  line-height: 1.6;
+}
+
+/* Occasions */
+.emo-chips {
+  margin-top: 1.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.emo-chip {
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--emo-line);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--emo-ivory);
+  font-size: 0.95rem;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.emo-chip:hover {
+  border-color: rgb(226 191 120 / 0.55);
+}
+.emo-chip[aria-checked="true"] {
+  border-color: var(--emo-gold);
+  background: rgb(226 191 120 / 0.16);
+  color: var(--emo-gold-hi);
+}
+.emo-suggest {
+  margin-top: 2.2rem;
+  animation: emo-rise 0.45s ease both;
+}
+.emo-suggest__label {
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--emo-gold);
+}
+.emo-designs {
+  margin-top: 1.1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.6rem, 2vw, 1.4rem);
+  max-width: 52rem;
+  margin-inline: auto;
+}
+.emo-design {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--emo-line);
+  background: var(--emo-blue);
+  text-align: left;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.emo-design:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px -20px rgb(226 191 120 / 0.5);
+}
+.emo-design img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400 / 501;
+  object-fit: cover;
+}
+.emo-design__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.65rem 0.4rem 0.75rem;
+  text-align: center;
+}
+.emo-design__name {
+  font-family: var(--font-serif);
+  font-size: clamp(0.95rem, 0.8rem + 0.5vw, 1.2rem);
+  line-height: 1.2;
+  color: var(--emo-ivory);
+}
+.emo-design__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--emo-gold-hi);
+}
+
+/* Benefits */
+.emo-benefits {
+  margin-top: 2.4rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+  text-align: left;
+}
+.emo-benefits li {
+  padding: 1.4rem 1.3rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--emo-line);
+  background: linear-gradient(180deg, rgb(22 34 79 / 0.55), rgb(12 20 51 / 0.35));
+}
+.emo-benefits__star {
+  color: var(--emo-gold);
+  font-size: 1rem;
+}
+.emo-benefits h3 {
+  margin-top: 0.6rem;
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+.emo-benefits p {
+  margin-top: 0.45rem;
+  color: var(--emo-mist);
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+/* FAQ */
+.emo-faq {
+  margin-top: 1.8rem;
+  text-align: left;
+  border-top: 1px solid var(--emo-line);
+}
+.emo-faq details {
+  border-bottom: 1px solid var(--emo-line);
+}
+.emo-faq summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 1.1rem 2rem 1.1rem 0;
+  position: relative;
+  font-weight: 500;
+}
+.emo-faq summary::-webkit-details-marker {
+  display: none;
+}
+.emo-faq summary::after {
+  content: "+";
+  position: absolute;
+  right: 0.3rem;
+  top: 1rem;
+  color: var(--emo-gold);
+  font-size: 1.2rem;
+}
+.emo-faq details[open] summary::after {
+  content: "–";
+}
+.emo-faq p {
+  padding: 0 0 1.2rem;
+  color: var(--emo-mist);
+  line-height: 1.6;
+}
+
+/* Closing */
+.emo-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
+  padding: clamp(3.5rem, 9vw, 6rem) var(--page-x, 1.25rem) clamp(4rem, 10vw, 7rem);
+  text-align: center;
+  background: radial-gradient(60% 80% at 50% 100%, rgb(226 191 120 / 0.12), transparent 70%);
+}
+
+/* ── Demo layer ───────────────────────────────────── */
+.emo-demo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--emo-night);
+}
+.emo-demo__end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: inherit;
+  opacity: 0.9;
+}
+.emo-demo__end > span {
+  opacity: 0.75;
+}
+
+@keyframes emo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 30rem) {
+  .emo-designs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emo-btn,
+  .emo-design,
+  .emo-chip {
+    transition: none;
+  }
+  .emo-btn--gold:hover,
+  .emo-design:hover {
+    transform: none;
+  }
+  .emo-suggest,
+  .emo-demo__end {
+    animation: none;
+  }
+}

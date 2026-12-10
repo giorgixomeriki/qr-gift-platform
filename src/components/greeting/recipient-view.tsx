@@ -3,7 +3,9 @@
 import { useIsLinkGift } from "./gift-channel";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedPath } from "@/lib/i18n/routing";
+import { trackFunnel } from "@/lib/analytics-client";
 import { ConfirmationLink } from "./confirmation-link";
 import { WaxSeal } from "@/components/customer/wax-seal";
 import {
@@ -33,6 +35,7 @@ export function RecipientView({
   arrivedFromLock = false,
   delivery,
   sound,
+  referral = false,
 }: {
   greetingId: string;
   themeKey: ThemeKey;
@@ -49,8 +52,24 @@ export function RecipientView({
   delivery?: { href: string; label: string };
   /** Motion sound design: the plan resolved on the server (lib/sound/flag.ts); absent = silent, as before. */
   sound?: SoundPlan | null;
+  /** RECIPIENT_REFERRAL_ENABLED: offer genuine recipients a quiet "Create your own gift" link at the end. */
+  referral?: boolean;
 }) {
   const t = useTranslations("success");
+  const locale = useLocale();
+  const tg = useTranslations("greeting");
+  const lang = locale === "en" ? "en" : "ka";
+  const referralLink =
+    referral && !isOriginalSender ? (
+      <a
+        href={localizedPath("/gift", lang)}
+        onClick={() => trackFunnel({ eventType: "REFERRAL_CLICKED", surface: "recipient", locale: lang })}
+        className="reveal__hint underline decoration-1 underline-offset-4"
+        data-testid="greeting-referral"
+      >
+        {tg("referral")}
+      </a>
+    ) : null;
   const linkGift = useIsLinkGift();
   // The approved C3 opening (shared with the sender's "See it as the recipient" preview).
   // Create Your Own: the film throws the sender's chosen particles (or, for "none", the envelope simply opens).
@@ -89,6 +108,7 @@ export function RecipientView({
       onContentPlayed={handlePlayed}
       openingInterlude={film ? opening : undefined}
       sound={sound}
+      referral={referralLink}
       senderBanner={
         isOriginalSender ? (
           // The sender's own first look: a paper note with the seal, never a system toast.
