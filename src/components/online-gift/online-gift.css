@@ -375,3 +375,9 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* GEL / USD / EUR pill (components/greeting/currency-switcher.tsx; look = .lang-switch). */
+.og-currency {
+  margin-block: 0.75rem 0.25rem;
+  white-space: nowrap;
+}

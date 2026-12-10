@@ -62,6 +62,7 @@
     "verify:greeting-availability": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-greeting-availability.ts",
     "verify:refund-model-c": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-refund-model-c.ts",
     "verify:online-gift": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-online-gift.ts",
+    "verify:multicurrency": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-multicurrency.ts",
     "verify:scheduled-reveal": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-scheduled-reveal.ts",
     "verify:chargebacks": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-chargebacks.ts",
     "ops:preflight": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/ops-preflight.ts",

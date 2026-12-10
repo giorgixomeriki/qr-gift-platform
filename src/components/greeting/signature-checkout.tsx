@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatMinorAmount } from "@/lib/format/money";
 import type { ThemeKey } from "@/lib/themes/registry";
 import { useCheckoutFlow } from "./checkout-flow";
+import { CurrencySwitcher } from "./currency-switcher";
 import { CheckoutConsent, CheckoutLegal } from "./checkout-legal";
 import type { CheckoutSeller } from "@/lib/merchant/info";
 import type { GreetingRenderContent } from "./greeting-renderer";
@@ -55,7 +56,7 @@ export function SignatureCheckout({
   const ts = useTranslations("wizard.sig");
   const tt = useTranslations("themes");
   const locale = useLocale();
-  const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry } = useCheckoutFlow(greetingId, paidHref);
+  const { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry, switchCurrency, switchingCurrency, priceChanged } = useCheckoutFlow(greetingId, paidHref);
 
   /** Explicit agreement to the terms; no payment starts until it is given. */
   const [consent, setConsent] = useState(false);
@@ -147,9 +148,17 @@ export function SignatureCheckout({
               </div>
               <div className="sig-rows__total">
                 <dt>{t("total")}</dt>
-                <dd data-testid="checkout-amount">{amountLabel}</dd>
+                <dd data-testid="checkout-amount" data-currency={summary.currency} aria-busy={switchingCurrency || undefined}>
+                  {amountLabel}
+                </dd>
               </div>
             </dl>
+            {summary.currencyOptions.length > 1 && !isRetry && (
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="sig-caption">{t("currencyLabel")}</span>
+                <CurrencySwitcher value={summary.currency} options={summary.currencyOptions} onSelect={(c) => void switchCurrency(c)} disabled={paying || switchingCurrency} />
+              </div>
+            )}
             <p className="sig-caption">{t("explanation")}</p>
           </section>
 
@@ -210,10 +219,16 @@ export function SignatureCheckout({
                 {t("errorGeneric")}
               </p>
             )}
+            {priceChanged && (
+              <p className="sig-status" data-tone="warning" role="status">
+                <ErrorIcon size={16} weight="fill" aria-hidden />
+                <span data-testid="checkout-price-changed">{t("priceChanged")}</span>
+              </p>
+            )}
             <SigAction
               className="sig-cta--pay"
               onClick={onPay}
-              disabled={paying}
+              disabled={paying || switchingCurrency}
               busy={paying}
               testId={failed || cancelled ? "checkout-retry" : "checkout-pay"}
             >

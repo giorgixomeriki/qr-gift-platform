@@ -7,6 +7,12 @@ import { GiftChannelProvider } from "@/components/greeting/gift-channel";
 import { resolveQrState } from "@/lib/qr/resolve-state";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { getDefaultProductPrice, formatMinorAmount } from "@/lib/payments/display-price";
+import { requestCurrency } from "@/lib/currency/server";
+
+/** The buyer's currency for an online gift's price label; a physical card is always GEL. */
+async function displayCurrency(channel: string): Promise<string> {
+  return channel === "DIRECT_ONLINE" ? (await requestCurrency()).currency : "GEL";
+}
 import { editTokenCookieName } from "@/lib/security/edit-token";
 import { loadDraftForEdit, InvalidEditTokenError } from "@/lib/greetings/content";
 import { DraftExpiredError, draftExpiryConfig, expireDraftIfAbandoned } from "@/lib/greetings/draft-session";
@@ -98,7 +104,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
 
     case "available": {
       await recordAnalyticsEvent({ eventType: "QR_SCANNED", qrCodeId: resolution.qrId }, { partnerId: resolution.partnerId });
-      const price = await getDefaultProductPrice(resolution.partnerId, resolution.qrId);
+      const price = await getDefaultProductPrice(resolution.partnerId, resolution.qrId, await displayCurrency(resolution.channel));
       const priceLabel = price ? formatMinorAmount(price.amountMinor, price.currency, locale) : null;
       return <SenderEntry publicToken={token} priceLabel={priceLabel} />;
     }
@@ -112,7 +118,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
 
       try {
         const draft = await loadDraftForEdit(resolution.greetingId, editToken);
-        const price = await getDefaultProductPrice(resolution.partnerId, resolution.qrId);
+        const price = await getDefaultProductPrice(resolution.partnerId, resolution.qrId, await displayCurrency(resolution.channel));
         const priceLabel = price ? formatMinorAmount(price.amountMinor, price.currency, locale) : null;
 
         const photoBySlot = [0, 1, 2].map((slot) => {

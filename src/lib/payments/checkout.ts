@@ -6,13 +6,15 @@ import { consentEvidence, consentText, sha256Hex } from "@/lib/legal/versions";
 import { isFullCheckoutConsent, type CheckoutConsents } from "./checkout-codes";
 import { verifyGreetingEditAccess } from "@/lib/greetings/access";
 import { withDraftSession } from "@/lib/greetings/draft-session";
-import { startCheckout, activatePaidOrder, confirmPaymentSuccess, markPaymentFailed, createPaymentAttempt, verifyAndReconcileOrder, settleConfirmedPayment, isUniqueViolation } from "./service";
+import { startCheckout, checkoutCurrency, activatePaidOrder, confirmPaymentSuccess, markPaymentFailed, createPaymentAttempt, verifyAndReconcileOrder, settleConfirmedPayment, isUniqueViolation } from "./service";
 import { assertGreetingPurchasable } from "./eligibility";
 import { recordAnalyticsEvent } from "@/lib/analytics";
 import { env } from "@/lib/env";
 import { assertCheckoutOpen } from "./checkout-gate";
 import { assertOrderInPaymentScope } from "./scope";
 import { effectiveDateOf, loadMerchantInfo } from "@/lib/merchant/info";
+import { type Currency } from "@/lib/currency/currency";
+import { enabledCurrencies } from "@/lib/currency/server";
 
 type Order = typeof orders.$inferSelect;
 
@@ -23,14 +25,69 @@ export type CheckoutOrderSummary = {
   grossAmountMinor: number;
   currency: string;
   status: string;
+  /**
+   * Currencies the buyer may switch this order to (direct online gift,
+   * multicurrency on, payment not started). Empty = the currency is fixed:
+   * a physical card (GEL), or a payment was already started for this order.
+   */
+  currencyOptions: Currency[];
 };
 
-function toSummary(order: { id: string; grossAmountMinor: number; currency: string; status: string }): CheckoutOrderSummary {
+function toSummary(order: { id: string; grossAmountMinor: number; currency: string; status: string }, currencyOptions: Currency[] = []): CheckoutOrderSummary {
   // Deliberately excludes partnerCommissionMinor/platformShareMinor/priceId/
   // partnerId — the customer never sees internal accounting (Phase 3 §2).
   // No provider redirect URL either: that exists only after consent
   // (acceptCheckoutTerms).
-  return { orderId: order.id, grossAmountMinor: order.grossAmountMinor, currency: order.currency, status: order.status };
+  return { orderId: order.id, grossAmountMinor: order.grossAmountMinor, currency: order.currency, status: order.status, currencyOptions };
+}
+
+/** The buyer pressed Pay for an amount/currency that is no longer this order's. Nothing was recorded or charged. */
+export class CheckoutPriceChangedError extends Error {
+  constructor() {
+    super("The amount shown is not this order's amount");
+    this.name = "CheckoutPriceChangedError";
+  }
+}
+
+/**
+ * Has payment started for this order? Consent recorded (the buyer pressed
+ * Pay) or any bank attempt exists. From then on its amount and currency are
+ * locked: it is never re-priced, whatever the buyer's preference says.
+ */
+async function paymentStarted(tx: Parameters<Parameters<typeof withPaymentActivation>[1]>[0], orderId: string): Promise<boolean> {
+  // The TEST provider opens a simulated attempt at checkout entry (no money,
+  // never in production); only a real attempt or a consent locks there.
+  const testEntryAttempt = env.PAYMENTS_PROVIDER === "TEST" ? sql`and not (provider = 'TEST' and status = 'PENDING')` : sql``;
+  const [row] = await tx.execute<{ started: boolean }>(sql`
+    select exists (select 1 from payments where order_id = ${orderId}::uuid ${testEntryAttempt})
+        or exists (select 1 from checkout_consents where order_id = ${orderId}::uuid) as started`);
+  return !!row?.started;
+}
+
+/**
+ * Switches an untouched open order to another currency by closing it
+ * (CANCELED) so a fresh order can be priced; returns false (keep the order)
+ * if payment has started or a Pay press holds the order right now. Shares
+ * the Pay press's advisory lock, so the two can never interleave.
+ */
+async function cancelUnstartedOrderForCurrency(orderId: string): Promise<boolean> {
+  return withPaymentActivation(orderId, async (tx) => {
+    const [lock] = await tx.execute<{ locked: boolean }>(sql`select pg_try_advisory_xact_lock(hashtextextended(${"payment-attempt:" + orderId}, 0)) as locked`);
+    if (!lock?.locked) return false;
+    const [order] = await tx.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId)).for("update").limit(1);
+    if (order?.status !== "PENDING_PAYMENT") return false;
+    if (await paymentStarted(tx, orderId)) return false;
+    if (env.PAYMENTS_PROVIDER === "TEST") {
+      // The simulated entry attempt of the order being replaced ends with it.
+      await tx.update(payments).set({ status: "FAILED" }).where(and(eq(payments.orderId, orderId), eq(payments.provider, "TEST"), eq(payments.status, "PENDING")));
+    }
+    const updated = await tx
+      .update(orders)
+      .set({ status: "CANCELED" })
+      .where(and(eq(orders.id, orderId), eq(orders.status, "PENDING_PAYMENT")))
+      .returning({ id: orders.id });
+    return updated.length === 1;
+  });
 }
 
 /** A payment for this card is still open at the bank; a second attempt could charge twice. */
@@ -90,12 +147,14 @@ async function settleOpenBankAttempt(
 export async function getOrCreateCheckoutOrder(
   greetingId: string,
   editToken: string,
+  /** The buyer's currency preference (lib/currency): honoured for an online gift only, never an amount. */
+  requestedCurrency?: Currency,
 ): Promise<{ summary: CheckoutOrderSummary; recovered: boolean; awaitingProvider?: boolean }> {
   const greeting = await verifyGreetingEditAccess(greetingId, editToken);
 
   const existing = await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
     tx
-      .select({ order: orders, qrPublicToken: qrCodes.publicToken })
+      .select({ order: orders, qrPublicToken: qrCodes.publicToken, channel: qrCodes.channel })
       .from(orders)
       .innerJoin(qrCodes, eq(qrCodes.id, orders.qrCodeId))
       .where(eq(orders.greetingId, greetingId))
@@ -104,6 +163,16 @@ export async function getOrCreateCheckoutOrder(
   );
   let latest = existing[0]?.order;
   const qrPublicToken = existing[0]?.qrPublicToken;
+  // The card's channel decides whether currency can vary at all (online gifts only).
+  const channel =
+    existing[0]?.channel ??
+    (await withDraftSession(greetingId, editToken, { touch: false }, (tx) =>
+      tx.select({ channel: qrCodes.channel }).from(qrCodes).where(eq(qrCodes.id, greeting.qrCodeId)).limit(1),
+    ))[0]?.channel ??
+    "PHYSICAL_PARTNER";
+  const options = channel === "DIRECT_ONLINE" ? enabledCurrencies() : [];
+  const switchable = options.length > 1;
+  const wantedCurrency = checkoutCurrency(channel, requestedCurrency);
 
   // A sender who comes back WITHOUT the bank's return URL (closed the tab,
   // opened the card again later) while a real bank payment attempt is still
@@ -147,7 +216,14 @@ export async function getOrCreateCheckoutOrder(
   if (latest?.status === "PENDING_PAYMENT" && qrPublicToken) {
     // Re-entry. A real provider's payment is opened only by
     // acceptCheckoutTerms (fresh each time, so never an expired redirect).
-    return { summary: toSummary(latest), recovered: false };
+    // A different currency is honoured only while payment has not started:
+    // the untouched order is closed and a new one priced below. Once the
+    // buyer pressed Pay (consent) or a bank attempt exists, it is locked.
+    const switched = switchable && latest.currency !== wantedCurrency && (await cancelUnstartedOrderForCurrency(latest.id));
+    if (!switched) {
+      const locked = !switchable || (await withPaymentActivation(latest.id, (tx) => paymentStarted(tx, latest!.id)));
+      return { summary: toSummary(latest, locked ? [] : options), recovered: false };
+    }
   }
 
   // No order yet, or the latest one is terminal (FAILED/CANCELED/REFUNDED) —
@@ -156,9 +232,9 @@ export async function getOrCreateCheckoutOrder(
   try {
     // TEST keeps its simulated attempt at entry; a real provider's payment
     // waits for consent (acceptCheckoutTerms).
-    const { order } = await startCheckout({ greetingId, editToken, productId: greeting.productId, createAttempt: env.PAYMENTS_PROVIDER === "TEST" });
+    const { order } = await startCheckout({ greetingId, editToken, productId: greeting.productId, createAttempt: env.PAYMENTS_PROVIDER === "TEST", currency: wantedCurrency });
     await recordAnalyticsEvent({ eventType: "CHECKOUT_STARTED", greetingId, orderId: order.id }, { partnerId: order.partnerId });
-    return { summary: toSummary(order), recovered: false };
+    return { summary: toSummary(order, switchable ? options : []), recovered: false };
   } catch (err) {
     // A simultaneous request (double tap, second tab) opened the order first —
     // orders_one_open_per_greeting refused a second one. Continue with theirs.
@@ -199,6 +275,14 @@ export async function acceptCheckoutTerms(
   editToken: string,
   locale: "ka" | "en",
   consents: CheckoutConsents,
+  /**
+   * The amount and currency the buyer saw next to Pay. Compared, never used:
+   * the bank is always sent the order's own snapshot. A mismatch (the order
+   * was re-priced in another tab) is refused before consent or payment.
+   * Mandatory in the public server action (acceptCheckoutTermsAction);
+   * optional here only for internal callers and test suites.
+   */
+  shown?: { amountMinor: number; currency: string },
 ): Promise<{ orderId: string; redirectUrl?: string }> {
   // Refused before anything else: no consent row and no bank payment without both consents.
   if (!isFullCheckoutConsent(consents)) throw new ConsentRequiredError();
@@ -220,7 +304,17 @@ export async function acceptCheckoutTerms(
   // One Pay at a time per order: two simultaneous presses (double tap, two
   // tabs) would otherwise both pass the open-attempt check below and open two
   // bank payments, both payable. The loser is told a payment is in progress.
-  return withOrderPaymentLock(open.order.id, () => acceptCheckoutTermsLocked(greetingId, editToken, locale, open));
+  return withOrderPaymentLock(open.order.id, async () => {
+    // Re-read under the lock: a currency switch (which takes the same lock)
+    // may have closed this order since it was loaded above.
+    const [current] = await withPaymentActivation(open.order.id, (tx) =>
+      tx.select({ status: orders.status, grossAmountMinor: orders.grossAmountMinor, currency: orders.currency }).from(orders).where(eq(orders.id, open.order.id)).limit(1),
+    );
+    if (current?.status !== "PENDING_PAYMENT" || (shown && (current.grossAmountMinor !== shown.amountMinor || current.currency !== shown.currency))) {
+      throw new CheckoutPriceChangedError();
+    }
+    return acceptCheckoutTermsLocked(greetingId, editToken, locale, open);
+  });
 }
 
 /**

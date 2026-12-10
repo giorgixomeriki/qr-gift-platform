@@ -4,6 +4,8 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { onlineGiftEnabled } from "@/lib/online-gift/flag";
 import { getOnlineDisplayPrice } from "@/lib/online-gift/price";
 import { formatMinorAmount } from "@/lib/format/money";
+import { enabledCurrencies, requestCurrency } from "@/lib/currency/server";
+import { CurrencySwitcher } from "@/components/greeting/currency-switcher";
 import { getProductFacts } from "@/lib/site/facts";
 import { publicPageMetadata } from "@/lib/site/seo";
 import { localizedPath } from "@/lib/i18n/routing";
@@ -41,7 +43,10 @@ export default async function DigitalGreetingsPage() {
   if (!available()) notFound();
   const facts = getProductFacts();
   const f = (s: string) => withFacts(s, facts);
-  const price = await getOnlineDisplayPrice();
+  const currencies = enabledCurrencies();
+  const multi = currencies.length > 1;
+  const chosen = await requestCurrency();
+  const price = await getOnlineDisplayPrice(chosen.currency);
   const start = localizedPath("/gift", "en");
   const etsy = etsyShopUrl();
 
@@ -148,9 +153,10 @@ export default async function DigitalGreetingsPage() {
         <div className="ix-price__card">
           {price ? (
             <>
-              <p className="ix-price__amount">{formatMinorAmount(price.amountMinor, price.currency, "en")}</p>
+              <p className="ix-price__amount" data-testid="intl-price-amount" data-currency={price.currency}>{formatMinorAmount(price.amountMinor, price.currency, "en")}</p>
               <p className="ix-price__unit">{copy.pricing.perGreeting}</p>
-              <p className="og-fine">{copy.pricing.currencyNote}</p>
+              {multi && <CurrencySwitcher value={chosen.currency} source={chosen.source} options={currencies} className="og-currency" />}
+              <p className="og-fine">{multi ? copy.pricing.currencyNoteMulti : copy.pricing.currencyNote}</p>
             </>
           ) : (
             <p className="og-fine">{copy.pricing.unavailable}</p>

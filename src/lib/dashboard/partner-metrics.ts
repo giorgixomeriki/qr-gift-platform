@@ -42,7 +42,10 @@ export async function getPartnerMetrics(tx: Tx, partnerId: string): Promise<Part
       gross: sql<number>`coalesce(sum(${orders.grossAmountMinor}), 0)::int`,
     })
     .from(orders)
-    .where(and(eq(orders.partnerId, partnerId), eq(orders.status, "PAID")));
+    // Partner figures are GEL (physical cards are GEL only, migrations/0042); a
+    // sum never mixes currencies. Online USD/EUR sales (house partner) are
+    // reported per currency on the admin dashboard.
+    .where(and(eq(orders.partnerId, partnerId), eq(orders.status, "PAID"), eq(orders.currency, "GEL")));
 
   // Sign convention (see schema/partner-ledger.ts): COMMISSION_EARNED positive,
   // COMMISSION_REVERSAL and PAYOUT negative. Unpaid balance is a plain SUM(amount_minor) — NOT
@@ -61,7 +64,7 @@ export async function getPartnerMetrics(tx: Tx, partnerId: string): Promise<Part
       currency: sql<string | null>`min(${partnerLedgerEntries.currency})`,
     })
     .from(partnerLedgerEntries)
-    .where(eq(partnerLedgerEntries.partnerId, partnerId));
+    .where(and(eq(partnerLedgerEntries.partnerId, partnerId), eq(partnerLedgerEntries.currency, "GEL")));
 
   return {
     qrIssued: inventory.issued,
@@ -78,6 +81,6 @@ export async function getPartnerMetrics(tx: Tx, partnerId: string): Promise<Part
     commissionReversedMinor: ledgerRow?.reversed ?? 0,
     commissionPaidMinor: ledgerRow?.paidOut ?? 0,
     commissionUnpaidMinor: ledgerRow?.unpaid ?? 0,
-    currency: ledgerRow?.currency ?? "GEL",
+    currency: "GEL",
   };
 }

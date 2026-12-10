@@ -72,7 +72,9 @@ export async function getAdminMetrics(tx: Tx): Promise<AdminMetrics> {
     .select({
       total: sql<number>`coalesce(sum(${partnerLedgerEntries.amountMinor}) filter (where ${partnerLedgerEntries.type} = 'COMMISSION_EARNED'), 0)::int`,
     })
-    .from(partnerLedgerEntries);
+    .from(partnerLedgerEntries)
+    // Shown as GEL: commission is earned on physical (GEL) cards only; never sum currencies.
+    .where(eq(partnerLedgerEntries.currency, "GEL"));
 
   // Every per-greeting stage below counts DISTINCT greeting_id (QR_SCANNED
   // counts distinct qr_code_id, since it can fire before a Greeting exists

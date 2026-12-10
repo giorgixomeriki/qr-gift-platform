@@ -187,8 +187,12 @@
         "vat": {
           "NOT_REGISTERED": "The seller is not registered for VAT; no VAT is added to the price.",
           "REGISTERED": "The seller is registered for VAT."
-        }
-      }
+        },
+        "currencyUsd": "Charged in US dollars (USD). If your card is in another currency, your card issuer converts it and may add its own fee.",
+        "currencyEur": "Charged in euros (EUR). If your card is in another currency, your card issuer converts it and may add its own fee."
+      },
+      "currencyLabel": "Currency",
+      "priceChanged": "The amount was updated. Check the total above, then press Pay again. Nothing was charged."
     },
     "preview": {
       "edit": "Back to editing",
@@ -1059,7 +1063,7 @@
       },
       "channels": {
         "title": "Sales channels",
-        "description": "Printed partner cards and direct online gifts, counted separately. Revenue = paid orders; refunds = completed refunds; commissions come from the partner ledger.",
+        "description": "Printed partner cards and direct online gifts, counted separately. Money in this table is GEL only (orders paid in GEL). Revenue = paid orders; refunds = completed refunds; commissions come from the partner ledger.",
         "metric": "Figure",
         "physical": "Partner cards",
         "online": "Direct online",
@@ -1074,6 +1078,17 @@
           "net": "Net revenue",
           "commission": "Partner commissions",
           "platform": "Platform net after commissions"
+        },
+        "byCurrency": {
+          "title": "Sales by currency",
+          "description": "Every currency in its own amounts, as charged. Never converted or added together.",
+          "channel": "Channel",
+          "currency": "Currency",
+          "paidOrders": "Paid orders",
+          "gross": "Gross",
+          "refunds": "Refunds",
+          "net": "Net",
+          "empty": "No paid sales yet."
         }
       }
     },
@@ -2148,6 +2163,14 @@
       "PAYMENT_LINK": "Payment link (not qrapp.ge checkout)",
       "CASH": "Cash",
       "OTHER": "Other"
+    }
+  },
+  "currency": {
+    "label": "Currency",
+    "name": {
+      "GEL": "Georgian lari (GEL)",
+      "USD": "US dollar (USD)",
+      "EUR": "Euro (EUR)"
     }
   }
 }

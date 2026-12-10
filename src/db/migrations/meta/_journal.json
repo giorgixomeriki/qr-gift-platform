@@ -295,6 +295,13 @@
       "when": 1796716800000,
       "tag": "0041_admin_partner_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796803200000,
+      "tag": "0042_multicurrency_online_prices",
+      "breakpoints": true
     }
   ]
 }

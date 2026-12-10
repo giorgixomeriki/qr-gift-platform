@@ -9,6 +9,8 @@ import { startOnlineGiftAction } from "@/lib/online-gift/actions";
 import { readRememberedGifts } from "@/lib/online-gift/session";
 import { getOnlineDisplayPrice } from "@/lib/online-gift/price";
 import { formatMinorAmount } from "@/lib/format/money";
+import { enabledCurrencies, requestCurrency } from "@/lib/currency/server";
+import { CurrencySwitcher } from "@/components/greeting/currency-switcher";
 import { resolveQrState } from "@/lib/qr/resolve-state";
 import { isOriginalSender } from "@/lib/greetings/recipient";
 import { editTokenCookieName } from "@/lib/security/edit-token";
@@ -42,7 +44,8 @@ export default async function OnlineGiftStartPage({ searchParams }: { searchPara
   const locale = await getLocale();
   const { notice } = await searchParams;
   const noticeKey = notice === "busy" || notice === "closed" || notice === "error" ? notice : null;
-  const [price, gifts] = await Promise.all([getOnlineDisplayPrice(), ownGifts()]);
+  const chosen = await requestCurrency();
+  const [price, gifts] = await Promise.all([getOnlineDisplayPrice(chosen.currency), ownGifts()]);
   const steps = t.raw("steps") as { title: string; body: string }[];
   const hasDraft = gifts.some((g) => g.status === "draft");
 
@@ -75,7 +78,8 @@ export default async function OnlineGiftStartPage({ searchParams }: { searchPara
           {hasDraft ? t("continueDraft") : t("start")}
           <ArrowRight size={16} weight="bold" aria-hidden />
         </button>
-        {price && <p className="og-fine">{t("priceNote", { price: formatMinorAmount(price.amountMinor, price.currency, locale) })}</p>}
+        {price && <p className="og-fine" data-testid="online-gift-price" data-currency={price.currency}>{t("priceNote", { price: formatMinorAmount(price.amountMinor, price.currency, locale) })}</p>}
+        {enabledCurrencies().length > 1 && <CurrencySwitcher value={chosen.currency} source={chosen.source} options={enabledCurrencies()} className="og-currency" />}
         <p className="og-fine">{t("privacyNote")}</p>
       </form>
 

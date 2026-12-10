@@ -54,6 +54,7 @@ export function CheckoutLegal({
       )}
       {seller && <p data-testid="checkout-country">{t("country")}</p>}
       {currency === "GEL" && <p data-testid="checkout-currency">{t("currencyGel")}</p>}
+      {(currency === "USD" || currency === "EUR") && <p data-testid="checkout-currency">{t(currency === "USD" ? "currencyUsd" : "currencyEur")}</p>}
       {vatStatus && <p data-testid="checkout-vat">{t(`vat.${vatStatus}`)}</p>}
       <p data-testid="checkout-age">{t("age")}</p>
       <p>

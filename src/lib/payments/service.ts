@@ -17,8 +17,21 @@ import { assertOrderInPaymentScope } from "./scope";
 import { logServerError } from "@/lib/log";
 import { money, notifyOps, shortId } from "@/lib/ops/telegram";
 import { recordAnalyticsEvent } from "@/lib/analytics";
+import { isCurrency, type Currency } from "@/lib/currency/currency";
+import { enabledCurrencies } from "@/lib/currency/server";
 
 type Order = typeof orders.$inferSelect;
+
+/**
+ * The currency an order is created in. Only a DIRECT_ONLINE gift may be
+ * priced in USD/EUR, and only while multicurrency is on; every physical
+ * card (and everything while it is off) is GEL. The database enforces the
+ * same rule (migrations/0042, trg_orders_currency_channel).
+ */
+export function checkoutCurrency(channel: string, requested: Currency | undefined): Currency {
+  if (channel !== "DIRECT_ONLINE") return "GEL";
+  return isCurrency(requested) && enabledCurrencies().includes(requested) ? requested : "GEL";
+}
 
 /** Where a redirect-based provider sends the browser back — see CreatePaymentInput.returnUrls doc comment: never treated as proof of payment on its own. */
 function buildReturnUrls(qrPublicToken: string): { success: string; cancel: string } {
@@ -84,6 +97,12 @@ export async function startCheckout(input: {
    * consent is recorded (acceptCheckoutTerms in ./checkout.ts).
    */
   createAttempt?: boolean;
+  /**
+   * The buyer's preferred currency (lib/currency). A preference only: it is
+   * honoured for a DIRECT_ONLINE gift while MULTICURRENCY_ENABLED=1, and the
+   * amount is that currency's own prices row. A physical card is GEL always.
+   */
+  currency?: Currency;
 }): Promise<{ order: Order; redirectUrl?: string }> {
   const greeting = await verifyGreetingEditAccess(input.greetingId, input.editToken);
   assertCheckoutOpen(greeting.qrCodeId);
@@ -92,17 +111,19 @@ export async function startCheckout(input: {
   // current edit session, and opening it is activity.
   const { order, qrPublicToken, pilot } = await withDraftSession(input.greetingId, input.editToken, { touch: true }, async (tx) => {
     const [qr] = await tx
-      .select({ id: qrCodes.id, partnerId: qrCodes.partnerId, publicToken: qrCodes.publicToken })
+      .select({ id: qrCodes.id, partnerId: qrCodes.partnerId, publicToken: qrCodes.publicToken, channel: qrCodes.channel })
       .from(qrCodes)
       .where(eq(qrCodes.id, greeting.qrCodeId))
       .limit(1);
     if (!qr) throw new CheckoutError("QR code not found for greeting");
 
-    const price = await resolveActivePrice(tx, input.productId, qr.partnerId);
     // Owner pilot price (M1): only for the one pilot card while public
     // checkout is closed; qr.id is the database's, never the request's. The
     // order then has no price_id (it was not charged a prices row).
     const pilotAmountMinor = pilotPriceOverrideMinor(qr.id);
+    // The pilot price is a GEL amount, so a pilot card is always GEL.
+    const currency = pilotAmountMinor === null ? checkoutCurrency(qr.channel, input.currency) : "GEL";
+    const price = await resolveActivePrice(tx, input.productId, qr.partnerId, currency);
     const grossAmountMinor = pilotAmountMinor ?? price.amountMinor;
     const commissionRateBps = await getPartnerCommissionRateBps(tx, qr.partnerId);
     const { partnerCommissionMinor, platformShareMinor } = splitCommission(

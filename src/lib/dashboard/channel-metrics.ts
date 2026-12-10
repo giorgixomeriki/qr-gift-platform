@@ -19,7 +19,9 @@ import type { Tx } from "@/db/client";
  *                 those orders (the partner ledger is the authority; 0 for online by CHECK)
  *   platformMinor netMinor − commissionMinor
  *
- * Amounts are summed as stored (all orders are GEL today; the caller formats GEL).
+ * Money columns are GEL only (o.currency = 'GEL'): different currencies are
+ * never summed. Online sales in USD / EUR (migrations/0042) are reported by
+ * getSalesByCurrency below, one row per channel and currency, unconverted.
  * Runs inside the caller's admin transaction.
  */
 export type ChannelKey = "PHYSICAL_PARTNER" | "DIRECT_ONLINE";
@@ -54,7 +56,7 @@ export async function getChannelMetrics(tx: Tx): Promise<Record<ChannelKey, Chan
            coalesce(sum((select coalesce(sum(l.amount_minor), 0) from partner_ledger_entries l
                            where l.order_id = o.id and l.type in ('COMMISSION_EARNED', 'COMMISSION_REVERSAL'))), 0)::bigint as commission
       from orders o join qr_codes q on q.id = o.qr_code_id
-     where o.paid_at is not null
+     where o.paid_at is not null and o.currency = 'GEL'
      group by q.channel`)) as unknown as { channel: ChannelKey; paid_orders: number; gross: string | number; refunds: string | number; commission: string | number }[];
 
   const out = Object.fromEntries(CHANNELS.map((c) => [c, { ...EMPTY }])) as Record<ChannelKey, ChannelMetrics>;
@@ -76,4 +78,38 @@ export async function getChannelMetrics(tx: Tx): Promise<Record<ChannelKey, Chan
     m.platformMinor = m.netMinor - m.commissionMinor;
   }
   return out;
+}
+
+export type CurrencySales = {
+  channel: ChannelKey;
+  currency: string;
+  paidOrders: number;
+  grossMinor: number;
+  refundsMinor: number;
+  netMinor: number;
+};
+
+/**
+ * Paid sales per channel AND currency, each in its own currency (no
+ * conversion, no cross-currency totals). Same definitions as above.
+ */
+export async function getSalesByCurrency(tx: Tx): Promise<CurrencySales[]> {
+  const rows = (await tx.execute(sql`
+    select q.channel::text as channel,
+           o.currency,
+           count(*)::int as paid_orders,
+           coalesce(sum(o.gross_amount_minor), 0)::bigint as gross,
+           coalesce(sum((select coalesce(sum(r.amount_minor), 0) from payment_refunds r where r.order_id = o.id and r.status = 'COMPLETED')), 0)::bigint as refunds
+      from orders o join qr_codes q on q.id = o.qr_code_id
+     where o.paid_at is not null
+     group by q.channel, o.currency
+     order by q.channel, o.currency`)) as unknown as { channel: ChannelKey; currency: string; paid_orders: number; gross: string | number; refunds: string | number }[];
+  return rows.map((r) => ({
+    channel: r.channel,
+    currency: r.currency,
+    paidOrders: r.paid_orders,
+    grossMinor: Number(r.gross),
+    refundsMinor: Number(r.refunds),
+    netMinor: Number(r.gross) - Number(r.refunds),
+  }));
 }

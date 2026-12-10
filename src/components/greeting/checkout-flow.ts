@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { startCheckoutAction, simulateTestPaymentAction, checkPaymentReturnAction, acceptCheckoutTermsAction } from "@/lib/payments/actions";
 import type { CheckoutOrderSummary } from "@/lib/payments/checkout";
-import { ALL_CHECKOUT_CONSENTS, CHECKOUT_CLOSED, PAYMENT_IN_PROGRESS } from "@/lib/payments/checkout-codes";
+import { ALL_CHECKOUT_CONSENTS, CHECKOUT_CLOSED, PAYMENT_IN_PROGRESS, PRICE_CHANGED } from "@/lib/payments/checkout-codes";
+import { ensureTimeZoneCountryCookie } from "@/lib/currency/client";
 
 /**
  * Checkout's state machine, shared by the legacy and the Signature checkout
@@ -55,9 +56,15 @@ export function useCheckoutFlow(greetingId: string, paidHref?: string) {
    */
   const [uncertain, setUncertain] = useState(false);
   const startedRef = useRef(false);
+  /** A currency switch is being priced by the server (the Pay button waits for it). */
+  const [switchingCurrency, setSwitchingCurrency] = useState(false);
+  /** The order was re-priced elsewhere (another tab) when Pay was pressed: the new amount is shown, nothing was charged. */
+  const [priceChanged, setPriceChanged] = useState(false);
 
-  const loadSummary = useCallback(async () => {
-    const result = await startCheckoutAction(greetingId).catch(() => null);
+  const loadSummary = useCallback(async (chosenCurrency?: string) => {
+    // The country hint must exist before the server prices a new order.
+    ensureTimeZoneCountryCookie();
+    const result = await startCheckoutAction(greetingId, chosenCurrency).catch(() => null);
     setLoading(false);
     if (!result?.ok) {
       if (result?.error === CHECKOUT_CLOSED) {
@@ -152,9 +159,16 @@ export function useCheckoutFlow(greetingId: string, paidHref?: string) {
   }, [uncertain, greetingId, loadSummary, paidHref]);
 
   /** Records the buyer's consent server-side (linked to the order); for a real provider also opens the bank payment. */
-  async function acceptTerms(): Promise<{ redirectUrl?: string } | "IN_PROGRESS" | null> {
-    const result = await acceptCheckoutTermsAction(greetingId, locale, ALL_CHECKOUT_CONSENTS).catch(() => null);
+  async function acceptTerms(): Promise<{ redirectUrl?: string } | "IN_PROGRESS" | "PRICE_CHANGED" | null> {
+    const shown = summary ? { amountMinor: summary.grossAmountMinor, currency: summary.currency } : null;
+    const result = await acceptCheckoutTermsAction(greetingId, locale, ALL_CHECKOUT_CONSENTS, shown).catch(() => null);
     if (result?.ok) return result.data;
+    if (result?.error === PRICE_CHANGED) {
+      // Show the order's real amount again before any payment.
+      setPriceChanged(true);
+      await loadSummary();
+      return "PRICE_CHANGED";
+    }
     if (result?.error === CHECKOUT_CLOSED) setClosed(true);
     else if (result?.error === PAYMENT_IN_PROGRESS) {
       setUncertain(true);
@@ -167,8 +181,9 @@ export function useCheckoutFlow(greetingId: string, paidHref?: string) {
     setPaying(true);
     setError(false);
     setFailed(false);
+    setPriceChanged(false);
     const accepted = outcome === "success" ? await acceptTerms() : true;
-    if (accepted === "IN_PROGRESS") {
+    if (accepted === "IN_PROGRESS" || accepted === "PRICE_CHANGED") {
       setPaying(false);
       return;
     }
@@ -200,8 +215,9 @@ export function useCheckoutFlow(greetingId: string, paidHref?: string) {
     if (!summary) return;
     setPaying(true);
     setError(false);
+    setPriceChanged(false);
     const accepted = await acceptTerms();
-    if (accepted === "IN_PROGRESS") {
+    if (accepted === "IN_PROGRESS" || accepted === "PRICE_CHANGED") {
       // Already switched to "still verifying": no error, no Pay.
       setPaying(false);
       return;
@@ -222,6 +238,18 @@ export function useCheckoutFlow(greetingId: string, paidHref?: string) {
     await loadSummary();
   }
 
+  /**
+   * Manual currency choice (online gifts, before payment starts). The server
+   * re-prices from its own prices table and remembers the choice; it refuses
+   * once payment has started, and the summary then simply stays as it was.
+   */
+  async function switchCurrency(currency: string) {
+    if (!summary || summary.currency === currency || !summary.currencyOptions.includes(currency as never)) return;
+    setSwitchingCurrency(true);
+    setPriceChanged(false);
+    await loadSummary(currency);
+    setSwitchingCurrency(false);
+  }
 
-  return { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry };
+  return { summary, loading, verifying, paying, error, closed, failed, cancelled, succeeded, uncertain, verifyReturn, pay, payReal, retry, switchCurrency, switchingCurrency, priceChanged };
 }

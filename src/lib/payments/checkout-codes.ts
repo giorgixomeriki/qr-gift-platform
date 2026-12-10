@@ -11,6 +11,9 @@ export const PAYMENT_IN_PROGRESS = "PAYMENT_IN_PROGRESS";
 /** The buyer did not give both checkout consents (terms + immediate activation). */
 export const CONSENT_REQUIRED = "CONSENT_REQUIRED";
 
+/** The amount/currency next to Pay is no longer the order's (re-priced elsewhere): reload the summary, nothing was charged. */
+export const PRICE_CHANGED = "PRICE_CHANGED";
+
 /** The two consents the buyer must give before payment; both must be literally true. */
 export type CheckoutConsents = { terms: true; immediateActivation: true };
 export const ALL_CHECKOUT_CONSENTS: CheckoutConsents = { terms: true, immediateActivation: true };

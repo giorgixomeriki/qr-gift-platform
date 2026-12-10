@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { requireAdmin, requireAdminPage } from "@/lib/auth/admin";
 import { sweepAbandonedDraftsQuietly } from "@/lib/greetings/draft-session";
 import { getAdminMetrics } from "@/lib/dashboard/admin-metrics";
-import { getChannelMetrics, type ChannelMetrics } from "@/lib/dashboard/channel-metrics";
+import { getChannelMetrics, getSalesByCurrency, type ChannelMetrics } from "@/lib/dashboard/channel-metrics";
 import { getPhysicalInventorySummary } from "@/lib/qr/handovers";
 import { getReconcileHealth } from "@/lib/payments/reconcile-heartbeat";
 import { formatMinorAmount } from "@/lib/format/money";
@@ -53,9 +53,10 @@ export default async function AdminDashboardPage() {
   // Abandoned physical drafts go back to AVAILABLE before anything is counted (migrations/0038).
   await sweepAbandonedDraftsQuietly();
 
-  const { metrics, reconcile, physical, channels } = await requireAdmin(async (tx) => ({
+  const { metrics, reconcile, physical, channels, byCurrency } = await requireAdmin(async (tx) => ({
     metrics: await getAdminMetrics(tx),
     channels: await getChannelMetrics(tx),
+    byCurrency: await getSalesByCurrency(tx),
     reconcile: await getReconcileHealth(tx),
     physical: await getPhysicalInventorySummary(tx),
   }));
@@ -168,6 +169,41 @@ export default async function AdminDashboardPage() {
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel title={td("channels.byCurrency.title")} description={td("channels.byCurrency.description")} testId="admin-sales-by-currency" flush>
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.thead}>
+              <tr>
+                <th className={table.th}>{td("channels.byCurrency.channel")}</th>
+                <th className={table.th}>{td("channels.byCurrency.currency")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.paidOrders")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.gross")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.refunds")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.net")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {byCurrency.length === 0 ? (
+                <tr className={table.tr}>
+                  <td className={`${table.td} text-ink-3`} colSpan={6}>{td("channels.byCurrency.empty")}</td>
+                </tr>
+              ) : (
+                byCurrency.map((r) => (
+                  <tr key={`${r.channel}-${r.currency}`} className={table.tr} data-testid={`sales-${r.channel}-${r.currency}`}>
+                    <td className={`${table.td} text-ink`}>{td(r.channel === "PHYSICAL_PARTNER" ? "channels.physical" : "channels.online")}</td>
+                    <td className={table.td}>{r.currency}</td>
+                    <td className={`${table.td} text-right tabular-nums`}>{r.paidOrders}</td>
+                    <td className={`${table.td} text-right tabular-nums`}>{formatMinorAmount(r.grossMinor, r.currency, locale, { fixed: true })}</td>
+                    <td className={`${table.td} text-right tabular-nums`}>{formatMinorAmount(r.refundsMinor, r.currency, locale, { fixed: true })}</td>
+                    <td className={`${table.td} text-right font-medium tabular-nums`}>{formatMinorAmount(r.netMinor, r.currency, locale, { fixed: true })}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
