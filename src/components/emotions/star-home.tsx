@@ -4,6 +4,7 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site/seo";
 import { localizedPath } from "@/lib/i18n/routing";
 import { EmotionsLanding } from "./landing";
 import "./emotions.css";
+import "./star.css";
 
 /**
  * Structured data for the "Your Star" pages: the organisation and site (home),

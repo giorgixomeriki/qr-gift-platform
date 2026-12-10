@@ -8,7 +8,7 @@ import { getMerchantInfo } from "@/lib/merchant/server";
 import { localizedPath } from "@/lib/i18n/routing";
 import { PHOTOS } from "@/components/site/home/photos";
 import { onlineGiftEnabled } from "@/lib/online-gift/flag";
-import { OCCASION_KEYS, OCCASIONS, emotionsLandingEnabled, prototypePriceMinor } from "./emotions";
+import { GALLERY_THEMES, OCCASION_KEYS, OCCASIONS, emotionsLandingEnabled, prototypePriceMinor } from "./emotions";
 
 /** The prototype pages exist only with EMOTIONS_LANDING_ENABLED=1 and the online gift on (404 otherwise). */
 export function starPagesAvailable(): boolean {
@@ -24,6 +24,7 @@ export type StarPageData = {
   operator: string | null;
   supportEmail: string | null;
   occasions: { key: (typeof OCCASION_KEYS)[number]; themes: string[]; photo: string }[];
+  gallery: readonly string[];
   links: { contact: string; refunds: string; partners: string; christmas: string; newyear: string };
 };
 
@@ -55,6 +56,7 @@ export async function loadStarPage(): Promise<StarPageData> {
     price,
     operator: seller?.name ?? null,
     supportEmail: seller?.supportEmail ?? null,
+    gallery: GALLERY_THEMES,
     occasions: OCCASION_KEYS.map((key) => ({ key, themes: OCCASIONS[key].themes, photo: samplePhoto(OCCASIONS[key].photo) })),
     links: { contact: L("/contact"), refunds: L("/delivery-and-refunds"), partners: L("/for-partners"), christmas: L("/christmas-greetings"), newyear: L("/new-year-greetings") },
   };

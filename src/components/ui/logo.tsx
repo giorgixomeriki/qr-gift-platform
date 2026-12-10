@@ -39,9 +39,9 @@ export function Logo({ className = "", tone = "ink" }: { className?: string; ton
  * inlined, so it doesn't add ~20 KB of path data to every HTML response.
  * viewBox 198.05 × 68 → width is height × 2.9125.
  */
-export function BrandLockup({ className = "h-9 w-auto" }: { className?: string }) {
+export function BrandLockup({ className = "h-9 w-auto", variant }: { className?: string; variant?: "gold" }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- static SVG; next/image adds nothing for a vector
-    <img src="/brand/qr-starr-lockup.svg" alt="QR STARR" width={198} height={68} decoding="async" className={`block select-none ${className}`} draggable={false} />
+    <img src={variant === "gold" ? "/brand/qr-starr-lockup-gold.svg" : "/brand/qr-starr-lockup.svg"} alt="QR STARR" width={198} height={68} decoding="async" className={`block select-none ${className}`} draggable={false} />
   );
 }

@@ -25,6 +25,9 @@ export function prototypePriceMinor(): number | null {
   return Number.isInteger(v) && v > 0 ? v : null;
 }
 
+/** The gallery: every launch design with a rendered preview (public/site/designs), best first. */
+export const GALLERY_THEMES = ["romantic", "luxury-vintage", "sakura-dream", "elegant", "wedding", "birthday", "celebration", "minimal"] as const;
+
 export const OCCASION_KEYS = ["love", "birthday", "anniversary", "newyear", "thanks", "wedding"] as const;
 export type OccasionKey = (typeof OCCASION_KEYS)[number];
 
@@ -59,6 +62,17 @@ const en = {
       { title: "Pay once", body: "Card payment through Bank of Georgia. Your greeting goes live only after the bank confirms the payment." },
       { title: "Send your star", body: "Share the private link, send the QR code, or print the card and hand it over." },
     ],
+    alts: ["Choosing a design in QR STARR", "The one-time payment summary before paying", "The greeting is live, sealed in its envelope"],
+  },
+  gallery: {
+    title: "Choose a world",
+    lead: "Eight designs, each with its own typography, colour and opening. Tap one to watch it open.",
+    all: "All",
+    play: "Watch it open",
+  },
+  seasonCards: {
+    christmas: { title: "Christmas", body: "A warm letter for the people you will miss at the table.", cta: "Christmas greetings" },
+    newyear: { title: "New Year", body: "Thank them for this year. Wish them the next.", cta: "New Year greetings" },
   },
   occasions: {
     title: "What's the occasion?",
@@ -145,6 +159,17 @@ const ka: EmotionsCopy = {
       { title: "ერთჯერადი გადახდა", body: "ბარათით გადაიხდი საქართველოს ბანკის დაცულ გვერდზე. მილოცვა აქტიურდება მხოლოდ მას შემდეგ, რაც ბანკი გადახდას დაადასტურებს." },
       { title: "გაუგზავნე ვარსკვლავი", body: "გაუზიარე პირადი ბმული, გაუგზავნე QR კოდი ან ამობეჭდე ბარათი და თავად გადაეცი." },
     ],
+    alts: ["დიზაინის არჩევა QR STARR-ში", "ერთჯერადი გადახდის შეჯამება გადახდამდე", "მილოცვა აქტიურია, დალუქულია კონვერტში"],
+  },
+  gallery: {
+    title: "აირჩიე სამყარო",
+    lead: "რვა დიზაინი, თითოეული საკუთარი შრიფტით, ფერებითა და გახსნით. შეეხე და ნახე, როგორ იხსნება.",
+    all: "ყველა",
+    play: "ნახე გახსნა",
+  },
+  seasonCards: {
+    christmas: { title: "შობა", body: "თბილი წერილი მათთვის, ვინც სადღესასწაულო სუფრასთან მოგენატრება.", cta: "საშობაო მილოცვები" },
+    newyear: { title: "ახალი წელი", body: "მადლობა გასული წლისთვის, სურვილები — ახლისთვის.", cta: "საახალწლო მილოცვები" },
   },
   occasions: {
     title: "რა შემთხვევაა?",

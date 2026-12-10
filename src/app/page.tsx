@@ -41,13 +41,13 @@ export default function RootPage() {
   // florist / gift-shop sections live on /for-partners. Unset the flag to restore this page.
   if (starPagesAvailable()) {
     return (
-      <div className="site-skin flex min-h-dvh flex-col">
+      <div className="site-skin sx-page flex min-h-dvh flex-col">
         <DemoRibbon />
-        <SiteHeader />
+        <SiteHeader tone="night" />
         <main id="main" tabIndex={-1} className="w-full flex-1 outline-none">
           <StarPage path="/" />
         </main>
-        <SiteFooter />
+        <SiteFooter tone="night" />
       </div>
     );
   }

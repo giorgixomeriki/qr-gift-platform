@@ -2,39 +2,47 @@
 
 import { Play } from "@phosphor-icons/react/dist/ssr/Play";
 
+const ENV = "/customer/envelope/photo";
+
 /**
- * The hero's opening (CSS only, ~2.6 s, once): a gold star falls and becomes
- * the wax seal of an ivory envelope, the flap lifts, and a real greeting rises
- * out of it: an actual render of the design (public/site/designs), not an
- * illustration. With reduced motion it simply rests opened. Tapping the
- * greeting plays the full interactive sample.
+ * The hero's opening, built from the same photographic envelope the recipient
+ * sees (public/customer/envelope/photo: ivory cotton, burgundy wax with the QR
+ * STARR spark). A four-point star falls out of the sky and becomes the wax
+ * seal; the seal releases, the flap swings open in 3D, and a real greeting (an
+ * actual render of the design, public/site/designs) rises out of the pocket.
+ * CSS only (~3.2 s, once), transforms and opacity only; with reduced motion it
+ * rests opened. Tapping the greeting plays the full interactive sample.
  */
 export function StarSeal({ theme, locale, caption, onPlay }: { theme: string; locale: "ka" | "en"; caption: string; onPlay: () => void }) {
   return (
-    <figure className="star-seal" data-testid="star-seal">
-      <div className="star-seal__stage" aria-hidden>
-        <div className="star-seal__back" />
-        <div className="star-seal__flap" />
-        <svg className="star-seal__star" viewBox="0 0 24 24" width="24" height="24">
-          <path d="M12 1.5l2.6 7.1 7.4.3-5.9 4.6 2.1 7.2L12 16.5l-6.2 4.2 2.1-7.2L2 8.9l7.4-.3z" fill="currentColor" />
-        </svg>
-        <div className="star-seal__wax">
-          <svg viewBox="0 0 24 24" width="18" height="18">
-            <path d="M12 3.5l2 5.4 5.7.3-4.5 3.5 1.6 5.5L12 15l-4.8 3.2 1.6-5.5-4.5-3.5 5.7-.3z" fill="currentColor" />
-          </svg>
+    <figure className="sx-env-wrap" data-testid="star-seal">
+      <div className="sx-env">
+        <div className="sx-env__glow" aria-hidden />
+        <div className="sx-env__shadow" aria-hidden />
+        <img className="sx-env__back" src={`${ENV}/back.webp`} alt="" width={1100} height={775} decoding="async" aria-hidden />
+        <div className="sx-env__slot">
+          <button type="button" className="sx-env__card" onClick={onPlay} data-testid="star-seal-card" aria-label={caption}>
+            <picture>
+              <source srcSet={`/site/designs/design-${theme}-${locale}-720.avif`} type="image/avif" />
+              <img src={`/site/designs/design-${theme}-${locale}-720.webp`} width={720} height={901} alt="" fetchPriority="high" />
+            </picture>
+            <span className="sx-env__play" aria-hidden>
+              <Play size={15} weight="fill" />
+            </span>
+          </button>
         </div>
-      </div>
-      <button type="button" className="star-seal__card" onClick={onPlay} data-testid="star-seal-card">
-        <picture>
-          <source srcSet={`/site/designs/design-${theme}-${locale}-720.avif`} type="image/avif" />
-          <img src={`/site/designs/design-${theme}-${locale}-720.webp`} width={720} height={901} alt="" fetchPriority="high" />
-        </picture>
-        <span className="star-seal__play">
-          <Play size={14} weight="fill" aria-hidden />
+        <img className="sx-env__pocket" src={`${ENV}/pocket.webp`} alt="" width={1100} height={775} decoding="async" aria-hidden />
+        <div className="sx-env__flap" aria-hidden>
+          <img className="sx-env__flap-front" src={`${ENV}/flap.webp`} alt="" width={1100} height={465} decoding="async" />
+          <img className="sx-env__flap-back" src={`${ENV}/flap-inside.webp`} alt="" width={1100} height={465} decoding="async" />
+        </div>
+        <img className="sx-env__seal" src={`${ENV}/seal.webp`} alt="" width={400} height={400} decoding="async" aria-hidden />
+        <span className="sx-env__flash" aria-hidden />
+        <span className="sx-env__star" aria-hidden>
+          <span className="sx-env__trail" />
         </span>
-      </button>
-      <div className="star-seal__front" aria-hidden />
-      <figcaption className="star-seal__caption">{caption}</figcaption>
+      </div>
+      <figcaption className="sx-env__caption">{caption}</figcaption>
     </figure>
   );
 }
