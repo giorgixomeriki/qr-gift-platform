@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { preload } from "react-dom";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { publicPageMetadata } from "@/lib/site/seo";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -11,6 +11,9 @@ import { MotionRoot } from "@/components/site/home/motion";
 import { PartnerLocations } from "@/components/site/home/locations/section";
 import { RevealObserver } from "@/components/site/home/reveal";
 import "@/components/site/home/home.css";
+import { starPagesAvailable } from "@/lib/site/star-page";
+import { EMOTIONS_COPY } from "@/lib/site/emotions";
+import { StarPage } from "@/components/emotions/star-home";
 
 /**
  * The bare domain: QR Starr's public home page. It tells the whole story —
@@ -25,11 +28,29 @@ import "@/components/site/home/home.css";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
+  if (starPagesAvailable()) {
+    const copy = EMOTIONS_COPY[(await getLocale()) === "en" ? "en" : "ka"];
+    return publicPageMetadata({ path: "/", title: copy.metaTitle, description: copy.metaDescription, absoluteTitle: true });
+  }
   const t = await getTranslations("landing");
   return publicPageMetadata({ path: "/", title: t("metaTitle"), description: t("metaDescription"), absoluteTitle: true });
 }
 
 export default function RootPage() {
+  // "Your Star" (direction B) is the home page while EMOTIONS_LANDING_ENABLED=1; the
+  // florist / gift-shop sections live on /for-partners. Unset the flag to restore this page.
+  if (starPagesAvailable()) {
+    return (
+      <div className="site-skin flex min-h-dvh flex-col">
+        <DemoRibbon />
+        <SiteHeader />
+        <main id="main" tabIndex={-1} className="w-full flex-1 outline-none">
+          <StarPage path="/" />
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
   // The Latin display face of this page only (home.css); the headline paints with it.
   preload("/fonts/cormorant-garamond-latin.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   return (

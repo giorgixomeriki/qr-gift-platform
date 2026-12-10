@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { starPagesAvailable } from "@/lib/site/star-page";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { onlineGiftEnabled } from "@/lib/online-gift/flag";
 import { getOnlineDisplayPrice } from "@/lib/online-gift/price";
@@ -40,6 +41,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DigitalGreetingsPage() {
+  // The Your Star home page in English replaces this landing: one indexable page, links kept.
+  if (starPagesAvailable()) permanentRedirect("/en");
   if (!available()) notFound();
   const facts = getProductFacts();
   const f = (s: string) => withFacts(s, facts);

@@ -16,6 +16,9 @@ const DemoGreeting = dynamic(() => import("./demo-greeting"), { ssr: false });
 type Locale = "ka" | "en";
 type Theme = "romantic" | "birthday" | "wedding" | "celebration" | "elegant" | "minimal" | "luxury-vintage" | "sakura-dream";
 type Demo = { theme: string; occasion: OccasionKey };
+/** "in lari" etc. for the Georgian charge note. */
+const KA_CURRENCY_IN: Record<string, string> = { GEL: "ლარში", USD: "აშშ დოლარში", EUR: "ევროში" };
+
 export type SeasonHero = { eyebrow: string; title: string; lead: string; faq: { q: string; a: string }[] };
 
 /**
@@ -158,7 +161,7 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
               <li key={t}>{t}</li>
             ))}
           </ul>
-          {price && <p className="emo-fine">{copy.pricing.charged.replace("{currency}", price.currency)}</p>}
+          {price && <p className="emo-fine">{copy.pricing.charged.replace("{currency}", locale === "ka" ? (KA_CURRENCY_IN[price.currency] ?? price.currency) : price.currency)}</p>}
           <a className="emo-link" href={links.refunds}>
             {copy.pricing.policies}
           </a>

@@ -19,7 +19,7 @@ export type StarPageData = {
   locale: "ka" | "en";
   createHref: string;
   /** The price in the one currency checkout will charge this visitor (requestCurrency), or null. */
-  price: { label: string; currency: string } | null;
+  price: { label: string; currency: string; amount: string } | null;
   /** Registered operator name and support email from the merchant settings; null when unset or a demo profile. */
   operator: string | null;
   supportEmail: string | null;
@@ -42,9 +42,9 @@ export async function loadStarPage(): Promise<StarPageData> {
   const row = await getOnlineDisplayPrice(chosen.currency);
   const fallback = row ? null : prototypePriceMinor();
   const price = row
-    ? { label: formatMinorAmount(row.amountMinor, row.currency, locale), currency: row.currency }
+    ? { label: formatMinorAmount(row.amountMinor, row.currency, locale), currency: row.currency, amount: (row.amountMinor / 100).toFixed(2) }
     : fallback
-      ? { label: formatMinorAmount(fallback, "GEL", locale), currency: "GEL" }
+      ? { label: formatMinorAmount(fallback, "GEL", locale), currency: "GEL", amount: (fallback / 100).toFixed(2) }
       : null;
   // The same published seller details checkout shows (null unless configured, never the demo profile).
   const seller = checkoutSeller(getMerchantInfo(), locale);

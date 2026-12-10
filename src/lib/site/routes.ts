@@ -8,6 +8,7 @@ export const SITE_PAGES = [
   { key: "howItWorks", href: "/how-it-works", group: "service", primary: true },
   { key: "pricing", href: "/pricing", group: "service", primary: true },
   { key: "contact", href: "/contact", group: "company", primary: true },
+  { key: "forPartners", href: "/for-partners", group: "company", primary: true },
   { key: "terms", href: "/terms", group: "legal", primary: false },
   { key: "privacy", href: "/privacy", group: "legal", primary: false },
   { key: "refunds", href: "/delivery-and-refunds", group: "legal", primary: false },
