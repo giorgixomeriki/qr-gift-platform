@@ -235,6 +235,7 @@ export default async function AdminPartnerDetailPage({ params }: { params: Promi
             performanceLabel={performanceLabel(batch.id)}
             defaultOpen={index === 0}
             markDistributedAction={markDistributed}
+            printExport
           />
         ))}
         {batchesWithCodes.length === 0 && (

@@ -74,6 +74,7 @@
     "payments:reconcile": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/payments-reconcile.ts",
     "e2e": "node --env-file-if-exists=.env.local ./node_modules/.bin/playwright test",
     "verify:payment-release": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-payment-release.ts",
+    "verify:qr-print-export": "node ./node_modules/.bin/tsx scripts/verify-qr-print-export.ts",
     "verify:draft-expiry": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-draft-expiry.ts",
     "verify:partner-deletion": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-partner-deletion.ts",
     "verify:m1-hardening": "node --env-file-if-exists=.env.local ./node_modules/.bin/tsx scripts/verify-m1-hardening.ts",

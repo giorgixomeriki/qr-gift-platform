@@ -1473,7 +1473,25 @@
     "assetHeader": "ფაილი",
     "svgLink": "SVG",
     "noCodes": "ამ პარტიაში QR კოდები არ არის.",
-    "selectHeader": "მონიშვნა"
+    "selectHeader": "მონიშვნა",
+    "printExport": {
+      "open": "ბეჭდვისთვის გატანა (PDF / PNG)",
+      "title": "ბეჭდვისთვის მზა ფაილი: მხოლოდ QR, ზუსტად 28 × 28 მმ (თავისუფალი არის ჩათვლით)",
+      "scopeLegend": "რა გავიტანოთ",
+      "scopeBatch": "მთელი პარტია ({count})",
+      "scopeSelected": "მონიშნული ({count})",
+      "formatLegend": "ფორმატი",
+      "pdfA4": "PDF · A4, თითო გვერდზე ერთი QR, ცენტრში",
+      "pdfExact": "PDF · 28 × 28 მმ გვერდი",
+      "zipPng": "ZIP · PNG ფაილები (≥600 dpi) + სია",
+      "summary": "გავა {count} QR კოდი, პარტიის თანმიმდევრობით.",
+      "notAvailableWarning": "მათგან {count} უკვე აღარ არის AVAILABLE (დაწყებული ან გამოყენებული). ხელახლა დაბეჭდვა ბარათის დუბლიკატს შექმნის.",
+      "generate": "შექმნა ({count})",
+      "generating": "იქმნება…",
+      "close": "დახურვა",
+      "done": "ჩამოიტვირთა {count} QR კოდი.",
+      "failed": "გატანა ვერ მოხერხდა (სტატუსი {status})."
+    }
   },
   "partnerSwitcher": {
     "label": "პარტნიორი"

@@ -1473,7 +1473,25 @@
     "assetHeader": "Asset",
     "svgLink": "SVG",
     "noCodes": "No QR codes in this batch.",
-    "selectHeader": "Select"
+    "selectHeader": "Select",
+    "printExport": {
+      "open": "Print export (PDF / PNG)",
+      "title": "Print-ready export: QR only, exactly 28 × 28 mm (quiet zone included)",
+      "scopeLegend": "What to export",
+      "scopeBatch": "Whole batch ({count})",
+      "scopeSelected": "Selected ({count})",
+      "formatLegend": "Format",
+      "pdfA4": "PDF · A4, one QR per page, centred",
+      "pdfExact": "PDF · 28 × 28 mm page",
+      "zipPng": "ZIP · PNG files (≥600 dpi) + manifest",
+      "summary": "{count, plural, one {# QR code will be exported} other {# QR codes will be exported}}, in batch order.",
+      "notAvailableWarning": "{count, plural, one {# of them is} other {# of them are}} not AVAILABLE (already started or used). Printing again makes a duplicate card.",
+      "generate": "Generate ({count})",
+      "generating": "Generating…",
+      "close": "Close",
+      "done": "Downloaded {count} QR codes.",
+      "failed": "Export failed (status {status})."
+    }
   },
   "partnerSwitcher": {
     "label": "Partner"
