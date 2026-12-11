@@ -15,6 +15,10 @@ import type { StarPageData } from "@/lib/site/star-page";
 import { StarSeal } from "./star-seal";
 
 const DemoGreeting = dynamic(() => import("./demo-greeting"), { ssr: false });
+const HeroFlowerBurst = dynamic(() => import("./hero-flower-burst"), { ssr: false });
+
+/** ms into the hero envelope's CSS timeline (star-seal.tsx / star.css) when the wax seal breaks: the flowers burst from there. */
+const SEAL_BREAK_MS = 1100;
 
 type Locale = "ka" | "en";
 type Theme = "romantic" | "birthday" | "wedding" | "celebration" | "elegant" | "minimal" | "luxury-vintage" | "sakura-dream";
@@ -60,6 +64,7 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
   const { locale, createHref, price, occasions, links, gallery } = data;
   const [occasion, setOccasion] = useState<OccasionKey | null>(defaultOccasion ?? null);
   const [demo, setDemo] = useState<Demo | null>(null);
+  const [burstAt, setBurstAt] = useState<number | null>(null);
   const heroRef = useRef<HTMLElement>(null);
   const chosen = occasions.find((o) => o.key === occasion) ?? null;
   const heroTheme = season ? "elegant" : "romantic";
@@ -67,6 +72,18 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
   useEffect(() => {
     trackFunnel({ eventType: "LANDING_VIEWED", surface: "emotions", locale });
   }, [locale]);
+
+  // When the hero envelope's seal breaks, the production Flower Burst film plays over it — once per page view, only
+  // when the hero is on screen and never with reduced motion (the envelope then simply rests open). The CSS opening
+  // starts at first paint, before hydration, so the break time is read from the flap animation's own clock.
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || window.scrollY > 200) return;
+    const flap = heroRef.current?.querySelector(".sx-env__flap");
+    const anim = flap?.getAnimations()[0];
+    const elapsed = typeof anim?.currentTime === "number" ? anim.currentTime : 0; // ms since first paint (includes the animation delay)
+    if (elapsed > SEAL_BREAK_MS + 600) return; // landed late (e.g. back navigation): the envelope is already open
+    setBurstAt(performance.now() + Math.max(0, SEAL_BREAK_MS - elapsed));
+  }, []);
 
   // Pointer parallax (fine pointers only, never with reduced motion): one rAF per frame, two CSS variables.
   useEffect(() => {
@@ -349,6 +366,8 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
           </a>
         </p>
       </section>
+
+      {burstAt !== null && !demo && <HeroFlowerBurst theme={heroTheme} pressAt={burstAt} />}
 
       {demo && (
         <DemoLayer
