@@ -35,6 +35,10 @@ function romantic(ctx: SceneContext, tl: Timeline) {
   themeLight(ctx, tl, 0.35, { dusk: q(ctx, ".tw__dusk"), light: q(ctx, ".tw__light") });
   playFilm(ctx, tl, 0.6, q<HTMLVideoElement>(ctx, ".tw__leaves-film"), { fadeTo: 0.55, fadeFor: 1.6 });
   grow(tl, 1.0, q(ctx, ".tw__engraving"), "bottom", 2);
+  const taper = q(ctx, ".tw__prop--taper");
+  if (taper) tl.from(taper, { opacity: 0, duration: 1.6, ease: "power1.out" }, 0.5);
+  const roses = qa(ctx, ".tw__prop--bloom, .tw__prop--bud");
+  if (roses.length) tl.from(roses, { opacity: 0, y: cq(5), rotation: "-=6", duration: 1.5, stagger: 0.2, ease: "power2.out" }, 2.3);
   tl.from(q(ctx, ".tw__opening"), { opacity: 0, y: cq(2), duration: 1.2, ease: "power2.out" }, 1.4)
     .from(q(ctx, ".tw__card"), { opacity: 0, y: cq(10), rotation: -4.5, duration: 1.4, ease: "qs-settle" }, 1.8)
     .from(q(ctx, ".tw__vellum"), { opacity: 0, y: cq(6), duration: 1, ease: "power2.out" }, 2.5);
@@ -51,6 +55,10 @@ function wedding(ctx: SceneContext, tl: Timeline) {
   const drawn = vellumReveal(ctx, tl, 0.3, { sheet: q(ctx, ".tw__veil"), seal: q(ctx, ".tw__seal") });
   grow(tl, drawn + 0.6, q(ctx, ".tw__engraving"), "right", 1.8);
   sheen(tl, drawn + 1.0, q(ctx, ".tw__sheen"), ctx.el.clientWidth);
+  const flowers = qa(ctx, ".tw__prop--bloom, .tw__prop--sprig");
+  if (flowers.length) tl.from(flowers, { opacity: 0, scale: 0.94, duration: 1.4, stagger: 0.15, ease: "power2.out" }, drawn + 0.3);
+  const pearls = q(ctx, ".tw__prop--pearls");
+  if (pearls) tl.from(pearls, { opacity: 0, x: cq(-8), duration: 1.2, ease: "power2.out" }, drawn + 0.8);
   inkLines(ctx, tl, drawn + 1.1, [q(ctx, ".tw__opening")!, q(ctx, ".tw__message")!], { stagger: 0.16, duration: 1 });
   tl.from(q(ctx, ".tw__mark"), { scale: 0, duration: 0.6, ease: "back.out(3)" }, drawn + 1.6).from(
     q(ctx, ".tw__vellum"),
@@ -68,8 +76,9 @@ function birthday(ctx: SceneContext, tl: Timeline) {
   const split = new ctx.SplitText(q(ctx, ".tw__opening")!, { type: "words" });
   ctx.splits.push(split);
   hold(tl, 0.25);
-  tl.from(q(ctx, ".tw__disc"), { x: cq(40), y: cq(-10), scale: 0.4, opacity: 0, duration: 0.8, ease: "back.out(1.6)" }, 0.25)
-    .from(q(ctx, ".tw__arc"), { x: cq(-20), y: cq(20), rotation: -50, opacity: 0, duration: 0.8, ease: "back.out(1.4)" }, 0.4)
+  // The balloons (.tw__disc) float up from below; the satin curls (.tw__arc) drop in from above.
+  tl.from(q(ctx, ".tw__disc"), { y: cq(48), rotation: -6, opacity: 0, duration: 1.1, ease: "back.out(1.2)" }, 0.25)
+    .from(q(ctx, ".tw__arc"), { y: cq(-30), opacity: 0, duration: 0.8, ease: "back.out(1.6)" }, 0.4)
     .fromTo(q(ctx, ".tw__streamer"), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power2.out", clearProps: "clipPath" }, 0.55)
     .from(split.words, { yPercent: -120, opacity: 0, rotation: () => gsap.utils.random(-12, 12), duration: 0.7, stagger: 0.09, ease: "back.out(2.2)" }, 0.75)
     .from(q(ctx, ".tw__card"), { x: cq(14), y: cq(-50), rotation: 19, opacity: 0, duration: 0.75, ease: "back.out(1.7)" }, 1.25);
@@ -90,6 +99,8 @@ function celebration(ctx: SceneContext, tl: Timeline) {
   playFilm(ctx, tl, 0.2, q<HTMLVideoElement>(ctx, ".tw__sky-film"), { fadeTo: 1, fadeFor: 2.2 });
   const ignite = starrIgnition(ctx, tl, 0.8, { starr: q(ctx, ".tw__focus"), flash: q(ctx, ".tw__flash") });
   tl.fromTo(qa(ctx, ".tw__ray"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, stagger: 0.018, ease: "power3.out" }, ignite + 0.05);
+  const fireworks = q(ctx, ".tw__prop--fireworks");
+  if (fireworks) tl.from(fireworks, { opacity: 0, scale: 0.92, transformOrigin: "84% 12%", duration: 1.6, ease: "power2.out" }, ignite + 0.1);
   const streak = q(ctx, ".tw__streak");
   if (streak) tl.fromTo(streak, { opacity: 1, x: 0, y: 0 }, { x: cq(70), y: cq(-108), opacity: 0, duration: 0.9, ease: "power2.in" }, ignite + 0.25);
   throughLight(ctx, tl, ignite + 0.5, q(ctx, ".tw__opening"));
@@ -112,6 +123,14 @@ function elegant(ctx: SceneContext, tl: Timeline) {
   );
   inkLines(ctx, tl, open + 1.15, [q(ctx, ".tw__opening")!, q(ctx, ".tw__message")!], { stagger: 0.12 });
   drawFrame(tl, open + 1.45, qa(ctx, ".tw__frame i"));
+  const sprig = q(ctx, ".tw__prop--sprig");
+  if (sprig) tl.from(sprig, { opacity: 0, y: ctx.cq(6), duration: 1.4, ease: "power2.out" }, open + 0.9);
+  const seal = q(ctx, ".tw__prop--seal");
+  if (seal) {
+    tl.from(seal, { scale: 1.35, opacity: 0, rotation: -10, duration: 0.5, ease: "power2.out" }, open + 2.4)
+      .to(seal, { scale: 0.92, duration: 0.14, ease: "power2.in" }, open + 2.9)
+      .to(seal, { scale: 1, duration: 0.4, ease: "back.out(3)" }, open + 3.04);
+  }
   tl.from(q(ctx, ".tw__mark"), { opacity: 0, duration: 0.8 }, open + 2.6);
   if (q(ctx, ".tw__shutter--l")) cue(ctx, "shutters", open);
 }
@@ -120,6 +139,8 @@ function elegant(ctx: SceneContext, tl: Timeline) {
 function minimal(ctx: SceneContext, tl: Timeline) {
   equilibrium(ctx, tl, 0.4, { message: q(ctx, ".tw__message"), point: q(ctx, ".tw__point") });
   tl.from(q(ctx, ".tw__opening"), { opacity: 0, duration: 0.9 }, 3.6).from(q(ctx, ".tw__hairline"), { scaleX: 0, transformOrigin: "left", duration: 1.1, ease: "power2.inOut" }, 3.3);
+  const pen = q(ctx, ".tw__prop--pen");
+  if (pen) tl.from(pen, { opacity: 0, x: ctx.cq(10), y: ctx.cq(4), duration: 1.4, ease: "power3.out" }, 3.9);
 }
 
 /**

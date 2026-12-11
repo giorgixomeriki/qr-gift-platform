@@ -87,6 +87,7 @@ const en = {
     lead: "Eight designs, each with its own typography, colour and opening. Tap one to watch it open.",
     all: "All",
     play: "Watch it open",
+    custom: { badge: "Ninth design", cta: "Start designing" },
   },
   seasonCards: {
     christmas: { title: "Christmas", body: "A warm letter for the people you will miss at the table.", cta: "Christmas greetings" },
@@ -202,6 +203,7 @@ const ka: EmotionsCopy = {
     lead: "რვა დიზაინი, თითოეული საკუთარი შრიფტით, ფერებითა და გახსნით. შეეხე და ნახე, როგორ იხსნება.",
     all: "ყველა",
     play: "ნახე გახსნა",
+    custom: { badge: "მეცხრე დიზაინი", cta: "დაიწყე შექმნა" },
   },
   seasonCards: {
     christmas: { title: "შობა", body: "თბილი წერილი მათთვის, ვინც სადღესასწაულო სუფრასთან მოგენატრება.", cta: "საშობაო მილოცვები" },

@@ -138,10 +138,10 @@ export function SignatureThemePicker({
     save(key);
   }
 
-  // Arrived from the landing showcase's "Create with this design": choose that design once, exactly as a tap would.
+  // Arrived from the landing ("Create with this design", or the gallery's Create Your Own card): choose that design once, exactly as a tap would.
   useEffect(() => {
     const wanted = takeLandingDesign();
-    if (wanted && wanted !== CUSTOM_TEMPLATE_ID && ORDER.includes(wanted)) choose(wanted);
+    if (wanted && ORDER.includes(wanted)) choose(wanted);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
 

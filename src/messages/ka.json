@@ -480,7 +480,13 @@
         "painted-bouquet": "ნახატი თაიგული",
         "candlelight": "სანთლის შუქი",
         "moonlit": "მთვარიანი ცა",
-        "studio": "სტუდიის ფონი"
+        "studio": "სტუდიის ფონი",
+        "golden-fireworks": "ოქროსფერი ფეიერვერკი",
+        "party-bokeh": "ზეიმის შუქები",
+        "ivory-silk": "სპილოსძვლისფერი აბრეშუმი",
+        "wine-satin": "ღვინისფერი ატლასი",
+        "graphite-plaster": "გრაფიტის ბათქაში",
+        "sunlit-paper": "მზით განათებული ქაღალდი"
       },
       "artwork": {
         "none": "არცერთი",
@@ -488,7 +494,11 @@
         "redoute-rose": "რედუტეს ვარდი",
         "olive-branch": "ზეთისხილის ტოტი",
         "honeysuckle": "ცხრატყავა",
-        "vine-frame": "ვაზი"
+        "vine-frame": "ვაზი",
+        "garden-rose": "ბაღის ვარდი",
+        "white-rose": "თეთრი ვარდი",
+        "eucalyptus": "ევკალიპტი",
+        "balloons": "ბუშტები"
       },
       "photo": {
         "upload": "ფოტოს ატვირთვა",
@@ -700,7 +710,13 @@
           "gold-leaf": "ოქროს ფურცელი",
           "studio": "სტუდიის ფონი",
           "rose-dusk": "ვარდისფერი მწუხრი",
-          "emerald-night": "ზურმუხტის ღამე"
+          "emerald-night": "ზურმუხტის ღამე",
+          "golden-fireworks": "ოქროსფერი ფეიერვერკი",
+          "party-bokeh": "ზეიმის შუქები",
+          "ivory-silk": "სპილოსძვლისფერი აბრეშუმი",
+          "wine-satin": "ღვინისფერი ატლასი",
+          "graphite-plaster": "გრაფიტი და ევკალიპტი",
+          "sunlit-paper": "მზით განათებული ქაღალდი"
         },
         "envelope": {
           "ivory-paper": "სპილოს ძვლისფერი ქაღალდი",

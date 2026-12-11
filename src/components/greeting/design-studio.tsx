@@ -170,6 +170,10 @@ const ART_THUMB: Partial<Record<(typeof ARTWORK_IDS)[number], { src: string; mas
   "olive-branch": { src: "/customer/engravings/olive-branch-640.webp", mask: true },
   honeysuckle: { src: "/customer/engravings/honeysuckle-440.webp", mask: true },
   "vine-frame": { src: "/customer/vintage/linotype-vine-h.webp", mask: true },
+  "garden-rose": { src: "/customer/romantic/rose-360.webp" },
+  "white-rose": { src: "/customer/wedding/rose-360.webp" },
+  eucalyptus: { src: "/customer/elegant/eucalyptus-342.webp" },
+  balloons: { src: "/customer/birthday/balloons-440.webp" },
 };
 const FX_ATLAS: Record<string, string> = {
   roses: "/customer/cinematic/petals-1024.webp",

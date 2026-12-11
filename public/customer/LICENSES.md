@@ -265,3 +265,48 @@ Celebration's Mixkit footage is not redistributed as footage: only the existing 
 
 Update 2026-10-22: the home page now uses its own licensed photography in `public/site/photos/` (19 Unsplash photos, each checked as free under the Unsplash License). They are registered in `docs/design/site-redesign/ASSETS.md`, not here. The celebration stills and the stationery photo are no longer used on the home page; window-light and the paper and linen textures still are.
 
+
+## Premium worlds (romantic/, wedding/, birthday/, celebration/, elegant/, minimal/ — added 2026-12-11)
+
+Photographic layers for six curated worlds (`src/components/themes/premium-worlds.css`), also offered in
+the Design Studio (`studio.css`, "Premium worlds"). Every layer is a separate file; nothing is flattened.
+Build scripts: `docs/design/premium-worlds/build/` (Blender 5.2 Cycles renders, numpy/scipy plates, keying).
+
+### `romantic/rose-{640,360}.{avif,webp}`, `wedding/rose-{640,360}.{avif,webp}`
+
+| Field | Value |
+|---|---|
+| Files | `romantic/rose-640/360` (peach garden rose, as photographed), `wedding/rose-640/360` (the same rose graded to ivory) |
+| Source | "Pink Rose Closeup With Black Background" — AsaQuathern (own work, 2022-08-24) |
+| Source URL | https://commons.wikimedia.org/wiki/File:Pink_Rose_Closeup_With_Black_Background.jpg |
+| Licence | Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/ |
+| Commercial use | Allowed |
+| Attribution | **Required**: "Garden rose: photo by AsaQuathern, Wikimedia Commons (CC BY 4.0), cut out and colour-graded" — credited here |
+| Acquired | 2026-12-11, from Wikimedia Commons (1920px rendition of the 3024×4032 original) |
+| Modifications | Flower head keyed from the dark ground (luminance key, leaves removed, edge feather); Wedding copy desaturated and warmed to ivory; resized |
+| Where used | Romantic world (`.tw__prop--bloom`), Wedding world (`.tw__prop--bloom`), Design Studio artwork "Garden rose" / "White rose" |
+
+### `romantic/bud-420.{avif,webp}`
+
+| Field | Value |
+|---|---|
+| Source | "Rose flower black background" — Jon Sullivan (public-domain-image.com) |
+| Source URL | https://commons.wikimedia.org/wiki/File:Rose_flower_black_background.jpg |
+| Licence | Public domain |
+| Commercial use | Allowed |
+| Attribution | Not required ("Red rose bud: Jon Sullivan, public domain") |
+| Acquired | 2026-12-11, from Wikimedia Commons (960×1281) |
+| Modifications | Keyed from the black ground; resized |
+| Where used | Romantic world (`.tw__prop--bud`) |
+
+### Rendered and generated for QR Starr (owned)
+
+| Files | What | How |
+|---|---|---|
+| `birthday/balloons-{720,440}`, `curls-420`, `streamer-720`, `confetti-480` | Latex and foil balloons, satin curls and ribbon, foil and paper confetti (4 × 3 atlas) | Blender 5.2 Cycles, original models (`bday_balloons.py`, `bday_bits.py`) |
+| `elegant/seal-{320,160}`, `elegant/eucalyptus-342`, `wedding/eucalyptus-323`, `wedding/pearls-720`, `romantic/candle-360`, `minimal/pen-720` | Gold wax seal (QR Starr spark), eucalyptus sprigs, pearl strand, brass taper candle, brass pen | Blender 5.2 Cycles, original models (`objects.py`) |
+| `romantic/silk-{1080,720}`, `wedding/silk-{1080,720}` | Wine and ivory satin drapes | Blender 5.2 Cycles (`objects.py`) |
+| `birthday/ground-*`, `celebration/sky-*`, `celebration/fireworks-*`, `elegant/plaster-*`, `minimal/plaster-*`, `minimal/sheet-*` | Party bokeh, midnight sky, long-exposure golden fireworks, graphite and warm plaster, handmade deckle sheet | Procedural (numpy/scipy, `plates.py`) |
+
+Lighting for all Blender renders: "Studio Small 09" HDRI by Sergej Majboroda, Poly Haven — CC0
+(https://polyhaven.com/a/studio_small_09); the HDRI itself is not redistributed.

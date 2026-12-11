@@ -15,6 +15,7 @@ import { useStudioProps } from "./design-context";
 import { DesignSeal, StudioCard, StudioFinale, StudioScene } from "./studio-art";
 import "./theme-world.css";
 import "./sakura-dream.css";
+import "./premium-worlds.css";
 import "./studio.css";
 
 /**
@@ -147,6 +148,7 @@ export function ThemeWorld({
             <i />
           </span>
         )}
+        {c === "ink-and-stone" && <span className="tw__prop tw__prop--seal" />}
         <p className="tw__message">{message}</p>
         {FinaleLayer && <FinaleLayer />}
         <svg viewBox="0 0 24 24" className="tw__mark">
@@ -182,8 +184,18 @@ export function ThemeWorld({
       )}
       {c === "paper-party" && <span className="tw__dot tw__dot--c" />}
       {c === "paper-party" && <PaperBits />}
+      {c === "vellum" && (
+        <>
+          <span className="tw__prop tw__prop--sprig" />
+          <span className="tw__prop tw__prop--bloom" />
+          <span className="tw__prop tw__prop--pearls" />
+        </>
+      )}
+      {c === "just-words" && <span className="tw__prop tw__prop--pen" />}
       {c === "quiet-light" && (
         <>
+          <span className="tw__prop tw__prop--bud" />
+          <span className="tw__prop tw__prop--bloom" />
           <span className="tw__leaves" />
           <video className="tw__leaves-film" data-src="/customer/scenes/romantic-leaves.mp4" muted playsInline preload="none" tabIndex={-1} />
         </>
@@ -305,7 +317,7 @@ function PaperBits() {
     <span
       key={i}
       className={`tw__bit tw__bit--${b.s}`}
-      style={{ "--bx": `${b.x}cqw`, "--by": `${b.y}cqw`, "--bw": `${b.w}cqw`, "--br": `${b.r}deg`, "--bc": `var(${b.c})` } as CSSProperties}
+      style={{ "--bx": `${b.x}cqw`, "--by": `${b.y}cqw`, "--bw": `${b.w}cqw`, "--br": `${b.r}deg`, "--bc": `var(${b.c})`, "--bix": i % 4, "--biy": Math.floor(i / 4) % 3 } as CSSProperties}
     />
   ));
 }
@@ -317,6 +329,7 @@ function WorldArtwork({ composition }: { composition: CompositionId }) {
         <>
           <span className="tw__light" data-depth="2" />
           <span className="tw__engraving" data-depth="0.8" />
+          <span className="tw__prop tw__prop--taper" data-depth="1.2" />
         </>
       );
     case "paper-party":
@@ -338,6 +351,7 @@ function WorldArtwork({ composition }: { composition: CompositionId }) {
         <>
           <span className="tw__sky" />
           <video className="tw__sky-film" data-src="/customer/scenes/celebration-sky.mp4" muted playsInline preload="none" tabIndex={-1} />
+          <span className="tw__prop tw__prop--fireworks" />
           <span className="tw__flash" />
           <Burst />
           <span className="tw__streak" />
@@ -348,7 +362,12 @@ function WorldArtwork({ composition }: { composition: CompositionId }) {
         </>
       );
     case "ink-and-stone":
-      return <span className="tw__rule" />;
+      return (
+        <>
+          <span className="tw__rule" />
+          <span className="tw__prop tw__prop--sprig" />
+        </>
+      );
     case "just-words":
       return null;
     case "keepsake":

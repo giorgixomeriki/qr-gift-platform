@@ -22,6 +22,9 @@ import { rememberLandingDesign } from "@/lib/site/landing-design";
 import { StardustTrail } from "./stardust-trail";
 import { HeroShowcase, SAMPLE_VIDEO, SAMPLE_VOICE } from "./hero-showcase";
 
+/** Create Your Own (lib/templates CUSTOM_TEMPLATE_ID), kept literal so the landing bundle skips the template catalog. */
+const CUSTOM_TEMPLATE_ID = "create-your-own";
+
 const DemoGreeting = dynamic(() => import("./demo-greeting"), { ssr: false });
 
 /** The hero's six "what it can hold" lines, in copy order. */
@@ -265,6 +268,24 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
               </button>
             </li>
           ))}
+          {occasion === null && (
+            <li>
+              <a href={createHref} className="sx-design sx-design--custom" onClick={() => rememberLandingDesign(CUSTOM_TEMPLATE_ID)} data-testid="emotions-design-create-your-own">
+                <span className="sx-design__art">
+                  <picture>
+                    <source srcSet={`/site/designs/design-create-your-own-${locale}-400.avif`} type="image/avif" />
+                    <img src={`/site/designs/design-create-your-own-${locale}-400.webp`} width={400} height={501} alt="" loading="lazy" decoding="async" />
+                  </picture>
+                  <span className="sx-design__badge">{copy.gallery.custom.badge}</span>
+                </span>
+                <span className="sx-design__name">{tt(`${CUSTOM_TEMPLATE_ID}.name`)}</span>
+                <span className="sx-design__tag">{tt(`${CUSTOM_TEMPLATE_ID}.tagline`)}</span>
+                <span className="sx-design__cta">
+                  {copy.gallery.custom.cta} <ArrowRight size={14} weight="bold" aria-hidden />
+                </span>
+              </a>
+            </li>
+          )}
         </ul>
       </section>
 

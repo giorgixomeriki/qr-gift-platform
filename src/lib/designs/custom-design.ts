@@ -52,9 +52,16 @@ export const SCENE_IDS = [
   "candlelight",
   "moonlit",
   "studio",
+  // Added 2026-12-11 (premium worlds): the curated worlds' new photographic grounds (premium-worlds.css).
+  "golden-fireworks",
+  "party-bokeh",
+  "ivory-silk",
+  "wine-satin",
+  "graphite-plaster",
+  "sunlit-paper",
 ] as const;
 /** A piece of artwork set into the world (from Romantic, Wedding, Luxury Vintage, Sakura Dream). */
-export const ARTWORK_IDS = ["none", "sakura-bough", "redoute-rose", "olive-branch", "honeysuckle", "vine-frame"] as const;
+export const ARTWORK_IDS = ["none", "sakura-bough", "redoute-rose", "olive-branch", "honeysuckle", "vine-frame", "garden-rose", "white-rose", "eucalyptus", "balloons"] as const;
 
 export const ENVELOPE_SHAPES = ["classic", "deep", "rounded", "straight"] as const;
 export const ENVELOPE_MATERIALS = ["cotton", "linen", "kraft", "pearl", "velvet", "satin", "matte", "embossed"] as const;
@@ -389,7 +396,7 @@ export const GRADIENTS: Record<(typeof GRADIENT_IDS)[number], { css: string; bas
 };
 
 /** Scenes whose ground is light (dark words and chrome on them). */
-const LIGHT_SCENES = new Set<string>(["window-leaves", "studio"]);
+const LIGHT_SCENES = new Set<string>(["window-leaves", "studio", "party-bokeh", "ivory-silk", "sunlit-paper"]);
 /** The room colour behind each scene (browser chrome, the area outside the picture). */
 const SCENE_ROOM: Record<(typeof SCENE_IDS)[number], string> = {
   "fuji-dusk": "#151938",
@@ -404,6 +411,12 @@ const SCENE_ROOM: Record<(typeof SCENE_IDS)[number], string> = {
   candlelight: "#1a0e0a",
   moonlit: "#0c1430",
   studio: "#e6ddd0",
+  "golden-fireworks": "#0a0d26",
+  "party-bokeh": "#e9a77e",
+  "ivory-silk": "#e9e3d8",
+  "wine-satin": "#3a0f19",
+  "graphite-plaster": "#1c1a18",
+  "sunlit-paper": "#e6dfd3",
 };
 
 /** Background colour of the room (body, browser chrome) for this design. */

@@ -1034,3 +1034,95 @@
 .cy-burst[data-tone="violet"] .cy-burst__bloom {
   filter: hue-rotate(235deg) saturate(0.85) brightness(1.08);
 }
+
+/* ===========================================================================
+ * Premium worlds (2026-12-11): the curated worlds' new photographic grounds and
+ * props, available to the sender's own design (premium-worlds.css; licences in
+ * public/customer/LICENSES.md).
+ * ======================================================================== */
+[data-cy-scene="golden-fireworks"] {
+  --cy-scene: image-set(url(/customer/celebration/sky-1080.avif) type("image/avif"), url(/customer/celebration/sky-1080.webp) type("image/webp"));
+  --cy-scene-fx: image-set(url(/customer/celebration/fireworks-1080.avif) type("image/avif"), url(/customer/celebration/fireworks-1080.webp) type("image/webp"));
+}
+.tw--studio:not([data-near])[data-cy-scene="golden-fireworks"] {
+  --cy-scene: image-set(url(/customer/celebration/sky-720.avif) type("image/avif"), url(/customer/celebration/sky-720.webp) type("image/webp"));
+  --cy-scene-fx: image-set(url(/customer/celebration/fireworks-720.avif) type("image/avif"), url(/customer/celebration/fireworks-720.webp) type("image/webp"));
+}
+/* The bursts are photographed light on black: screened over the midnight sky. */
+:is(.tw--studio, .cy-room)[data-cy-bg="scene"][data-cy-scene="golden-fireworks"] :is(.tw__ground, .cy-room__ground) {
+  background: var(--cy-scene-fx) center 0 / cover no-repeat, var(--cy-scene) center 0 / cover no-repeat, var(--cy-room);
+  background-blend-mode: screen, normal, normal;
+}
+[data-cy-scene="party-bokeh"] {
+  --cy-scene: image-set(url(/customer/birthday/ground-1080.avif) type("image/avif"), url(/customer/birthday/ground-1080.webp) type("image/webp"));
+}
+.tw--studio:not([data-near])[data-cy-scene="party-bokeh"] {
+  --cy-scene: image-set(url(/customer/birthday/ground-720.avif) type("image/avif"), url(/customer/birthday/ground-720.webp) type("image/webp"));
+}
+[data-cy-scene="ivory-silk"] {
+  --cy-scene: image-set(url(/customer/wedding/silk-1080.avif) type("image/avif"), url(/customer/wedding/silk-1080.webp) type("image/webp"));
+}
+.tw--studio:not([data-near])[data-cy-scene="ivory-silk"] {
+  --cy-scene: image-set(url(/customer/wedding/silk-720.avif) type("image/avif"), url(/customer/wedding/silk-720.webp) type("image/webp"));
+}
+[data-cy-scene="wine-satin"] {
+  --cy-scene: image-set(url(/customer/romantic/silk-1080.avif) type("image/avif"), url(/customer/romantic/silk-1080.webp) type("image/webp"));
+}
+.tw--studio:not([data-near])[data-cy-scene="wine-satin"] {
+  --cy-scene: image-set(url(/customer/romantic/silk-720.avif) type("image/avif"), url(/customer/romantic/silk-720.webp) type("image/webp"));
+}
+/* The satin is rendered bright; deepened to wine like Romantic's room. */
+:is(.tw--studio, .cy-room)[data-cy-bg="scene"][data-cy-scene="wine-satin"] :is(.tw__ground, .cy-room__ground) {
+  background: radial-gradient(120% 90% at 30% 18%, rgb(255 214 190 / 0.1) 0%, rgb(60 14 24 / 0.32) 55%, rgb(30 6 12 / 0.62) 100%), var(--cy-scene) center / cover no-repeat, var(--cy-room);
+}
+[data-cy-scene="graphite-plaster"] {
+  --cy-scene: image-set(url(/customer/elegant/plaster-1080.avif) type("image/avif"), url(/customer/elegant/plaster-1080.webp) type("image/webp"));
+}
+.tw--studio:not([data-near])[data-cy-scene="graphite-plaster"] {
+  --cy-scene: image-set(url(/customer/elegant/plaster-720.avif) type("image/avif"), url(/customer/elegant/plaster-720.webp) type("image/webp"));
+}
+[data-cy-scene="sunlit-paper"] {
+  --cy-scene: image-set(url(/customer/minimal/plaster-1080.avif) type("image/avif"), url(/customer/minimal/plaster-1080.webp) type("image/webp"));
+}
+.tw--studio:not([data-near])[data-cy-scene="sunlit-paper"] {
+  --cy-scene: image-set(url(/customer/minimal/plaster-720.avif) type("image/avif"), url(/customer/minimal/plaster-720.webp) type("image/webp"));
+}
+/* Props as artwork: photographed and rendered objects, set beside the letter with a real shadow. */
+[data-cy-art="garden-rose"] .cy__art {
+  right: -8cqw;
+  bottom: -6cqw;
+  width: 40cqw;
+  aspect-ratio: 640 / 661;
+  rotate: -14deg;
+  background: image-set(url(/customer/romantic/rose-640.avif) type("image/avif"), url(/customer/romantic/rose-640.webp) type("image/webp")) center / contain no-repeat;
+  filter: drop-shadow(-1cqw 2cqw 2.4cqw rgb(0 0 0 / 0.45));
+}
+[data-cy-art="white-rose"] .cy__art {
+  left: -11cqw;
+  top: -8cqw;
+  width: 40cqw;
+  aspect-ratio: 640 / 661;
+  rotate: 18deg;
+  background: image-set(url(/customer/wedding/rose-640.avif) type("image/avif"), url(/customer/wedding/rose-640.webp) type("image/webp")) center / contain no-repeat;
+  filter: drop-shadow(1cqw 2cqw 2cqw rgb(0 0 0 / 0.28));
+}
+[data-cy-art="eucalyptus"] .cy__art {
+  left: -3cqw;
+  bottom: -6cqw;
+  width: 20cqw;
+  aspect-ratio: 342 / 871;
+  rotate: -16deg;
+  background: image-set(url(/customer/elegant/eucalyptus-342.avif) type("image/avif"), url(/customer/elegant/eucalyptus-342.webp) type("image/webp")) center / contain no-repeat;
+  filter: drop-shadow(1cqw 2cqw 1.6cqw rgb(0 0 0 / 0.45));
+}
+[data-cy-art="balloons"] .cy__art {
+  left: -14cqw;
+  bottom: -14cqw;
+  width: 50cqw;
+  aspect-ratio: 720 / 947;
+  background: image-set(url(/customer/birthday/balloons-720.avif) type("image/avif"), url(/customer/birthday/balloons-720.webp) type("image/webp")) center / contain no-repeat;
+  filter: drop-shadow(1.2cqw 2.4cqw 2.6cqw rgb(0 0 0 / 0.3));
+}
+.tw:not([data-near]):is([data-cy-art="garden-rose"], [data-cy-art="white-rose"], [data-cy-art="balloons"]) .cy__art {
+  background-image: none;
+}
