@@ -4,6 +4,7 @@ import { useIsLinkGift } from "./gift-channel";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useMemo, useState } from "react";
 import { LocaleSwitcher } from "./locale-switcher";
+import { RecipientReactions, SenderReactionNote } from "./recipient-reactions";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/lib/i18n/routing";
 import { trackFunnel } from "@/lib/analytics-client";
@@ -38,6 +39,8 @@ export function RecipientView({
   sound,
   referral = false,
   premium = false,
+  publicToken,
+  senderReaction,
 }: {
   greetingId: string;
   themeKey: ThemeKey;
@@ -58,6 +61,10 @@ export function RecipientView({
   referral?: boolean;
   /** PREMIUM_EXPERIENCE_SINCE: this greeting gets the world's recommended presentation and closing scene. */
   premium?: boolean;
+  /** REACTIONS_ENABLED: the link's token, so a genuine recipient can react after the ending. Absent = no reactions. */
+  publicToken?: string;
+  /** The original sender's view of the recipient's reaction (REACTIONS_ENABLED; null when none yet). */
+  senderReaction?: { reaction: "heart" | "love" | "happy" | "emotional" | "thankful" | "magical"; reply: string | null } | null;
 }) {
   const t = useTranslations("success");
   const locale = useLocale();
@@ -120,6 +127,7 @@ export function RecipientView({
       premium={premium}
       referral={referralLink}
       chrome={languageChrome}
+      afterword={publicToken && !isOriginalSender ? <RecipientReactions publicToken={publicToken} /> : undefined}
       onBeatChange={setBeatKind}
       senderBanner={
         isOriginalSender ? (
@@ -138,6 +146,7 @@ export function RecipientView({
                 greetingId={greetingId}
                 label={t("confirmation")}
               />
+              {senderReaction && <SenderReactionNote reaction={senderReaction.reaction} reply={senderReaction.reply} />}
               {delivery && (
                 <a href={delivery.href} className="sx-banner__link ml-4" data-testid="sender-delivery-link">
                   {delivery.label}

@@ -55,6 +55,8 @@ export type WizardInitialState = {
   motionSound?: boolean;
   /** PERSONAL_STYLE_ENABLED (server): every world offers typography, signature and photo presentation. */
   personalStyle?: boolean;
+  /** AI_WRITER_ENABLED with a provider configured (server): offer "Help me write". */
+  aiWriter?: boolean;
   /** PREMIUM_EXPERIENCE_SINCE is set (server): the preview shows the recommended presentation and closing scene. */
   premium?: boolean;
   priceLabel: string | null;

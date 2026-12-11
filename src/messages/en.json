@@ -928,6 +928,72 @@
         "floating": "Floating",
         "floral-frame": "Floral frame"
       }
+    },
+    "writer": {
+      "title": "Help me write",
+      "subtitle": "Optional — an AI suggestion you can edit",
+      "occasion": "Occasion",
+      "relationship": "They are my…",
+      "tone": "Tone",
+      "length": "Length",
+      "language": "Language",
+      "context": "Something personal (optional)",
+      "contextPlaceholder": "e.g. her name is Nino, we met in Batumi, she loves jazz",
+      "generate": "Write a suggestion",
+      "regenerate": "Try another",
+      "suggestion": "Suggestion — edit freely",
+      "insert": "Use this text",
+      "append": "Add below my letter",
+      "replace": "Replace my letter",
+      "inserted": "Added to your letter. You can still edit it.",
+      "review": "Read it through before sending: it is written by AI from your choices.",
+      "refine": {
+        "shorter": "Shorter",
+        "more-emotional": "More emotional",
+        "more-personal": "More personal"
+      },
+      "occasions": {
+        "birthday": "Birthday",
+        "wedding": "Wedding",
+        "anniversary": "Anniversary",
+        "christmas": "Christmas",
+        "new-year": "New Year",
+        "gratitude": "Thank you",
+        "congratulations": "Congratulations",
+        "apology": "Apology",
+        "romantic": "Romantic"
+      },
+      "relationships": {
+        "partner": "Partner",
+        "spouse": "Husband / wife",
+        "parent": "Parent",
+        "child": "Child",
+        "sibling": "Brother / sister",
+        "friend": "Friend",
+        "colleague": "Colleague",
+        "grandparent": "Grandparent",
+        "other": "Someone else"
+      },
+      "tones": {
+        "romantic": "Romantic",
+        "emotional": "Emotional",
+        "friendly": "Friendly",
+        "humorous": "Humorous",
+        "formal": "Formal",
+        "heartfelt": "Heartfelt"
+      },
+      "lengths": {
+        "short": "Short",
+        "medium": "Medium",
+        "long": "Long"
+      },
+      "errors": {
+        "disabled": "The writing assistant isn't available right now.",
+        "invalid": "Please check your choices.",
+        "limit": "You've reached the limit for now — please try again a little later.",
+        "refused": "We couldn't write that one. Try different words.",
+        "failed": "Something went wrong. Please try again."
+      }
     }
   },
   "greeting": {
@@ -1001,6 +1067,30 @@
       "label": "Sound effects",
       "on": "Sound effects are on",
       "off": "Sound effects are off"
+    },
+    "reactions": {
+      "title": "How did this make you feel?",
+      "hint": "Optional — only the sender will see it.",
+      "kinds": {
+        "heart": "Heart",
+        "love": "Love",
+        "happy": "Happy",
+        "emotional": "Moved",
+        "thankful": "Thankful",
+        "magical": "Magical"
+      },
+      "replyLabel": "Add a few words (optional)",
+      "replyPlaceholder": "Write back…",
+      "sendReply": "Send",
+      "sent": "Sent. The sender will see your reaction — you can change it anytime.",
+      "senderTitle": "They reacted: {reaction}",
+      "errors": {
+        "disabled": "Reactions aren't available right now.",
+        "invalid": "Please check your reply.",
+        "limit": "Please try again in a little while.",
+        "unavailable": "This greeting can't receive reactions right now.",
+        "failed": "Something went wrong. Please try again."
+      }
     }
   },
   "themes": {

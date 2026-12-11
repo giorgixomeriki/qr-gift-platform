@@ -2,6 +2,7 @@
 
 import { useGiftChannel, useIsLinkGift } from "./gift-channel";
 import { PersonalStylePanel } from "./personal-style-panel";
+import { WritingAssistant } from "./writing-assistant";
 import type { PersonalStyle } from "@/lib/designs/personal-style";
 import { MarketplaceHandoff } from "./marketplace-handoff";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
@@ -393,6 +394,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
                   onScheduleChange={setSchedule}
                   countdown={countdown}
                   onCountdownChange={setCountdown}
+                  writer={initial.aiWriter ? <WritingAssistant greetingId={initial.greetingId} message={message} onInsert={changeMessage} limit={MESSAGE_MAX_LENGTH} /> : undefined}
                   personalize={
                     initial.personalStyle ? (
                       <PersonalStylePanel

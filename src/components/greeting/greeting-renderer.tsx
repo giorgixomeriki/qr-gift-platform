@@ -135,6 +135,7 @@ export function GreetingRenderer({
   sound,
   referral,
   premium = false,
+  afterword,
 }: {
   themeKey: string;
   /** The exact template version to render (a sent greeting's frozen version); latest when omitted. */
@@ -190,6 +191,8 @@ export function GreetingRenderer({
    * keep exactly the presentation they were sent with. Absent = unchanged.
    */
   premium?: boolean;
+  /** Recipient mode only: shown under the closing once the ending has settled (recipient reactions). Absent = unchanged. */
+  afterword?: React.ReactNode;
 }) {
   const t = useTranslations("greeting");
   const locale = useLocale();
@@ -524,6 +527,7 @@ export function GreetingRenderer({
               </div>
             </div>
             {endingRest && <RevealClosing ref={closingRef} content={content} onPlayed={notifyPlayed} vintage={letterComposition === "keepsake"} musicEmbed={musicEmbed} textStyle={personal} paper={studio ? undefined : (letterTemplate ?? template).spec.palette.card} />}
+            {endingRest && mode === "recipient" && afterword}
           </>
         )}
       </div>

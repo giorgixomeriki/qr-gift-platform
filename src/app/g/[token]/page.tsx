@@ -21,6 +21,8 @@ import { loadActiveGreetingForRecipient, loadScheduledGreetingShell, isOriginalS
 import { parseStoredCountdown } from "@/lib/greetings/countdown";
 import { parseStoredDesign } from "@/lib/designs/custom-design";
 import { personalStyleEnabled, premiumExperienceFor } from "@/lib/designs/flag";
+import { writerEnabled } from "@/lib/ai/writer";
+import { reactionForSender, reactionsEnabled } from "@/lib/greetings/reactions";
 import type { WizardInitialState } from "@/components/greeting/creation-wizard";
 import { CreationWizard, RecipientView, ScheduledReveal, SenderEntry, SignatureWizard } from "@/components/greeting/card-states";
 import { signatureUiEnabled } from "@/components/signature/flag";
@@ -158,6 +160,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
           musicEmbed: musicEmbedFlags(),
           motionSound: motionSoundEnabled(),
           personalStyle: personalStyleEnabled(),
+          aiWriter: writerEnabled(),
           premium: premiumExperienceFor(null),
           priceLabel,
           isTestPayments: env.PAYMENTS_PROVIDER === "TEST",
@@ -240,6 +243,8 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
             }}
             referral={process.env.RECIPIENT_REFERRAL_ENABLED === "1"}
             premium={premiumExperienceFor(data.greeting.activatedAt)}
+            publicToken={reactionsEnabled() && !isSender ? token : undefined}
+            senderReaction={isSender ? await reactionForSender(resolution.greetingId, editToken) : null}
             sound={recipientSoundPlan({ templateId: data.themeKey, settings: data.themeKey === "create-your-own" ? design?.sound : null, activatedAt: data.greeting.activatedAt })}
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}
