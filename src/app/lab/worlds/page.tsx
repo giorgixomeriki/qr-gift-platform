@@ -13,9 +13,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (process.env.NEXT_PUBLIC_LAB !== "1") notFound();
   const sp = await searchParams;
   const lang = sp.lang === "ka" ? "ka" : "en";
-  const themes = (lang === "ka" ? ka : en).themes as Record<string, { opening: string; sample: string }>;
+  const themes = (lang === "ka" ? ka : en).themes as Record<string, { sample: string }>;
   const only = typeof sp.only === "string" ? sp.only : null;
-  const worlds = IDS.filter((id) => !only || id === only).map((id) => ({ id, opening: themes[id]?.opening ?? "", message: themes[id]?.sample ?? "" }));
+  const worlds = IDS.filter((id) => !only || id === only).map((id) => ({ id, message: themes[id]?.sample ?? "" }));
   return (
     <div lang={lang}>
       <WorldsLab worlds={worlds} play={sp.play === "1"} single={!!only} />

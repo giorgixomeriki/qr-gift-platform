@@ -31,14 +31,13 @@ export const RevealClosing = forwardRef<
   HTMLElement,
   {
     content: GreetingRenderContent;
-    signOff: string;
     onPlayed: (type: "video" | "audio") => void;
     /** The Luxury Vintage world (composition `keepsake`): parchment letter, print stack, postmarked seal. */
     vintage?: boolean;
     /** The official Spotify embed may be offered (SPOTIFY_EMBED_ENABLED); otherwise link only. */
     musicEmbed?: MusicEmbedFlags;
   }
->(function RevealClosing({ content, signOff, onPlayed, vintage = false, musicEmbed = NO_EMBED }, ref) {
+>(function RevealClosing({ content, onPlayed, vintage = false, musicEmbed = NO_EMBED }, ref) {
   const t = useTranslations("greeting");
   const linkGift = useIsLinkGift();
   let n = 0;
@@ -54,7 +53,6 @@ export const RevealClosing = forwardRef<
             {t("forYou")}
           </p>
           <p className="sx-letter__text">{content.message}</p>
-          {signOff && <p className="sx-letter__sign">{signOff}</p>}
         </article>
       )}
 

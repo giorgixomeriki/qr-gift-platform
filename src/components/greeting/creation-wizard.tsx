@@ -697,7 +697,6 @@ export function CheckoutStep({
           <section aria-labelledby="checkout-summary" className="flex items-center gap-4">
             <ThemeWorld
               themeKey={themeKey}
-              opening={tt(`${themeKey}.opening`)}
               message={content.message ?? ""}
               fit
               className="w-[4.5rem] shrink-0 rounded-md shadow-sm"

@@ -182,7 +182,6 @@ export function GreetingRenderer({
   referral?: React.ReactNode;
 }) {
   const t = useTranslations("greeting");
-  const tt = useTranslations("themes");
   const locale = useLocale();
   const template = (themeVersion !== undefined && getTemplate(themeKey, themeVersion)) || getTemplate(themeKey) || getTemplate(DEFAULT_TEMPLATE_ID)!;
   const world = getThemeWorld(template.id, template.version);
@@ -359,8 +358,6 @@ export function GreetingRenderer({
 
   const isOpening = beat.kind === "opening";
   const isEnding = beat.kind === "ending";
-  const openingLine = tt(`${template.id}.opening`);
-  const endingLine = tt(`${template.id}.ending`);
   const contentBeats = beats.length - 1; // everything after the opening
 
   return (
@@ -407,7 +404,6 @@ export function GreetingRenderer({
           // The Signature opening: a sealed stationery envelope lying in the chosen world's room.
           <div className="sx-opening">
             <span className="sx-light" aria-hidden />
-            <p className="sx-opening__line">{openingLine}</p>
             <RevealEnvelope
               state={pressing ? "opening" : "sealed"}
               addressee={t("forYou")}
@@ -422,7 +418,6 @@ export function GreetingRenderer({
             <ThemeWorld
               themeKey={worldKey}
               version={worldVersion}
-              opening={openingLine}
               message={content.message}
               active
               onFit={(fits) => setLong(!fits)}
@@ -483,7 +478,6 @@ export function GreetingRenderer({
                 <ThemeWorld
                   themeKey={worldKey}
                   version={worldVersion}
-                  opening={endingLine}
                   message={content.message ?? ""}
                   finale={finale}
                   active
@@ -491,7 +485,6 @@ export function GreetingRenderer({
                   fit
                   className="reveal__world"
                 />
-                {endingLine && <p className="sr-only">{endingLine}</p>}
               </div>
               {/* Space for the cue is held from the start, so the world doesn't move when it arrives. */}
               <div className="sx-cue-slot">
@@ -503,7 +496,7 @@ export function GreetingRenderer({
                 )}
               </div>
             </div>
-            {endingRest && <RevealClosing ref={closingRef} content={content} signOff={endingLine} onPlayed={notifyPlayed} vintage={(letterTemplate?.spec.composition ?? world.composition) === "keepsake"} musicEmbed={musicEmbed} />}
+            {endingRest && <RevealClosing ref={closingRef} content={content} onPlayed={notifyPlayed} vintage={(letterTemplate?.spec.composition ?? world.composition) === "keepsake"} musicEmbed={musicEmbed} />}
           </>
         )}
       </div>

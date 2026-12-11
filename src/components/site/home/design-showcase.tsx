@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { TransitionPanel } from "@/components/vendor/motion-primitives/transition-panel";
 
-type Design = { key: string; name: string; tagline: string; opening: string; image: ReactNode };
+type Design = { key: string; name: string; tagline: string; image: ReactNode };
 
 /**
  * The six real greeting designs as the section's centrepiece: an editorial
@@ -80,7 +80,6 @@ export function DesignShowcase({ designs, label, counter }: { designs: Design[];
         </TransitionPanel>
         <p className="hm-ds__caption" aria-live="polite">
           <span className="hm-numeral">{counter.replace("{n}", String(active + 1)).replace("{total}", String(n))}</span>
-          <span className="hm-ds__opening">{designs[active]!.opening}</span>
         </p>
       </div>
     </div>

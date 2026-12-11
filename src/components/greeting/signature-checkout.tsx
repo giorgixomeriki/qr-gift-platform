@@ -122,7 +122,7 @@ export function SignatureCheckout({
         <>
           <section className="sig-order" aria-labelledby="checkout-summary">
             <div className="sig-order__head">
-              <ThemeWorld themeKey={themeKey} opening="" message="" near={false} className="sig-order__thumb" />
+              <ThemeWorld themeKey={themeKey} message="" near={false} className="sig-order__thumb" />
               <div className="min-w-0">
                 <h2 id="checkout-summary" className="sig-kicker">
                   {t("orderKicker")}

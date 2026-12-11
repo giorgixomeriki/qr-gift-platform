@@ -22,9 +22,8 @@ import "./studio.css";
  * One template's world as the recipient will meet it: its authored
  * composition (layout, artwork, material, scene — chosen by
  * `world.composition`, never by template id) in the template's palette and
- * type: its ground and material, its artwork, the opening line (the
- * template's real localized opening) and the card with the message. Live
- * HTML type, never baked into images.
+ * type: its ground and material, its artwork and the card with the sender's
+ * message (no fixed headline). Live HTML type, never baked into images.
  *
  * Each composition has its own layout (theme-world.css, "Theme worlds"), laid
  * out in container-query units so the same world works from a 280px phone
@@ -56,7 +55,6 @@ import "./studio.css";
 export function ThemeWorld({
   themeKey,
   version,
-  opening,
   message,
   active = false,
   motion = "full",
@@ -73,7 +71,6 @@ export function ThemeWorld({
   themeKey: ThemeKey;
   /** A specific template version (a sent greeting's); latest when omitted. */
   version?: number;
-  opening: string;
   message: string;
   active?: boolean;
   motion?: "full" | "short";
@@ -98,7 +95,6 @@ export function ThemeWorld({
   const studio = useStudioProps(c === "studio");
   useDepth(ref, interactive && near);
   useMessageFit(ref, message, near, COMPOSITIONS[c].messageLines, fit || !!onFit, onFit);
-  useHeadlineFit(ref, opening, near, !!finale);
   return (
     <div
       ref={ref}
@@ -116,7 +112,8 @@ export function ThemeWorld({
       {c === "studio" && <StudioScene />}
       {c === "quiet-light" && <span className="tw__dusk" />}
       <WorldArtwork composition={c} />
-      <p className="tw__opening">{opening}</p>
+      {/* The worlds carry no fixed headline: the card holds only the sender's message. (Kept empty and hidden: the scenes still address the slot.) */}
+      <p className="tw__opening" hidden />
       <div className="tw__card" data-depth="-0.6">
         {c === "vellum" && (
           <span className="tw__press">
@@ -262,35 +259,6 @@ function whenFontLoaded(el: HTMLElement): Promise<unknown> {
   if (!document.fonts) return Promise.resolve();
   const cs = getComputedStyle(el);
   return document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, el.textContent || "a").catch(() => undefined);
-}
-
-/**
- * A closing line set in the world's headline slot can be one long word
- * ("Congratulations!") where the opening line had two short ones. Scale it
- * down until its longest word fits the slot, so a word never breaks.
- */
-function useHeadlineFit(ref: React.RefObject<HTMLDivElement | null>, text: string, near: boolean, enabled: boolean) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const line = el?.querySelector<HTMLElement>(".tw__opening");
-    if (!el || !line || !enabled) return;
-    let alive = true;
-    const measure = () => {
-      if (!alive) return;
-      line.style.removeProperty("font-size");
-      // Words never break here: measured unbroken, scaled until the longest fits.
-      line.style.overflowWrap = "normal";
-      for (let i = 0; i < 12 && line.scrollWidth > line.clientWidth + 0.5; i++) {
-        const over = line.scrollWidth / Math.max(line.clientWidth, 1);
-        line.style.fontSize = `${(parseFloat(getComputedStyle(line).fontSize) / Math.max(over, 1.02)) * 0.98}px`;
-      }
-    };
-    measure();
-    void whenFontLoaded(line).then(measure);
-    return () => {
-      alive = false;
-    };
-  }, [ref, text, near, enabled]);
 }
 
 /**

@@ -332,7 +332,6 @@ export function ThemePicker({
             <ThemeWorld
               key={key === selected ? `${key}-${beat}` : key}
               themeKey={key}
-              opening={tt(`${key}.opening`)}
               message={tt(`${key}.sample`)}
               active={key === selected && beat > 0}
               motion={motion}
@@ -352,7 +351,6 @@ export function ThemePicker({
             <ThemeWorld
               key={`leaving-${leaving}`}
               themeKey={leaving}
-              opening={tt(`${leaving}.opening`)}
               message={tt(`${leaving}.sample`)}
               className="tp__stage-world tp__stage-world--leaving"
             />
@@ -360,7 +358,6 @@ export function ThemePicker({
           <ThemeWorld
             key={`${selected}-${beat}`}
             themeKey={selected}
-            opening={tt(`${selected}.opening`)}
             message={tt(`${selected}.sample`)}
             active={beat > 0}
             motion={motion}

@@ -32,7 +32,7 @@ export function StudioAside({ themeKey, content }: { themeKey: ThemeKey; content
     <aside className="sig-studio__aside" aria-hidden data-testid="studio-aside">
       <p className="sig-kicker">{ts("previewKicker")}</p>
       <div className="sig-studio__room" style={style} data-room={template.spec.room.dark ? "dark" : "light"}>
-        <ThemeWorld themeKey={themeKey} opening={tt(`${themeKey}.opening`)} message={content.message || "…"} fit className="sig-studio__world" />
+        <ThemeWorld themeKey={themeKey} message={content.message || "…"} fit className="sig-studio__world" />
       </div>
       <p className="sig-studio__name">{tt(`${themeKey}.name`)}</p>
       {items.length > 0 && <p className="sig-contents">{ts("contents", { items: items.join(" · ") })}</p>}

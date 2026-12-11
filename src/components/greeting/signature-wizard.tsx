@@ -427,7 +427,6 @@ function SignaturePreview({
   const t = useTranslations("wizard.preview");
   const ts = useTranslations("wizard.sig");
   const linkGift = useIsLinkGift();
-  const tt = useTranslations("themes");
   const recordedRef = useRef(false);
   useEffect(() => {
     if (recordedRef.current) return;
@@ -466,7 +465,6 @@ function SignaturePreview({
         data-testid="preview-watch"
       >
         {studio && <StudioRoom />}
-        <span className="sig-window__line">{tt(`${themeKey}.opening`)}</span>
         <SealedEnvelope small ornament={studio ? <EnvelopeOrnament /> : undefined} />
         <span className="sig-window__cta">
           <PlayIcon size={14} weight="fill" aria-hidden />
@@ -493,7 +491,7 @@ function SignaturePreview({
         </button>
         <button type="button" onClick={onEditDesign} data-testid="preview-edit-design">
           <span className="sig-edits__swatch" aria-hidden>
-            <ThemeWorld themeKey={themeKey} opening="" message="" near={false} className="sig-edits__world" />
+            <ThemeWorld themeKey={themeKey} message="" near={false} className="sig-edits__world" />
           </span>
           {ts("editDesign")}
         </button>

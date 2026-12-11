@@ -396,7 +396,7 @@ export function DesignStudio({
         {/* Live preview, compact; "Full screen" plays the recipient's real greeting. */}
         <section className="cy-preview" style={vars} {...attrs} data-composition="studio" data-view={previewFor(tab)} aria-label={t("preview")} data-testid="design-preview">
           <StudioRoom />
-          <PreviewStage tab={tab} design={design} sample={sample} opening={tt(`${CUSTOM_TEMPLATE_ID}.opening`)} ending={tt(`${CUSTOM_TEMPLATE_ID}.ending`)} content={content} photoSrc={photoSrc} musicEmbed={musicEmbed} />
+          <PreviewStage tab={tab} design={design} sample={sample} content={content} photoSrc={photoSrc} musicEmbed={musicEmbed} />
           <button type="button" className="cy-preview__watch" onClick={() => setWatching(true)} data-testid="design-watch">
             <ArrowsOutSimple size={15} weight="bold" aria-hidden />
             {t("fullPreview")}
@@ -429,7 +429,7 @@ export function DesignStudio({
                       >
                         <StudioRoom />
                         <span className="cy-card__world">
-                          <ThemeWorld themeKey={letterKey(p)} opening="" message="" near={false} />
+                          <ThemeWorld themeKey={letterKey(p)} message="" near={false} />
                         </span>
                       </StyleCard>
                     );
@@ -601,7 +601,7 @@ export function DesignStudio({
                       <StyleCard key={id} id={id} on={design.letter.world === id} name={tt(`${id}.name`)} note={tt(`${id}.tagline`)} design={d} backdropUrl={backdrop?.url ?? null} onPick={() => set("letter", { world: id })} tall>
                         <StudioRoom />
                         <span className="cy-card__world">
-                          <ThemeWorld themeKey={id} opening="" message={t("letterSample")} near={false} />
+                          <ThemeWorld themeKey={id} message={t("letterSample")} near={false} />
                         </span>
                       </StyleCard>
                     );
@@ -829,7 +829,7 @@ function previewFor(tab: TabId): "world" | "envelope" | "closing" | "photo" | "m
 }
 
 /** What the preview shows for the part being designed — always the recipient's own components. */
-function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc, musicEmbed }: { tab: TabId; design: CustomDesign; sample: string; opening: string; ending: string; content: GreetingRenderContent; photoSrc: string; musicEmbed: MusicEmbedFlags }) {
+function PreviewStage({ tab, design, sample, content, photoSrc, musicEmbed }: { tab: TabId; design: CustomDesign; sample: string; content: GreetingRenderContent; photoSrc: string; musicEmbed: MusicEmbedFlags }) {
   const view = previewFor(tab);
   if (view === "envelope")
     return (
@@ -875,7 +875,6 @@ function PreviewStage({ tab, design, sample, opening, ending, content, photoSrc,
       <ThemeWorld
         key={view === "closing" ? `close-${key}-${design.closing.atmosphere}-${design.closing.animation}` : `world-${key}`}
         themeKey={key}
-        opening={view === "closing" ? ending : opening}
         message={sample}
         finale={view === "closing" ? getTemplate(key)!.spec.finale : undefined}
         active={view === "closing"}

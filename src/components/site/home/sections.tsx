@@ -201,7 +201,6 @@ export async function Experiences() {
       key,
       name,
       tagline: tApp(`${key}.tagline`),
-      opening: tApp(`${key}.opening`),
       image: <Photo name={`design-${key}-${loc}` as PhotoName} alt={text("experiences.designAlt").replace("{name}", name)} sizes="(min-width: 64rem) 30rem, 82vw" />,
     };
   });
@@ -306,7 +305,6 @@ export async function Occasions() {
                 title={o.title}
                 text={o.text}
                 designLabel={text("occasions.from").replace("{design}", design)}
-                opening={tApp(`${occ.theme}.opening`)}
                 sample={tApp(`${occ.theme}.sample`)}
                 labels={{ open: text("occasions.open").replace("{title}", o.title), close: text("occasions.close"), postcard: text("occasions.postcard") }}
               />

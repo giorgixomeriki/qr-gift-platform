@@ -154,6 +154,10 @@
   mix-blend-mode: soft-light;
   opacity: 0.6;
 }
+/* No fixed headline in any world: the slot stays in the DOM for the scenes, never shown. */
+.tw .tw__opening[hidden] {
+  display: none !important;
+}
 .tw__opening,
 .tw__message {
   margin: 0;
@@ -232,7 +236,7 @@
 }
 .tw--quiet-light .tw__card {
   left: 14cqw;
-  top: 47cqw;
+  top: 34cqw;
   width: 72cqw;
   height: 66cqw;
   rotate: -2.5deg;
@@ -400,7 +404,7 @@
 }
 .tw--paper-party .tw__card {
   right: 7cqw;
-  bottom: 9cqw;
+  bottom: 30cqw;
   width: 60cqw;
   padding: 6cqw 6cqw 7cqw;
   rotate: 3deg;
@@ -522,21 +526,21 @@
   position: absolute;
   left: 12cqw;
   right: 12cqw;
-  top: 72cqw;
+  top: 48cqw;
   text-align: center;
-  color: var(--w-ink-soft);
-  font-size: 4.5cqw;
+  color: var(--w-ink);
+  font-size: 4.9cqw;
   line-height: 1.5;
   font-weight: 400;
 }
 :lang(ka) .tw--vellum .tw__message {
-  font-size: 4.3cqw;
+  font-size: 4.6cqw;
   /* 300 broke up at phone size (~11px). */
   font-weight: 380;
 }
 .tw--vellum .tw__mark {
   left: calc(50% - 1.4cqw);
-  top: 66cqw;
+  top: 42cqw;
   width: 2.8cqw;
   color: var(--w-accent);
 }
@@ -656,7 +660,7 @@
 }
 .tw--signal .tw__card {
   right: 7cqw;
-  bottom: 10cqw;
+  bottom: 32cqw;
   width: 54cqw;
   padding: 6cqw 6cqw 8cqw;
   rotate: -3deg;
@@ -773,11 +777,9 @@
   position: absolute;
   left: 8cqw;
   right: 8cqw;
-  top: 50cqw;
-  padding-top: 5cqw;
-  border-top: 1px solid color-mix(in oklab, var(--w-ink) 28%, transparent);
-  color: var(--w-ink-soft);
-  font-size: 4.3cqw;
+  top: 43cqw;
+  color: var(--w-ink);
+  font-size: 4.8cqw;
   line-height: 1.5;
   font-weight: 400;
 }
@@ -891,7 +893,7 @@
   position: absolute;
   left: 10cqw;
   right: 10cqw;
-  top: 34cqw;
+  top: 24cqw;
   color: var(--w-ink);
   font-size: 11cqw;
   line-height: 1.06;
@@ -907,7 +909,7 @@
 .tw__point {
   position: absolute;
   left: 4.4cqw;
-  top: 38.6cqw;
+  top: 28.6cqw;
   width: 2cqw;
   aspect-ratio: 1;
   border-radius: 999px;
@@ -1206,7 +1208,7 @@
 }
 .tw--keepsake .tw__card {
   left: 10cqw;
-  top: 24cqw;
+  top: 16cqw;
   width: 80cqw;
   height: 94cqw;
   rotate: -1.2deg;

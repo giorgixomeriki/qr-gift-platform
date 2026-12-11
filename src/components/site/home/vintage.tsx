@@ -52,7 +52,7 @@ export function PaperToScreen({ paper, screen, labels }: { paper: ReactNode; scr
 /**
  * An occasion card that opens into its collectible postcard (Motion
  * Primitives MorphingDialog): the photograph on the front, a Redouté plate,
- * the design's own opening line and sample words on the back.
+ * the design's sample words on the back.
  */
 export function OccasionPostcard({
   front,
@@ -62,7 +62,6 @@ export function OccasionPostcard({
   title,
   text,
   designLabel,
-  opening,
   sample,
   labels,
 }: {
@@ -73,7 +72,6 @@ export function OccasionPostcard({
   title: string;
   text: string;
   designLabel: string;
-  opening: string;
   sample: string;
   labels: { open: string; close: string; postcard: string };
 }) {
@@ -98,7 +96,6 @@ export function OccasionPostcard({
             <p className="hm-postcard__kicker">{labels.postcard}</p>
             <MorphingDialogTitle className="hm-postcard__title">{title}</MorphingDialogTitle>
             <MorphingDialogDescription disableLayoutAnimation className="hm-postcard__desc" variants={{ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 8 } }}>
-              <p className="hm-postcard__opening">{opening}</p>
               <p className="hm-postcard__sample">{sample}</p>
               <p className="hm-postcard__design">{designLabel}</p>
             </MorphingDialogDescription>

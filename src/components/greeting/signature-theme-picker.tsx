@@ -195,7 +195,6 @@ export function SignatureThemePicker({
         <div key={`${selected}-${beat}`} className="sigf-hero__stage">
           <ThemeWorld
             themeKey={selected}
-            opening={tt(`${selected}.opening`)}
             message={tt(`${selected}.sample`)}
             active={beat > 0}
             motion={motion}
@@ -240,7 +239,7 @@ export function SignatureThemePicker({
               data-testid={`theme-option-${key}`}
             >
               <span className="sigf-tile__swatch" style={isCustom ? { ...roomOf(key).style, ...studioTile.style } : roomOf(key).style} {...(isCustom && studioTile.attrs)} aria-hidden>
-                <ThemeWorld themeKey={key} opening="" message="" near={false} className="sigf-tile__world" />
+                <ThemeWorld themeKey={key} message="" near={false} className="sigf-tile__world" />
                 <span className="sigf-tile__check">
                   <SuccessIcon size={16} weight="fill" />
                 </span>

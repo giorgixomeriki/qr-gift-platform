@@ -1,7 +1,6 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useTranslations } from "next-intl";
 import { RecipientView, SignatureWizard } from "./card-states";
 import type { ThemeKey } from "@/lib/themes/registry";
 import { SealedEnvelope, SigRoot } from "@/components/signature/chrome";
@@ -21,12 +20,10 @@ export function EnvelopeRecipientLab({ theme, env, message }: { theme: string; e
 }
 
 function Window({ theme }: { theme: string }) {
-  const tt = useTranslations("themes");
   const template = getTemplate(theme)!;
   const style = { ...roomVars(template.spec.room), ...worldVars(getThemeWorld(theme)) } as CSSProperties;
   return (
     <div className="sig-window" style={style} data-room={template.spec.room.dark ? "dark" : "light"} data-composition={template.spec.composition}>
-      <span className="sig-window__line">{tt(`${theme}.opening`)}</span>
       <SealedEnvelope small />
     </div>
   );
