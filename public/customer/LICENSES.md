@@ -212,20 +212,30 @@ the world's rest state.
 
 Fonts for this world (`public/fonts/themes/`): IM Fell English (Igino Marini, from the Fell Types; `OFL-imfellenglish.txt`) and Pinyon Script (The Pinyon Project Authors; `OFL-pinyonscript.txt`), both SIL OFL 1.1, from github.com/google/fonts; Latin subset, woff2.
 
-## sakura/ (Sakura Dream, the eighth world — added 2026-11-29)
+## sakura/ (Sakura Dream, the eighth world — added 2026-11-29, photographic update 2026-12-11)
 
-Every file here is **original artwork made for QR Starr** — no third-party image, photograph, model or
-character was used, traced or referenced. Rendered procedurally by the scripts in
-`docs/design/sakura-dream/build/` (Python: numpy, scipy, Pillow; encoded with sharp). Licence: QR Starr's own.
+Since 2026-12-11 the world is photographic. The mountain, the sky, the blossom branches, the lanterns and the petals are
+separate layers (no flattened scene, no text in any image). Build scripts: `docs/design/sakura-dream/build/photoreal/`
+(Python: numpy, scipy, Pillow; the lantern in Blender/Cycles). Unsplash photos are used under the
+[Unsplash License](https://unsplash.com/license) (free commercial use, no permission needed; credited here as a courtesy).
 
-| Field | Value |
-|---|---|
-| Files | `dusk-1080.{avif,webp}`, `dusk-720.{avif,webp}`, `dusk-seal-200.{avif,webp}` (Mount Fuji at sunset over a lake, sakura on the shore — `dusk.py`); `bough-900.{avif,webp}`, `sprig-520.{avif,webp}` (blossoming cherry bough and sprig, transparent — `branch.py`); `washi-512.{avif,webp}` (tileable washi fibre relief, used through soft-light — `washi_petals.py`); `seigaiha.svg` (the traditional wave pattern, drawn as concentric circles — a public-domain geometric motif); `petal.svg` (one notched petal outline) |
-| Source | Original, QR Starr (2026-11-29) |
-| Licence | QR Starr's own; no attribution required |
-| Where used | Composition `sakura` (`src/components/themes/theme-world.css` "Sakura Dream"), its sender/recipient skins (`src/components/themes/sakura-dream.css`), the selector seal, the home page design showcase |
+| Files | What | Source | Licence |
+|---|---|---|---|
+| `fuji-1080.{avif,webp}`, `fuji-720.{avif,webp}` | Mount Fuji, its cloud band, the lakeside town and the lake; transparent above the ridge (`ridge.py`, `layers.py`) | Photo by Perry Merrity II, https://unsplash.com/photos/a-snow-covered-mountain-towering-over-a-lake-5P0lI61BIj8 — cut out, reframed 4:5, colour-graded to pink/violet/gold dusk | Unsplash License |
+| `dusk-1080.{avif,webp}`, `dusk-720.{avif,webp}` | The sky alone, continued behind the mountain (`layers.py`) | Same photo (its sky) | Unsplash License |
+| `dusk-seal-200.{avif,webp}` | Selector seal: sky + mountain composited | Same photo | Unsplash License |
+| `bough-900.{avif,webp}` | Blossoming cherry bough, transparent, mirrored (`blossom.py`, blue-sky key) | Photo by Waldemar Brandt, https://unsplash.com/photos/a-branch-of-a-tree-with-pink-flowers-4Bij5NXwIeI | Unsplash License |
+| `sprig-520.{avif,webp}` | Cherry sprig, transparent (`blossom.py`, black-background key) | Photo by David Brooke Martin, https://unsplash.com/photos/white-petaled-flower-lFTtQqVfx6g | Unsplash License |
+| `lantern-200.{avif,webp}` | Washi chōchin with lacquer caps, gold rims and the sakura crest, lit from inside, transparent (`lantern_blender.py`) | Original 3D render, QR Starr (2026-12-11) | QR Starr's own |
+| `petal-96.{avif,webp}` | One rendered petal (a cell of `cinematic/petals-sakura-2048.webp`) | Original, QR Starr | QR Starr's own |
+| `washi-512.{avif,webp}`, `seigaiha.svg`, `petal.svg` | Washi fibre relief, the traditional wave pattern (public-domain geometric motif), petal outline (kept for masks) | Original, QR Starr (2026-11-29), `docs/design/sakura-dream/build/` | QR Starr's own |
 
-Lantern artwork and the five-petal sakura crest are inline SVG drawn in `src/components/themes/sakura-art.tsx` (original).
+Where used: composition `sakura` (`src/components/themes/theme-world.css` "Sakura Dream"), its sender/recipient skins
+(`src/components/themes/sakura-dream.css`), Create Your Own's "Fuji at dusk" scene and cherry-bough artwork
+(`src/components/themes/studio.css`, `src/components/greeting/design-studio.*`), the selector seal, the home page design showcase
+(`public/site/designs/design-sakura-dream-*`, captured from the product 2026-12-11).
+
+The five-petal sakura crest is inline SVG in `src/components/themes/sakura-art.tsx` (original).
 The opening film's cherry petals (`public/customer/cinematic/petals-sakura-{2048,1024}.webp`, 8 silhouettes × 4 grades in the
 rose atlas's layout) are original too (`washi_petals.py`). Type: Shippori Mincho, Latin subset
 (`public/fonts/themes/shippori-mincho-latin.woff2`, SIL OFL 1.1, `public/fonts/themes/OFL-shipporimincho.txt`; from Google Fonts).

@@ -34,7 +34,7 @@ export const ASSETS = {
   "linotype-vine-h": { href: "/customer/vintage/linotype-vine-h.avif", type: "image/avif", crossOrigin: true },
   "linotype-vine-v": { href: "/customer/vintage/linotype-vine-v.avif", type: "image/avif", crossOrigin: true },
   "parchment-fibre": { href: "/customer/vintage/parchment-fibre-512.avif", type: "image/avif" },
-  /** Sakura Dream (public/customer/LICENSES.md, "sakura/"): original artwork rendered for QR Starr. */
+  /** Sakura Dream (public/customer/LICENSES.md, "sakura/"): licensed photography and renders, as separate layers. */
   "sakura-dusk": { href: "/customer/sakura/dusk-1080.avif", type: "image/avif" },
   "sakura-bough": { href: "/customer/sakura/bough-900.avif", type: "image/avif" },
   "sakura-washi": { href: "/customer/sakura/washi-512.avif", type: "image/avif" },

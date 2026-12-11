@@ -1378,13 +1378,13 @@
 }
 /* ---- The world ----------------------------------------------------------- */
 .tw--sakura .tw__ground {
-  background: var(--sk-dusk) center 0 / cover no-repeat, var(--w-ground-deep);
+  background: var(--sk-fuji) center 0 / cover no-repeat, var(--sk-dusk) center 0 / cover no-repeat, var(--w-ground-deep);
 }
 .tw--sakura .tw__ground::after {
   opacity: 0.22;
 }
 .tw--sakura:not([data-near]) .tw__ground {
-  background-image: var(--sk-dusk-small);
+  background-image: var(--sk-fuji-small), var(--sk-dusk-small);
 }
 /* Selector tiles: the small still and no washi fibre (tiles never fetch the full-size art). */
 .tw--sakura:not([data-near]) .tw__card::before {
@@ -1444,12 +1444,17 @@
   aspect-ratio: 40 / 72;
   transform-origin: 50% calc(-1 * var(--cord));
 }
-.tw__lantern svg {
+.tw__lantern :is(svg, picture, img) {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+.tw__lantern img {
+  object-fit: contain;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 /* The cord, up to the top of the frame. */
 .tw__lantern::before {
@@ -1602,9 +1607,7 @@
   aspect-ratio: 32 / 40;
   translate: -50% -50%;
   rotate: var(--r);
-  background: linear-gradient(175deg, #fff0f3 10%, #f6c0cf 70%, #e48ea8);
-  -webkit-mask: var(--sk-petal) center / contain no-repeat;
-  mask: var(--sk-petal) center / contain no-repeat;
+  background: var(--sk-petal-photo) center / contain no-repeat;
   filter: drop-shadow(0 0.25cqw 0.25cqw rgb(14 12 40 / 0.28));
   pointer-events: none;
 }

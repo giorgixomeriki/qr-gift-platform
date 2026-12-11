@@ -13,6 +13,8 @@
   --cy-parchment: image-set(url(/customer/vintage/parchment-fibre-512.avif) type("image/avif"), url(/customer/vintage/parchment-fibre-512.webp) type("image/webp"));
   --cy-washi: image-set(url(/customer/sakura/washi-512.avif) type("image/avif"), url(/customer/sakura/washi-512.webp) type("image/webp"));
   --cy-fuji: image-set(url(/customer/sakura/dusk-1080.avif) type("image/avif"), url(/customer/sakura/dusk-1080.webp) type("image/webp"));
+  --cy-fuji-mtn: image-set(url(/customer/sakura/fuji-1080.avif) type("image/avif"), url(/customer/sakura/fuji-1080.webp) type("image/webp"));
+  --cy-fuji-mtn-small: image-set(url(/customer/sakura/fuji-720.avif) type("image/avif"), url(/customer/sakura/fuji-720.webp) type("image/webp"));
   --cy-fuji-small: image-set(url(/customer/sakura/dusk-720.avif) type("image/avif"), url(/customer/sakura/dusk-720.webp) type("image/webp"));
   --cy-night: image-set(url(/customer/scenes/celebration-sky-rest.webp) type("image/webp"));
   --cy-starlit: image-set(url(/customer/scenes/celebration-room.webp) type("image/webp"));
@@ -31,6 +33,7 @@
   --sk-seigaiha: var(--cy-seigaiha);
   --sk-ivory: var(--cy-paper);
   --sk-petal: url(/customer/sakura/petal.svg);
+  --sk-petal-photo: image-set(url(/customer/sakura/petal-96.avif) type("image/avif"), url(/customer/sakura/petal-96.webp) type("image/webp"));
   --vt-rose: var(--cy-rose);
 }
 
@@ -66,9 +69,15 @@
 }
 [data-cy-scene="fuji-dusk"] {
   --cy-scene: var(--cy-fuji);
+  --cy-scene-mtn: var(--cy-fuji-mtn);
 }
 .tw--studio[data-cy-scene="fuji-dusk"]:not([data-near]) {
   --cy-scene: var(--cy-fuji-small);
+  --cy-scene-mtn: var(--cy-fuji-mtn-small);
+}
+/* Fuji at dusk: the photographic mountain layer over its sky. */
+:is(.tw--studio, .cy-room)[data-cy-bg="scene"][data-cy-scene="fuji-dusk"] :is(.tw__ground, .cy-room__ground) {
+  background: var(--cy-scene-mtn) center 0 / cover no-repeat, var(--cy-scene) center 0 / cover no-repeat, var(--cy-room);
 }
 [data-cy-scene="night-sky"] {
   --cy-scene: var(--cy-night);

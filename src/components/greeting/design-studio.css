@@ -239,7 +239,7 @@
   background-blend-mode: soft-light, normal;
 }
 .cy-sw--kind[data-kind="scene"] {
-  background-image: url(/customer/sakura/dusk-720.webp);
+  background-image: url(/customer/sakura/fuji-720.webp), url(/customer/sakura/dusk-720.webp);
 }
 .cy-sw--kind[data-kind="photo"] {
   background-color: #3b3236;

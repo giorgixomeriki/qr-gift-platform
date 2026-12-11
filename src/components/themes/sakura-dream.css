@@ -16,12 +16,16 @@
 .tw--sakura,
 [data-composition="sakura"] {
   --sk-dusk: image-set(url(/customer/sakura/dusk-1080.avif) type("image/avif"), url(/customer/sakura/dusk-1080.webp) type("image/webp"));
+  /* Photographic Fuji: the sky (dusk-*) and the mountain with its clouds, town and lake (fuji-*, transparent sky) are separate layers. */
+  --sk-fuji: image-set(url(/customer/sakura/fuji-1080.avif) type("image/avif"), url(/customer/sakura/fuji-1080.webp) type("image/webp"));
+  --sk-fuji-small: image-set(url(/customer/sakura/fuji-720.avif) type("image/avif"), url(/customer/sakura/fuji-720.webp) type("image/webp"));
   --sk-dusk-small: image-set(url(/customer/sakura/dusk-720.avif) type("image/avif"), url(/customer/sakura/dusk-720.webp) type("image/webp"));
   --sk-bough: image-set(url(/customer/sakura/bough-900.avif) type("image/avif"), url(/customer/sakura/bough-900.webp) type("image/webp"));
   --sk-sprig: image-set(url(/customer/sakura/sprig-520.avif) type("image/avif"), url(/customer/sakura/sprig-520.webp) type("image/webp"));
   --sk-washi: image-set(url(/customer/sakura/washi-512.avif) type("image/avif"), url(/customer/sakura/washi-512.webp) type("image/webp"));
   --sk-seigaiha: url(/customer/sakura/seigaiha.svg);
   --sk-petal: url(/customer/sakura/petal.svg);
+  --sk-petal-photo: image-set(url(/customer/sakura/petal-96.avif) type("image/avif"), url(/customer/sakura/petal-96.webp) type("image/webp"));
   --sk-ivory: #f7efe6;
   --sk-ink: #2b2541;
   --sk-ink-soft: #5d5470;
@@ -44,6 +48,7 @@
   z-index: -1;
   background:
     linear-gradient(180deg, rgb(12 14 40 / 0.42), rgb(12 14 40 / 0.62) 55%, rgb(10 11 32 / 0.9)),
+    var(--sk-fuji) center 18% / cover no-repeat,
     var(--sk-dusk) center 18% / cover no-repeat;
   pointer-events: none;
 }
@@ -197,9 +202,7 @@
   left: var(--x);
   width: var(--w);
   aspect-ratio: 32 / 40;
-  background: linear-gradient(175deg, #fff0f3 10%, #f6c0cf 70%, #e48ea8);
-  -webkit-mask: var(--sk-petal) center / contain no-repeat;
-  mask: var(--sk-petal) center / contain no-repeat;
+  background: var(--sk-petal-photo) center / contain no-repeat;
   opacity: 0;
   animation: sk-fall var(--d) linear var(--delay) infinite;
   will-change: transform, opacity;
