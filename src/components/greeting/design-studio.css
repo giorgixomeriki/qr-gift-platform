@@ -1283,3 +1283,64 @@ html:has(.cy-studio[data-view="step"]) {
 .cy-card__fx .cy-sw--flowers {
   background: none;
 }
+
+/* ===========================================================================
+ * Desktop (≥ 1024 px): two panes — the organised controls on the left, a
+ * large live preview on the right that stays in view while designing. The
+ * nine steps stay one click away in the step rail; Back / Next sit under
+ * the controls. Phones keep the mobile layout above unchanged.
+ * ======================================================================== */
+@media (min-width: 1024px) {
+  .sig-page.cy-page {
+    max-width: 76rem;
+  }
+  .cy-studio {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    grid-template-areas:
+      "progress preview"
+      "steps preview"
+      "head preview"
+      "stage preview";
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 3rem;
+    align-items: start;
+  }
+  .cy-progress {
+    grid-area: progress;
+  }
+  .cy-steps {
+    grid-area: steps;
+  }
+  .cy-head {
+    grid-area: head;
+  }
+  .cy-stage {
+    grid-area: stage;
+  }
+  .cy-studio .cy-preview,
+  .cy-studio[data-view="step"] .cy-preview {
+    --cy-preview-h: min(calc(100dvh - 3rem), 48rem);
+    grid-area: preview;
+    position: sticky;
+    top: 1.5rem;
+    margin: 0.75rem 0 1.5rem;
+    border-radius: 22px;
+  }
+  .cy-preview__world {
+    width: min(78%, calc((var(--cy-preview-h) - 3rem) * 0.8));
+  }
+  .cy-preview__envelope {
+    width: min(70%, 26rem);
+  }
+  .cy-preview__media {
+    width: min(60%, 22rem);
+  }
+  .cy-actions {
+    left: max(1.375rem, calc((100vw - 76rem) / 2 + 1.375rem));
+    right: auto;
+    width: 34rem;
+    max-width: none;
+    margin: 0;
+  }
+}

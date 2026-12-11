@@ -125,9 +125,11 @@
   --frame-v: 2.4rem;
   background:
     radial-gradient(120% 90% at 50% 40%, transparent 60%, rgb(120 85 40 / 0.18)),
+    linear-gradient(rgb(239 227 200 / 0.8), rgb(239 227 200 / 0.8)),
     var(--cx-paper-tooth, none) 0 0 / 256px 256px,
     #efe3c8;
-  background-blend-mode: normal, multiply, normal;
+  /* The paper tooth shows through a cream veil (20%): aged card, not stone. */
+  background-blend-mode: normal, normal, multiply, normal;
   box-shadow:
     0 1px 2px rgb(70 50 20 / 0.25),
     0 26px 50px -22px rgb(40 25 10 / 0.7);

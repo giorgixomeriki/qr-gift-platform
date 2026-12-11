@@ -17,7 +17,7 @@ import type { GreetingRenderContent } from "./greeting-renderer";
  * phones never pay for a second world. Decorative — the real, accessible
  * preview is the Preview step, which runs the recipient's renderer.
  */
-export function StudioAside({ themeKey, content, textStyle }: { themeKey: ThemeKey; content: GreetingRenderContent; textStyle?: PersonalStyle | null }) {
+export function StudioAside({ themeKey, content, textStyle, adaptive = false }: { themeKey: ThemeKey; content: GreetingRenderContent; textStyle?: PersonalStyle | null; adaptive?: boolean }) {
   const ts = useTranslations("wizard.sig");
   const tt = useTranslations("themes");
   const template = getTemplate(themeKey)!;
@@ -33,7 +33,7 @@ export function StudioAside({ themeKey, content, textStyle }: { themeKey: ThemeK
     <aside className="sig-studio__aside" aria-hidden data-testid="studio-aside">
       <p className="sig-kicker">{ts("previewKicker")}</p>
       <div className="sig-studio__room" style={style} data-room={template.spec.room.dark ? "dark" : "light"}>
-        <ThemeWorld themeKey={themeKey} message={content.message || "…"} textStyle={textStyle} fit className="sig-studio__world" />
+        <ThemeWorld themeKey={themeKey} message={content.message || "…"} textStyle={textStyle} adaptive={adaptive} fit className="sig-studio__world" />
       </div>
       <p className="sig-studio__name">{tt(`${themeKey}.name`)}</p>
       {items.length > 0 && <p className="sig-contents">{ts("contents", { items: items.join(" · ") })}</p>}

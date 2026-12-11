@@ -83,7 +83,7 @@ export function PersonalStylePanel({
         <div id={`${id}-body`} className="ps__body">
           {preview && (
             <div className="ps__preview" style={{ ...(template && roomVars(template.spec.room)), ...worldVars(world) } as CSSProperties} aria-hidden>
-              <ThemeWorld themeKey={world.key} message={message.trim() || t("sample")} textStyle={style} fit className="ps__world" />
+              <ThemeWorld themeKey={world.key} message={message.trim() || t("sample")} textStyle={style} adaptive fit className="ps__world" />
             </div>
           )}
 

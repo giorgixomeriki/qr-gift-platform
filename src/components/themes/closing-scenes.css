@@ -131,7 +131,8 @@
 }
 /* White rose petals: the same photographed petals, bleached to ivory. */
 .cs__petals[data-tone="white"] i {
-  filter: saturate(0) brightness(1.9) contrast(0.85) sepia(0.12);
+  /* Any petal of the atlas (dark reds too) becomes ivory: contrast pulls every tone to mid-grey, brightness lifts it to white. */
+  filter: grayscale(1) contrast(0.35) brightness(2.5) sepia(0.08) drop-shadow(0 1px 2px rgb(120 96 70 / 0.28));
 }
 @keyframes cs-fall {
   0% {
@@ -262,7 +263,8 @@
   align-items: center;
   justify-content: center;
   perspective: 300px;
-  transform: rotateX(48deg);
+  transform: rotateX(26deg);
+  transform-style: preserve-3d;
   filter: drop-shadow(0 6px 6px rgb(40 30 20 / 0.18));
 }
 .cs__wing {
@@ -277,7 +279,10 @@
 }
 .cs__wing--l {
   transform-origin: right center;
-  scale: -1 1;
+}
+/* Mirror the art, not the wing: a flipped wing that also turns in 3D can face away and vanish (WebKit). */
+.cs__wing--l .cs__wing-art {
+  transform: scaleX(-1);
 }
 .cs__wing--r {
   transform-origin: left center;
@@ -290,7 +295,7 @@
     transform: rotateY(8deg);
   }
   to {
-    transform: rotateY(72deg);
+    transform: rotateY(62deg);
   }
 }
 @keyframes cs-flap-l {
@@ -298,7 +303,7 @@
     transform: rotateY(-8deg);
   }
   to {
-    transform: rotateY(-72deg);
+    transform: rotateY(-62deg);
   }
 }
 .cs__body {

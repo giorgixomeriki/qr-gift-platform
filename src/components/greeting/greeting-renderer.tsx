@@ -439,6 +439,7 @@ export function GreetingRenderer({
             <ThemeWorld
               themeKey={worldKey}
               version={worldVersion}
+              adaptive={premium}
               message={content.message}
               textStyle={personal}
               active
@@ -449,7 +450,7 @@ export function GreetingRenderer({
             {long ? (
               atRest && (
                 <div className="u-letter contents" style={letterStyle.style as CSSProperties} {...letterStyle.attrs}>
-                  <article className="reveal__letter" tabIndex={0} aria-label={t("letterLabel")} data-testid="greeting-letter" data-length={content.message.length > 380 ? "long" : undefined}>
+                  <article className="reveal__letter" tabIndex={0} aria-label={t("letterLabel")} data-testid="greeting-letter" data-length={(premium || personal) && content.message.length > 380 ? "long" : undefined}>
                     <Spark className="reveal__letter-mark" />
                     <p>{content.message}</p>
                     {personal?.signature && <p className="u-sign">{personal.signature}</p>}
@@ -473,7 +474,7 @@ export function GreetingRenderer({
 
         {beat.kind === "video" && content.video && (
           <MediaFrame key="video" frame={frame} transition={transition} index={0} testId="greeting-video-beat" still>
-            <Video url={content.video.url} label={t("videoLabel")} onPlay={() => notifyPlayed("video")} />
+            <Video url={content.video.url} label={t("videoLabel")} onPlay={() => notifyPlayed("video")} poster={premium} />
           </MediaFrame>
         )}
 
@@ -507,6 +508,7 @@ export function GreetingRenderer({
                 <ThemeWorld
                   themeKey={worldKey}
                   version={worldVersion}
+                  adaptive={premium}
                   message={content.message ?? ""}
                   textStyle={personal}
                   finale={finale}
@@ -630,10 +632,11 @@ function MediaFrame({ frame, transition, index, testId, still = false, children 
  * default 2:1 box to its real proportions; shown anyway after a moment where
  * a browser won't preload metadata.
  */
-function Video({ url, label, onPlay }: { url: string; label: string; onPlay: () => void }) {
+function Video({ url, label, onPlay, poster = true }: { url: string; label: string; onPlay: () => void; poster?: boolean }) {
   const [ratio, setRatio] = useState<number | null>(null);
   const [shown, setShown] = useState(false);
-  const [started, setStarted] = useState(false);
+  // Older greetings (premium off) keep the native controls from the first frame.
+  const [started, setStarted] = useState(!poster);
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const timer = window.setTimeout(() => setShown(true), 1500);

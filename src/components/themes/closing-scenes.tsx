@@ -228,7 +228,7 @@ function Butterflies() {
               "--x2": `${(rnd(i, 26) * 100).toFixed(0)}`,
               "--d": `${(7 + rnd(i, 27) * 3).toFixed(2)}s`,
               "--delay": `${(0.4 + i * 0.7).toFixed(2)}s`,
-              "--size": `${(2.1 + rnd(i, 28) * 1.3).toFixed(2)}rem`,
+              "--size": `${(2.8 + rnd(i, 28) * 1.4).toFixed(2)}rem`,
             } as CSSProperties
           }
         >
@@ -362,7 +362,7 @@ function Fireworks() {
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + rnd(i, n) * 0.2;
         const sp = (1.6 + rnd(i, n + 7) * 1.4) * Math.min(w, h) * 0.0016 * 60;
-        sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 1.3 + rnd(i, n + 3) * 0.9, c: rnd(i, n + 9) > 0.8 ? GOLDS[3]! : c, r: 1 + rnd(i, n + 5) * 0.9 });
+        sparks.push({ x: x + Math.cos(a) * sp * 0.05, y: y + Math.sin(a) * sp * 0.05, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 1.3 + rnd(i, n + 3) * 0.9, c: rnd(i, n + 9) > 0.8 ? GOLDS[3]! : c, r: 1 + rnd(i, n + 5) * 0.9 });
       }
     };
     const frame = (now: number) => {
@@ -402,7 +402,8 @@ function Fireworks() {
         s.x += s.vx * dt;
         s.y += s.vy * dt;
         const k = 1 - s.life / s.max;
-        ctx.fillStyle = `rgba(${s.c},${(k * 0.95).toFixed(3)})`;
+        // Fade each spark in over its first 0.12 s, so a burst opens as a ring of light rather than a white disc.
+        ctx.fillStyle = `rgba(${s.c},${(k * 0.95 * Math.min(1, s.life / 0.12)).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r * (0.6 + k * 0.6), 0, Math.PI * 2);
         ctx.fill();

@@ -410,7 +410,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
                   }
                 />
               </div>
-              {wide && <StudioAside themeKey={themeKey} content={content} textStyle={initial.personalStyle ? design.style : undefined} />}
+              {wide && <StudioAside themeKey={themeKey} content={content} textStyle={initial.personalStyle ? design.style : undefined} adaptive={!!initial.premium} />}
             </div>
           </>
         )}

@@ -68,6 +68,7 @@ export function ThemeWorld({
   onRest,
   onFit,
   textStyle,
+  adaptive = false,
   className = "",
   style,
 }: {
@@ -88,6 +89,12 @@ export function ThemeWorld({
   onFit?: (fits: boolean) => void;
   /** The sender's personal style (lib/designs/personal-style.ts): type, size, ink, alignment, signature. Absent = as authored. */
   textStyle?: PersonalStyle | null;
+  /**
+   * Adaptive type (premium experience): short messages set large, long ones stepped down.
+   * Off = the exact pre-premium measurement, so greetings activated before
+   * PREMIUM_EXPERIENCE_SINCE look exactly as they did.
+   */
+  adaptive?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -105,6 +112,7 @@ export function ThemeWorld({
     length: message.trim().length,
     breaks: (message.match(/\n/g) ?? []).length,
     scale: textStyle?.size ?? 1,
+    adaptive: adaptive || !!textStyle,
   });
   return (
     <div
@@ -242,7 +250,7 @@ function useMessageFit(
   lines: number,
   enabled: boolean,
   onFit: ((fits: boolean) => void) | undefined,
-  { length, breaks, scale }: { length: number; breaks: number; scale: number },
+  { length, breaks, scale, adaptive }: { length: number; breaks: number; scale: number; adaptive: boolean },
 ) {
   const onFitRef = useRef(onFit);
   useLayoutEffect(() => {
@@ -263,6 +271,16 @@ function useMessageFit(
       const ratio = style.lineHeight.endsWith("px") ? parseFloat(style.lineHeight) / fs : parseFloat(style.lineHeight) || 1.3;
       const lh = ratio * fs;
       const room = lines * lh;
+      if (!adaptive) {
+        // Legacy (pre-premium) fit, unchanged: the world's own size; overflow keeps the beginning.
+        const legacyFits = msg.scrollHeight <= room + lh * 0.25;
+        if (!legacyFits) {
+          el.dataset.overflow = "";
+          msg.style.setProperty("--msg-max", `${room}px`);
+        }
+        onFitRef.current?.(legacyFits);
+        return;
+      }
       // Adaptive type: a short message is set large, a long one steps down until it fits the card
       // (never below 72% of the world's size); a message that still does not fit keeps its beginning
       // on the card and the reveal presents the whole letter (never silently cut).
@@ -294,7 +312,7 @@ function useMessageFit(
     return () => {
       alive = false;
     };
-  }, [ref, key, near, lines, enabled, length, breaks, scale]);
+  }, [ref, key, near, lines, enabled, length, breaks, scale, adaptive]);
 }
 
 /** How large a message of this length is set, relative to the world's authored size. */
