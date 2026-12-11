@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { setReactionAction } from "@/lib/greetings/reaction-actions";
+import { renewSenderAccessAction } from "@/lib/greetings/sender-actions";
 import "./recipient-reactions.css";
 
 const REACTIONS = ["heart", "love", "happy", "emotional", "thankful", "magical"] as const;
@@ -48,7 +49,7 @@ export function ReactionGlyph({ kind }: { kind: Reaction }) {
  * optional short reply sent with it. Only the original sender can read it
  * (lib/greetings/reactions.ts).
  */
-export function RecipientReactions({ publicToken }: { publicToken: string }) {
+export function RecipientReactions({ publicToken, preview = false }: { publicToken?: string; preview?: boolean }) {
   const t = useTranslations("greeting.reactions");
   const [chosen, setChosen] = useState<Reaction | null>(null);
   const [reply, setReply] = useState("");
@@ -57,6 +58,8 @@ export function RecipientReactions({ publicToken }: { publicToken: string }) {
 
   async function send(reaction: Reaction, text = reply) {
     setChosen(reaction);
+    // The sender's preview of the panel: choices respond, nothing is sent.
+    if (preview || !publicToken) return;
     setState("sending");
     setError(null);
     const result = await setReactionAction(publicToken, { reaction, reply: text }).catch(() => null);
@@ -68,7 +71,7 @@ export function RecipientReactions({ publicToken }: { publicToken: string }) {
   }
 
   return (
-    <section className="rr" aria-labelledby="rr-title" data-testid="recipient-reactions">
+    <section className="rr" aria-labelledby="rr-title" data-preview={preview || undefined} data-testid={preview ? "reactions-preview" : "recipient-reactions"}>
       <h2 id="rr-title" className="rr__title">
         {t("title")}
       </h2>
@@ -101,13 +104,13 @@ export function RecipientReactions({ publicToken }: { publicToken: string }) {
             {t("replyLabel")}
           </label>
           <textarea id="rr-reply" rows={2} maxLength={REPLY_MAX} value={reply} onChange={(e) => setReply(e.currentTarget.value)} placeholder={t("replyPlaceholder")} data-testid="reaction-reply" />
-          <button type="submit" className="reveal__ghost" disabled={state === "sending" || !reply.trim()} data-testid="reaction-reply-send">
+          <button type="submit" className="reveal__ghost" disabled={preview || state === "sending" || !reply.trim()} data-testid="reaction-reply-send">
             {t("sendReply")}
           </button>
         </form>
       )}
       <p className="rr__status" role="status" aria-live="polite" data-testid="reaction-status">
-        {state === "sent" ? t("sent") : state === "error" ? error : chosen ? "" : t("hint")}
+        {preview ? t("previewNote") : state === "sent" ? t("sent") : state === "error" ? error : chosen ? "" : t("hint")}
       </p>
     </section>
   );
@@ -123,6 +126,40 @@ export function SenderReactionNote({ reaction, reply }: { reaction: Reaction; re
         <p className="rr-note__title">{t("senderTitle", { reaction: t(`kinds.${reaction}`) })}</p>
         {reply && <p className="rr-note__reply">“{reply}”</p>}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The original sender's place for the reaction: their own greeting's sender
+ * note (on /g/<token> in the browser that made it) and the online gift's
+ * delivery page. Shows the reaction and reply once there is one; until then
+ * says where it will appear, with a preview of what the recipient is offered.
+ * It also keeps the sender's access alive across browser restarts
+ * (renewSenderAccessAction re-issues their own verified cookie).
+ */
+export function SenderReactionsCard({ greetingId, reaction, tone = "paper" }: { greetingId: string; reaction: { reaction: Reaction; reply: string | null } | null; tone?: "paper" | "page" }) {
+  const t = useTranslations("greeting.reactions");
+  const [showPreview, setShowPreview] = useState(false);
+  useEffect(() => {
+    void renewSenderAccessAction(greetingId).catch(() => undefined);
+  }, [greetingId]);
+  return (
+    <div className="rr-card" data-tone={tone} data-testid="sender-reactions">
+      <p className="rr-card__title">{t("senderHeading")}</p>
+      {reaction ? (
+        <SenderReactionNote reaction={reaction.reaction} reply={reaction.reply} />
+      ) : (
+        <>
+          <p className="rr-card__empty" data-testid="sender-reaction-empty">
+            {t("senderEmpty")}
+          </p>
+          <button type="button" className="rr-card__toggle" aria-expanded={showPreview} onClick={() => setShowPreview((v) => !v)} data-testid="sender-reaction-preview-toggle">
+            {t(showPreview ? "previewHide" : "previewShow")}
+          </button>
+          {showPreview && <RecipientReactions preview />}
+        </>
+      )}
     </div>
   );
 }

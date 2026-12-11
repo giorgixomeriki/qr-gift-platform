@@ -1,3 +1,7 @@
+import { cookies } from "next/headers";
+import { SenderReactionsCard } from "@/components/greeting/recipient-reactions";
+import { reactionForSender, reactionsEnabled } from "@/lib/greetings/reactions";
+import { editTokenCookieName } from "@/lib/security/edit-token";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -92,6 +96,7 @@ export default async function OnlineGiftDeliveryPage({ params }: { params: Promi
             {t("scheduledNote", { date: scheduledDate })}
           </p>
         )}
+        {reactionsEnabled() && <SenderReactionsCard greetingId={delivery.greetingId} reaction={await reactionForSender(delivery.greetingId, (await cookies()).get(editTokenCookieName(delivery.greetingId))?.value)} tone="page" />}
       </div>
 
       <div className="og-delivery__body">

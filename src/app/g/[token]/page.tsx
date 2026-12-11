@@ -245,6 +245,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
             premium={premiumExperienceFor(data.greeting.activatedAt)}
             publicToken={reactionsEnabled() && !isSender ? token : undefined}
             senderReaction={isSender ? await reactionForSender(resolution.greetingId, editToken) : null}
+            reactionsEnabled={reactionsEnabled()}
             sound={recipientSoundPlan({ templateId: data.themeKey, settings: data.themeKey === "create-your-own" ? design?.sound : null, activatedAt: data.greeting.activatedAt })}
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}

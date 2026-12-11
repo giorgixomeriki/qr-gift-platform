@@ -130,3 +130,49 @@
     transition: none;
   }
 }
+
+/* The sender's card (banner on /g and the online delivery page). */
+.rr-card {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+  text-align: start;
+}
+.rr-card[data-tone="page"] {
+  margin-top: 1.5rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+  border-radius: 16px;
+}
+.rr-card__title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+}
+.rr-card__empty {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.rr-card__toggle {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rr-card .rr {
+  margin: 0.5rem 0 0;
+}
+.rr-card .rr-note {
+  margin-top: 0.35rem;
+  padding-top: 0;
+  border-top: 0;
+}

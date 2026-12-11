@@ -4,7 +4,7 @@ import { useIsLinkGift } from "./gift-channel";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useMemo, useState } from "react";
 import { LocaleSwitcher } from "./locale-switcher";
-import { RecipientReactions, SenderReactionNote } from "./recipient-reactions";
+import { RecipientReactions, SenderReactionsCard } from "./recipient-reactions";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/lib/i18n/routing";
 import { trackFunnel } from "@/lib/analytics-client";
@@ -41,6 +41,7 @@ export function RecipientView({
   premium = false,
   publicToken,
   senderReaction,
+  reactionsEnabled = false,
 }: {
   greetingId: string;
   themeKey: ThemeKey;
@@ -65,6 +66,8 @@ export function RecipientView({
   publicToken?: string;
   /** The original sender's view of the recipient's reaction (REACTIONS_ENABLED; null when none yet). */
   senderReaction?: { reaction: "heart" | "love" | "happy" | "emotional" | "thankful" | "magical"; reply: string | null } | null;
+  /** REACTIONS_ENABLED: the sender's note shows where the reaction will appear (and the reaction once sent). */
+  reactionsEnabled?: boolean;
 }) {
   const t = useTranslations("success");
   const locale = useLocale();
@@ -146,7 +149,7 @@ export function RecipientView({
                 greetingId={greetingId}
                 label={t("confirmation")}
               />
-              {senderReaction && <SenderReactionNote reaction={senderReaction.reaction} reply={senderReaction.reply} />}
+              {reactionsEnabled && <SenderReactionsCard greetingId={greetingId} reaction={senderReaction ?? null} />}
               {delivery && (
                 <a href={delivery.href} className="sx-banner__link ml-4" data-testid="sender-delivery-link">
                   {delivery.label}

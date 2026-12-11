@@ -1090,7 +1090,12 @@
         "limit": "Please try again in a little while.",
         "unavailable": "This greeting can't receive reactions right now.",
         "failed": "Something went wrong. Please try again."
-      }
+      },
+      "senderHeading": "Their reaction",
+      "senderEmpty": "No reaction yet. When the greeting ends, the person you sent it to can choose a reaction and write a few words. It will appear here, only for you.",
+      "previewShow": "See what they are offered",
+      "previewHide": "Hide the preview",
+      "previewNote": "Preview: only your recipient can send a reaction."
     }
   },
   "themes": {
