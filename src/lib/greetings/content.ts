@@ -1,4 +1,6 @@
 import "server-only";
+import { personalStyleEnabled } from "@/lib/designs/flag";
+import { cleanSignature } from "@/lib/designs/personal-style";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { withDraftSession, checkDraftSession } from "./draft-session";
@@ -14,7 +16,7 @@ import { recordAnalyticsEvent } from "@/lib/analytics";
 import { parseMusicInput, toStoredMusic, type MusicParseError, type MusicRef } from "@/lib/music/link";
 import { checkCountdownInstant, checkUnlockInstant, isValidTimeZone, zonedWallTimeToUtc, type ScheduleError } from "./schedule";
 import { countdownInputSchema, parseStoredCountdown, serializeCountdown, type CountdownInput, type EventCountdown } from "./countdown";
-import { parseDesign, serializeDesign, type CustomDesign } from "@/lib/designs/custom-design";
+import { legacyCompatibleDesign, parseDesign, serializeDesign, type CustomDesign } from "@/lib/designs/custom-design";
 import { motionSoundEnabled } from "@/lib/sound/flag";
 
 export { InvalidEditTokenError };
@@ -439,7 +441,13 @@ export async function setGreetingDesign(greetingId: string, editToken: string, r
   // every saved design stays readable by the pre-sound release (rollback safety;
   // docs/sound-design/README.md §Rollback).
   const { sound, ...rest } = parsed;
-  const design: CustomDesign = sound && motionSoundEnabled() ? { ...rest, sound } : rest;
+  const withSound: CustomDesign = sound && motionSoundEnabled() ? { ...rest, sound } : rest;
+  // Personal style (lib/designs/flag.ts): stored only while the flag is on; otherwise in the form the previous release reads.
+  const design: CustomDesign = !personalStyleEnabled()
+    ? legacyCompatibleDesign(withSound)
+    : withSound.style
+      ? { ...withSound, style: { ...withSound.style, signature: cleanSignature(withSound.style.signature) } }
+      : withSound;
   const value = serializeDesign(design);
 
   await withDraftSession(greetingId, editToken, { touch: true }, async (tx) => {

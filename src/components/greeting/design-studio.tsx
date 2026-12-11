@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { PersonalStylePanel } from "./personal-style-panel";
 import { useTranslations } from "next-intl";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Slider from "@radix-ui/react-slider";
@@ -126,6 +127,8 @@ const REAL_MATERIALS = ["embossed", "cotton", "kraft", "satin", "velvet"] as con
 const REAL_EFFECTS = ["roses", "flowers", "flowers-violet", "sakura", "gold", "none"] as const;
 /** Closing particles offered: production assets only (custom-design.ts closingDrift). */
 const REAL_DRIFTS = ["petals", "flower-burst", "rising-lights", "still"] as const;
+/** The cinematic closing scenes (closing-scenes.tsx), offered while PERSONAL_STYLE_ENABLED is on. */
+const SCENE_DRIFTS = ["rose-heart", "butterflies", "balloons", "fireworks", "light-trails", "antique-light", "soft-light"] as const;
 
 const STEP_IDS = CATEGORIES.map((c) => c.id) as TabId[];
 const isStep = (v: string | null): v is TabId => !!v && (STEP_IDS as string[]).includes(v);
@@ -197,7 +200,10 @@ export function DesignStudio({
   onContinue,
   musicEmbed = NO_EMBED,
   motionSound = false,
+  personalStyle = false,
 }: {
+  /** PERSONAL_STYLE_ENABLED (server): premium frames, closing scenes and the letter's typography. */
+  personalStyle?: boolean;
   /** MOTION_SOUND_ENABLED (server): show the sound settings and play them in "Watch it open". */
   motionSound?: boolean;
   /** The server's music embed flags (lib/music/flag.ts): the same Our Song player the eight themes use. */
@@ -670,6 +676,17 @@ export function DesignStudio({
                   />
                   <ColorField label={t("groups.ink")} value={design.letter.ink} palette={PALETTES.ink} onPick={(ink) => set("letter", { ink })} testId="design-letter-ink" />
                 </Refine>}
+                {personalStyle && (
+                  <PersonalStylePanel
+                    themeKey={design.letter.world ?? CUSTOM_TEMPLATE_ID}
+                    message={content.message ?? ""}
+                    value={design.style}
+                    onChange={(style) => onChange({ ...design, style })}
+                    photos={[]}
+                    ownFont={!!design.letter.world}
+                    preview={false}
+                  />
+                )}
               </>
             )}
 
@@ -702,7 +719,7 @@ export function DesignStudio({
                   backdropUrl={backdrop?.url ?? null}
                   onApply={set}
                   sectionKey="photos"
-                  styles={PHOTO_STYLES}
+                  styles={PHOTO_STYLES.filter((s) => personalStyle || !s.premium)}
                   label={t("photoStyles")}
                   testId="design-photo-styles"
                   columns={3}
@@ -737,7 +754,7 @@ export function DesignStudio({
                   backdropUrl={backdrop?.url ?? null}
                   onApply={set}
                   sectionKey="closing"
-                  styles={CLOSING_STYLES}
+                  styles={CLOSING_STYLES.filter((s) => personalStyle || !s.premium)}
                   label={t("readyMade")}
                   testId="design-closing-styles"
                   columns={2}
@@ -764,7 +781,7 @@ export function DesignStudio({
                   <Choices
                     label={t("groups.animation")}
                     value={design.closing.animation}
-                    options={REAL_DRIFTS}
+                    options={personalStyle ? [...REAL_DRIFTS, ...SCENE_DRIFTS] : REAL_DRIFTS}
                     name={(id) => t(`animation.${id}`)}
                     onPick={(animation) => set("closing", { animation })}
                     swatch={(id) => <Sprite kind={id} />}
@@ -1358,6 +1375,7 @@ function WatchDialog({ content, musicEmbed, motionSound, onClose }: { content: G
 /** A particle from the opening/closing atlases (or a light / "none"). */
 function Sprite({ kind, large = false }: { kind: string; large?: boolean }) {
   if (kind === "none" || kind === "still") return <span className="cy-sw cy-sw--none" />;
+  if ((SCENE_DRIFTS as readonly string[]).includes(kind)) return <SceneGlyph kind={kind} large={large} />;
   if (kind === "rising-lights") return <span className="cy-sw cy-sw--lights" />;
   if (kind === "gold" || kind === "stars") return <span className="cy-sw cy-sw--stardust" />;
   // Flower Burst film (opening): painted flower heads bursting out of the centre.
@@ -1403,3 +1421,23 @@ function Sprite({ kind, large = false }: { kind: string; large?: boolean }) {
   );
 }
 
+
+/** A still emblem of a cinematic closing scene (the scene itself plays in the preview). */
+function SceneGlyph({ kind, large }: { kind: string; large: boolean }) {
+  const glyph: Record<string, React.ReactNode> = {
+    "rose-heart": <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+    butterflies: <path d="M12 7v10M12 9c-2-4-7-5-7-1s3 4 7 3c-3 1-6 3-4 5s4-1 4-4m0-3c2-4 7-5 7-1s-3 4-7 3c3 1 6 3 4 5s-4-1-4-4" />,
+    balloons: <path d="M12 3c3 0 5 2.4 5 5.4S14.6 14 12 15c-2.6-1-5-3.6-5-6.6S9 3 12 3zm0 12c-.6 2 1 3-.4 6" />,
+    fireworks: <path d="M12 4v4m0 8v4M4 12h4m8 0h4M6.3 6.3l2.8 2.8m5.8 5.8 2.8 2.8m0-11.4-2.8 2.8m-5.8 5.8-2.8 2.8" />,
+    "light-trails": <path d="M3 17c5-8 9 2 18-9M3 12c6-6 10 4 18-6" />,
+    "antique-light": <path d="M8 3l-3 18M13 3l-2 18M18 3l-1 18" />,
+    "soft-light": <circle cx="12" cy="12" r="6" />,
+  };
+  return (
+    <span className="cy-sw cy-sw--scene" data-kind={kind} data-large={large || undefined}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {glyph[kind]}
+      </svg>
+    </span>
+  );
+}

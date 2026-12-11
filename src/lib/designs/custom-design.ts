@@ -3,6 +3,7 @@ import { colorSchema } from "@/lib/templates/schema";
 import { TYPE_PAIR_IDS, TYPE_PAIRS, type TypePairId } from "@/lib/templates/vocabulary";
 import { getTemplate } from "@/lib/templates/catalog";
 import { soundSettingsSchema } from "@/lib/sound/vocabulary";
+import { PHOTO_PRESENTATIONS, personalStyleSchema, type ClosingScene } from "./personal-style";
 
 /**
  * "Create Your Own" (შექმენი თავად) — the sender's own design, stored per
@@ -77,7 +78,10 @@ export const PAPER_BORDERS = ["none", "hairline", "double-gold", "deckle", "seig
 
 /** "flowers" / "flowers-violet" added 2026-12-10: the Flower Burst film (components/cinematic/film-flowers.ts). */
 export const OPENING_EFFECTS = ["roses", "sakura", "butterflies", "hearts", "stars", "gold", "flowers", "flowers-violet", "none"] as const;
-export const PHOTO_FRAMES = ["vellum-mount", "deckle-mount", "washi-mount", "cut-paper-slip", "inset-hairline", "full-bleed", "plain", "white-border", "soft-shadow"] as const;
+/** The first nine are the original mounts; the premium presentations (personal-style.ts) were appended 2026-12-12. */
+export const PHOTO_FRAMES = PHOTO_PRESENTATIONS;
+/** The mounts a pre-2026-12-12 release can read (storage downgrade while PERSONAL_STYLE_ENABLED is off). */
+const LEGACY_PHOTO_FRAMES = new Set<string>(["vellum-mount", "deckle-mount", "washi-mount", "cut-paper-slip", "inset-hairline", "full-bleed", "plain", "white-border", "soft-shadow"]);
 export const PHOTO_TRANSITIONS = ["rise", "dissolve", "zoom", "slide"] as const;
 /**
  * The letter itself can be one of the eight curated worlds — its real paper,
@@ -91,7 +95,20 @@ export type LetterWorld = (typeof LETTER_WORLDS)[number];
 export const MUSIC_SKINS = ["ivory", "noir", "blush", "gold", "sakura", "velvet", "pearl"] as const;
 export const CLOSING_ATMOSPHERES = ["candlelight", "starlit", "golden-hour", "moonlit", "rose-dusk", "soft-fade", "festive"] as const;
 /** "flower-burst" added 2026-12-09: blooms of the same photographed petals opening and bursting outward (flower-burst.tsx). */
-export const CLOSING_ANIMATIONS = ["petals", "rising-lights", "butterflies", "stars", "hearts", "gold", "flower-burst", "still"] as const;
+/**
+ * The cinematic closing scenes (components/themes/closing-scenes.tsx) appended 2026-12-12:
+ * "rose-heart", "light-trails", "fireworks", "balloons", "soft-light", "antique-light".
+ * "butterflies" now plays the white butterflies scene.
+ */
+export const CLOSING_ANIMATIONS = ["petals", "rising-lights", "butterflies", "stars", "hearts", "gold", "flower-burst", "still", "rose-heart", "light-trails", "fireworks", "balloons", "soft-light", "antique-light"] as const;
+const LEGACY_CLOSING: Record<string, (typeof CLOSING_ANIMATIONS)[number]> = {
+  "rose-heart": "hearts",
+  "light-trails": "gold",
+  fireworks: "gold",
+  balloons: "rising-lights",
+  "soft-light": "still",
+  "antique-light": "rising-lights",
+};
 
 /** Type pairs a sender may choose (all eight worlds' voices). */
 export const DESIGN_FONTS = TYPE_PAIR_IDS;
@@ -149,6 +166,11 @@ export const designSchema = z.strictObject({
    * when legacy, lib/sound/flag.ts). Ignored entirely while MOTION_SOUND_ENABLED is off.
    */
   sound: soundSettingsSchema.optional(),
+  /**
+   * Personal style (personal-style.ts): typography, signature and photo presentation. Optional:
+   * designs saved without it render as authored. The curated worlds read only this section.
+   */
+  style: personalStyleSchema.optional(),
 });
 
 export type CustomDesign = z.infer<typeof designSchema>;
@@ -292,6 +314,23 @@ export const DEFAULT_DESIGN: CustomDesign = DESIGN_PRESETS["rose-letter"]!;
 
 export function serializeDesign(d: CustomDesign): string {
   return JSON.stringify(d);
+}
+
+/**
+ * The design as a release before 2026-12-12 can read it (strict schema, older enums):
+ * without `style`, premium photo frames and closing scenes mapped onto the nearest
+ * older choice. Stored this way while PERSONAL_STYLE_ENABLED is off, so a rollback
+ * never meets a document it would reject (and render as the default design).
+ */
+export function legacyCompatibleDesign(d: CustomDesign): CustomDesign {
+  const { style: _style, ...rest } = d;
+  void _style;
+  return {
+    ...rest,
+    photos: { ...rest.photos, frame: LEGACY_PHOTO_FRAMES.has(rest.photos.frame) ? rest.photos.frame : "soft-shadow" },
+    closing: { ...rest.closing, animation: LEGACY_CLOSING[rest.closing.animation] ?? rest.closing.animation },
+    letter: { ...rest.letter },
+  };
 }
 
 /** Untrusted input (a request or a stored row) → a valid design, or null. Never throws. */
@@ -551,9 +590,11 @@ export function cherryPetals(d: CustomDesign): boolean {
 }
 
 /** The closing's particles, always a production asset (legacy generated effects map onto these). */
-export function closingDrift(d: CustomDesign): "petals" | "sakura" | "flower-burst" | "rising-lights" | "still" {
+export function closingDrift(d: CustomDesign): "petals" | "sakura" | "flower-burst" | "rising-lights" | "still" | ClosingScene {
   const a = d.closing.animation;
   if (a === "still") return "still";
+  if (a === "butterflies") return "white-butterflies";
+  if (a === "rose-heart" || a === "light-trails" || a === "fireworks" || a === "balloons" || a === "soft-light" || a === "antique-light") return a;
   if (a === "flower-burst") return "flower-burst";
   if (a === "rising-lights" || a === "stars" || a === "gold") return "rising-lights";
   return cherryPetals(d) ? "sakura" : "petals";

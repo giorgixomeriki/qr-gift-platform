@@ -50,6 +50,7 @@ export default function DemoGreeting({
       chrome={chrome}
       openingInterlude={opening}
       referral={ending}
+      premium
     />
   );
 }

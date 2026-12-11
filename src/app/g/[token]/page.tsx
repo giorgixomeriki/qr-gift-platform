@@ -20,6 +20,7 @@ import { DraftActivityKeeper } from "@/components/greeting/draft-activity-keeper
 import { loadActiveGreetingForRecipient, loadScheduledGreetingShell, isOriginalSender, GreetingLockedError, GreetingNowOpenError, RecipientAccessError } from "@/lib/greetings/recipient";
 import { parseStoredCountdown } from "@/lib/greetings/countdown";
 import { parseStoredDesign } from "@/lib/designs/custom-design";
+import { personalStyleEnabled, premiumExperienceFor } from "@/lib/designs/flag";
 import type { WizardInitialState } from "@/components/greeting/creation-wizard";
 import { CreationWizard, RecipientView, ScheduledReveal, SenderEntry, SignatureWizard } from "@/components/greeting/card-states";
 import { signatureUiEnabled } from "@/components/signature/flag";
@@ -156,6 +157,8 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
           musicMeta: await getSongMetadata(music),
           musicEmbed: musicEmbedFlags(),
           motionSound: motionSoundEnabled(),
+          personalStyle: personalStyleEnabled(),
+          premium: premiumExperienceFor(null),
           priceLabel,
           isTestPayments: env.PAYMENTS_PROVIDER === "TEST",
           merchantSeller: checkoutSeller(getMerchantInfo(), locale === "en" ? "en" : "ka"),
@@ -236,6 +239,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
               backdrop: backdropRow ? { url: backdropRow.signedUrl! } : null,
             }}
             referral={process.env.RECIPIENT_REFERRAL_ENABLED === "1"}
+            premium={premiumExperienceFor(data.greeting.activatedAt)}
             sound={recipientSoundPlan({ templateId: data.themeKey, settings: data.themeKey === "create-your-own" ? design?.sound : null, activatedAt: data.greeting.activatedAt })}
             serverNow={data.serverNow.getTime()}
             arrivedFromLock={from === "lock"}

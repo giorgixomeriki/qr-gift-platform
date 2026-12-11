@@ -2,7 +2,8 @@
 
 import { useIsLinkGift } from "./gift-channel";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { LocaleSwitcher } from "./locale-switcher";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/lib/i18n/routing";
 import { trackFunnel } from "@/lib/analytics-client";
@@ -18,8 +19,8 @@ import {
   refreshRecipientVoiceUrlAction,
 } from "@/lib/greetings/recipient-actions";
 import { useC3Opening } from "@/components/cinematic/c3-opening";
-import { CUSTOM_TEMPLATE_ID } from "@/lib/templates/catalog";
-import { openingFilm } from "@/lib/designs/custom-design";
+import { CUSTOM_TEMPLATE_ID, getTemplate } from "@/lib/templates/catalog";
+import { groundIsDark, openingFilm } from "@/lib/designs/custom-design";
 import type { SoundPlan } from "@/lib/sound/vocabulary";
 
 const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
@@ -36,6 +37,7 @@ export function RecipientView({
   delivery,
   sound,
   referral = false,
+  premium = false,
 }: {
   greetingId: string;
   themeKey: ThemeKey;
@@ -54,6 +56,8 @@ export function RecipientView({
   sound?: SoundPlan | null;
   /** RECIPIENT_REFERRAL_ENABLED: offer genuine recipients a quiet "Create your own gift" link at the end. */
   referral?: boolean;
+  /** PREMIUM_EXPERIENCE_SINCE: this greeting gets the world's recommended presentation and closing scene. */
+  premium?: boolean;
 }) {
   const t = useTranslations("success");
   const locale = useLocale();
@@ -71,6 +75,11 @@ export function RecipientView({
       </a>
     ) : null;
   const linkGift = useIsLinkGift();
+  // A discreet language choice, only before the greeting opens and once it has ended (never over the content).
+  const [beatKind, setBeatKind] = useState<string>("opening");
+  const roomDark = themeKey === CUSTOM_TEMPLATE_ID ? (content.design ? groundIsDark(content.design) : true) : !!getTemplate(themeKey)?.spec.room.dark;
+  const languageChrome =
+    beatKind === "opening" || beatKind === "ending" ? <LocaleSwitcher className="reveal__lang" tone={roomDark ? "inverse" : "default"} /> : null;
   // The approved C3 opening (shared with the sender's "See it as the recipient" preview).
   // Create Your Own: the film throws the sender's chosen particles (or, for "none", the envelope simply opens).
   const film = themeKey === CUSTOM_TEMPLATE_ID ? openingFilm(content.design) : { key: themeKey, variant: "C3" as const };
@@ -108,7 +117,10 @@ export function RecipientView({
       onContentPlayed={handlePlayed}
       openingInterlude={film ? opening : undefined}
       sound={sound}
+      premium={premium}
       referral={referralLink}
+      chrome={languageChrome}
+      onBeatChange={setBeatKind}
       senderBanner={
         isOriginalSender ? (
           // The sender's own first look: a paper note with the seal, never a system toast.

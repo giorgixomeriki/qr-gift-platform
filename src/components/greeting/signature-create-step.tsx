@@ -53,6 +53,8 @@ export function SignatureCreateStep({
   onScheduleChange,
   countdown,
   onCountdownChange,
+  writer,
+  personalize,
 }: {
   themeKey: ThemeKey;
   message: string;
@@ -74,6 +76,10 @@ export function SignatureCreateStep({
   onScheduleChange: (s: { unlockAt: string; timeZone: string } | null) => void;
   countdown: EventCountdown | null;
   onCountdownChange: (c: EventCountdown | null) => void;
+  /** Optional AI writing assistant (writing-assistant.tsx), above the letter; absent while its flag is off. */
+  writer?: React.ReactNode;
+  /** Optional "Personalise your words" panel (personal-style-panel.tsx), under the letter; absent while its flag is off. */
+  personalize?: React.ReactNode;
 }) {
   const t = useTranslations("wizard");
   const tm = useTranslations("wizard.message");
@@ -212,6 +218,8 @@ export function SignatureCreateStep({
           </span>
         </p>
       </div>
+      {writer}
+      {personalize}
 
       <section className="sigf-memories" aria-labelledby="sigf-memories-title" data-testid="media-step">
         <div className="sigf-memories__head">

@@ -12,11 +12,13 @@ import { SCENES } from "./scenes/scenes";
 import { useDepth, useThemeScene } from "./scenes/use-scene";
 import { SakuraCrest, SakuraLanterns, SakuraPetals } from "./sakura-art";
 import { useStudioProps } from "./design-context";
+import { styleVars, type PersonalStyle } from "@/lib/designs/personal-style";
 import { DesignSeal, StudioCard, StudioFinale, StudioScene } from "./studio-art";
 import "./theme-world.css";
 import "./sakura-dream.css";
 import "./premium-worlds.css";
 import "./studio.css";
+import "./personal-style.css";
 
 /**
  * One template's world as the recipient will meet it: its authored
@@ -65,6 +67,7 @@ export function ThemeWorld({
   fit = false,
   onRest,
   onFit,
+  textStyle,
   className = "",
   style,
 }: {
@@ -83,6 +86,8 @@ export function ThemeWorld({
   fit?: boolean;
   onRest?: () => void;
   onFit?: (fits: boolean) => void;
+  /** The sender's personal style (lib/designs/personal-style.ts): type, size, ink, alignment, signature. Absent = as authored. */
+  textStyle?: PersonalStyle | null;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -94,13 +99,20 @@ export function ThemeWorld({
   // Create Your Own: the sender's design dresses the world (tokens + the ids of its choices).
   const studio = useStudioProps(c === "studio");
   useDepth(ref, interactive && near);
-  useMessageFit(ref, message, near, COMPOSITIONS[c].messageLines, fit || !!onFit, onFit);
+  const personal = styleVars(textStyle, world.palette.card);
+  const signature = textStyle?.signature ?? "";
+  useMessageFit(ref, `${message}\u0000${signature}\u0000${textStyle?.font ?? ""}\u0000${textStyle?.bold ?? ""}${textStyle?.italic ?? ""}`, near, COMPOSITIONS[c].messageLines, fit || !!onFit, onFit, {
+    length: message.trim().length,
+    breaks: (message.match(/\n/g) ?? []).length,
+    scale: textStyle?.size ?? 1,
+  });
   return (
     <div
       ref={ref}
       className={`tw tw--${c} ${className}`}
-      style={{ ...worldVars(world), ...studio.style, ...style }}
+      style={{ ...worldVars(world), ...studio.style, ...personal.style, ...style } as CSSProperties}
       {...studio.attrs}
+      {...personal.attrs}
       data-active={active || undefined}
       data-motion={active ? motion : undefined}
       data-near={near || undefined}
@@ -146,7 +158,15 @@ export function ThemeWorld({
           </span>
         )}
         {c === "ink-and-stone" && <span className="tw__prop tw__prop--seal" />}
-        <p className="tw__message">{message}</p>
+        <p className="tw__message">
+          {message}
+          {signature && (
+            <>
+              {"\n"}
+              <span className="tw__sign">{signature}</span>
+            </>
+          )}
+        </p>
         {FinaleLayer && <FinaleLayer />}
         <svg viewBox="0 0 24 24" className="tw__mark">
           <path d={SPARK_PATH} />
@@ -215,7 +235,15 @@ export function ThemeWorld({
  * re-measured once the world's typefaces have loaded. When it does not fit,
  * the card keeps its beginning (--msg-max, data-overflow).
  */
-function useMessageFit(ref: React.RefObject<HTMLDivElement | null>, message: string, near: boolean, lines: number, enabled: boolean, onFit?: (fits: boolean) => void) {
+function useMessageFit(
+  ref: React.RefObject<HTMLDivElement | null>,
+  key: string,
+  near: boolean,
+  lines: number,
+  enabled: boolean,
+  onFit: ((fits: boolean) => void) | undefined,
+  { length, breaks, scale }: { length: number; breaks: number; scale: number },
+) {
   const onFitRef = useRef(onFit);
   useLayoutEffect(() => {
     onFitRef.current = onFit;
@@ -229,15 +257,35 @@ function useMessageFit(ref: React.RefObject<HTMLDivElement | null>, message: str
       if (!alive || !msg) return;
       delete el.dataset.overflow;
       msg.style.removeProperty("--msg-max");
+      msg.style.removeProperty("font-size");
       const style = getComputedStyle(msg);
       const fs = parseFloat(style.fontSize);
-      const lh = style.lineHeight.endsWith("px") ? parseFloat(style.lineHeight) : (parseFloat(style.lineHeight) || 1.3) * fs;
+      const ratio = style.lineHeight.endsWith("px") ? parseFloat(style.lineHeight) / fs : parseFloat(style.lineHeight) || 1.3;
+      const lh = ratio * fs;
       const room = lines * lh;
-      const fits = msg.scrollHeight <= room + lh * 0.25;
+      // Adaptive type: a short message is set large, a long one steps down until it fits the card
+      // (never below 72% of the world's size); a message that still does not fit keeps its beginning
+      // on the card and the reveal presents the whole letter (never silently cut).
+      const factor = adaptiveFactor(length, breaks) * scale;
+      const floor = Math.min(factor, 0.72 * scale);
+      const fitsAt = () => msg.scrollHeight <= room + lh * 0.25 && msg.scrollWidth <= msg.clientWidth + 1;
+      let f = factor;
+      let fits = false;
+      for (;;) {
+        msg.style.fontSize = `${(fs * f).toFixed(2)}px`;
+        if (fitsAt()) {
+          fits = true;
+          break;
+        }
+        if (f <= floor + 1e-3) break;
+        f = Math.max(floor, f - 0.06);
+      }
       if (!fits) {
+        msg.style.fontSize = `${(fs * Math.max(0.86, Math.min(1, scale))).toFixed(2)}px`;
         el.dataset.overflow = "";
         msg.style.setProperty("--msg-max", `${room}px`);
       }
+      el.dataset.fit = f >= 1.15 ? "short" : f >= 0.95 ? "medium" : "long";
       onFitRef.current?.(fits);
     };
     measure();
@@ -246,7 +294,16 @@ function useMessageFit(ref: React.RefObject<HTMLDivElement | null>, message: str
     return () => {
       alive = false;
     };
-  }, [ref, message, near, lines, enabled]);
+  }, [ref, key, near, lines, enabled, length, breaks, scale]);
+}
+
+/** How large a message of this length is set, relative to the world's authored size. */
+export function adaptiveFactor(length: number, breaks: number): number {
+  const weight = length + breaks * 18;
+  if (weight <= 28) return 1.4;
+  if (weight <= 60) return 1.24;
+  if (weight <= 110) return 1.1;
+  return 1;
 }
 
 /**

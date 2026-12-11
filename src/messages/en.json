@@ -602,7 +602,14 @@
         "full-bleed": "Full bleed",
         "plain": "Plain",
         "white-border": "White border",
-        "soft-shadow": "Soft shadow"
+        "soft-shadow": "Soft shadow",
+        "polaroid": "Polaroid",
+        "film-strip": "Film strip",
+        "gold-frame": "Gold frame",
+        "vintage-paper": "Vintage paper",
+        "editorial": "Editorial",
+        "floating": "Floating",
+        "floral-frame": "Floral frame"
       },
       "transition": {
         "rise": "Rise",
@@ -631,12 +638,18 @@
       "animation": {
         "petals": "Falling petals",
         "rising-lights": "Rising lights",
-        "butterflies": "Butterflies",
+        "butterflies": "White butterflies",
         "stars": "Twinkling stars",
         "hearts": "Floating hearts",
         "gold": "Golden particles",
         "flower-burst": "Flower Burst",
-        "still": "Still"
+        "still": "Still",
+        "rose-heart": "Heart of light",
+        "balloons": "Balloons & confetti",
+        "fireworks": "Golden fireworks",
+        "light-trails": "Light trails",
+        "antique-light": "Antique light",
+        "soft-light": "Gentle light"
       },
       "contrastNote": "We adjusted the ink so your words stay easy to read.",
       "allCategories": "All parts",
@@ -769,7 +782,14 @@
           "birthday": "Birthday · cut paper",
           "elegant": "Elegant · gallery hairline",
           "celebration": "Celebration · full bleed",
-          "minimal": "Minimal · plain"
+          "minimal": "Minimal · plain",
+          "polaroid": "Polaroid",
+          "film-strip": "Cinematic film strip",
+          "gold-frame": "Luxury gold frame",
+          "vintage-paper": "Vintage paper",
+          "editorial": "Minimal editorial",
+          "floating": "Floating photograph",
+          "floral-frame": "Romantic floral frame"
         },
         "closing": {
           "romantic-glow": "Romantic glow",
@@ -777,7 +797,14 @@
           "moonlit-serenity": "Moonlit serenity",
           "gold-sparkle": "Gold sparkle",
           "elegant-fade": "Elegant fade",
-          "celebration": "Celebratory glow"
+          "celebration": "Celebratory glow",
+          "rose-heart": "Rose petals & heart of light",
+          "white-butterflies": "White butterflies",
+          "balloons": "Balloons & confetti",
+          "fireworks": "Golden fireworks",
+          "light-trails": "Golden light trails",
+          "antique-light": "Antique warm light",
+          "soft-light": "Gentle light"
         }
       },
       "finish": {
@@ -833,6 +860,74 @@
       "title": "Marketplace order",
       "body": "This greeting was bought on a marketplace, so there is nothing to pay here. When the buyer has approved the preview, activate it in Admin → Marketplace orders.",
       "back": "Back to the preview"
+    },
+    "style": {
+      "title": "Personalise your words",
+      "subtitle": "Font, size, colour, signature, photo frame — optional",
+      "customised": "Your own style",
+      "sample": "Your words will appear here",
+      "font": "Font",
+      "theme": "Design's own",
+      "size": "Size",
+      "sizeAuto": "Recommended",
+      "sizeNote": "The size adapts to your message's length; this nudges it.",
+      "color": "Colour",
+      "align": "Alignment",
+      "auto": "Auto",
+      "emphasis": "Emphasis",
+      "bold": "Bold",
+      "italic": "Italic",
+      "signature": "Signature (optional)",
+      "signaturePlaceholder": "e.g. With love, Nino",
+      "signatureNote": "Shown under your message, up to 40 characters.",
+      "photo": "Photo presentation",
+      "recommended": "Recommended",
+      "reset": "Back to the recommended style",
+      "aligns": {
+        "auto": "As the design sets it",
+        "start": "Left",
+        "center": "Centre",
+        "end": "Right"
+      },
+      "fonts": {
+        "letter-italic": "Letter",
+        "soft-poster": "Playful",
+        "ceremonial-garamond": "Ceremonial",
+        "condensed-signal": "Modern",
+        "didone-display": "Elegant",
+        "quiet-sans": "Clean",
+        "fell-and-script": "Vintage",
+        "mincho": "Mincho",
+        "handwriting": "Handwriting"
+      },
+      "inks": {
+        "231a1d": "Ink black",
+        "5a1a2a": "Burgundy",
+        "1f2a44": "Midnight blue",
+        "2e3b2c": "Forest green",
+        "6b4a2b": "Sepia",
+        "8a6a2a": "Antique gold",
+        "7a2e4a": "Rose wine",
+        "f8efe2": "Ivory"
+      },
+      "photos": {
+        "vellum-mount": "Vellum mount",
+        "deckle-mount": "Deckle mount",
+        "washi-mount": "Washi mount",
+        "cut-paper-slip": "Paper slip",
+        "inset-hairline": "Hairline",
+        "full-bleed": "Full bleed",
+        "plain": "Plain",
+        "white-border": "White border",
+        "soft-shadow": "Soft shadow",
+        "polaroid": "Polaroid",
+        "film-strip": "Film strip",
+        "gold-frame": "Gold frame",
+        "vintage-paper": "Vintage paper",
+        "editorial": "Editorial",
+        "floating": "Floating",
+        "floral-frame": "Floral frame"
+      }
     }
   },
   "greeting": {
@@ -859,7 +954,7 @@
     "voiceUnavailable": "This voice message couldn't load.",
     "voiceRetry": "Try again",
     "madeWith": "Made with QR STARR",
-    "referral": "Create your own gift",
+    "referral": "Create your own star",
     "letterLabel": "Message",
     "forYou": "For you",
     "keepsakes": "Keepsakes",

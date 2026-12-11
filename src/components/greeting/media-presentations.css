@@ -1,0 +1,329 @@
+/* ===========================================================================
+ * Premium photo presentations (lib/designs/personal-style.ts
+ * PHOTO_PRESENTATIONS). Same contract as the original mounts (reveal.css):
+ * the picture keeps its own proportions (object-fit: contain, no crop); a
+ * frame only adds paper, metal or light around it. Each frame reserves its
+ * own vertical room (--frame-v) so the framed picture never exceeds the stage.
+ * ======================================================================== */
+.reveal__mount[data-frame] :is(.reveal__photo) {
+  max-height: calc(100cqh - 4.5rem - var(--frame-v, 0rem));
+}
+
+/* ---- Polaroid: white instant-film border, the deep foot, a slight tilt ---- */
+.reveal__mount[data-frame="polaroid"] {
+  --pad: 0.8rem;
+  --frame-v: 3.6rem;
+  padding-bottom: 3.6rem;
+  background: linear-gradient(180deg, #fdfcf8, #f4f1e9);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.08),
+    0 30px 50px -24px rgb(var(--w-shadow, 0 0 0) / 0.65);
+}
+.reveal__mount[data-frame="polaroid"][data-side="l"] {
+  rotate: -2.2deg;
+}
+.reveal__mount[data-frame="polaroid"][data-side="r"] {
+  rotate: 1.8deg;
+}
+.reveal__mount[data-frame="polaroid"] :is(img, video) {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+/* The instant photo develops as it arrives. */
+.reveal__mount[data-frame="polaroid"] .reveal__photo[data-loaded] {
+  animation: mp-develop 2.4s ease-out both;
+}
+@keyframes mp-develop {
+  from {
+    filter: sepia(0.6) brightness(1.35) contrast(0.7) saturate(0.4);
+  }
+  to {
+    filter: none;
+  }
+}
+
+/* ---- Film strip: a strip of cinema film with sprocket holes --------------- */
+.reveal__mount[data-frame="film-strip"] {
+  --pad: 1.55rem 0.7rem;
+  --frame-v: 3.1rem;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(248 240 225 / 0.92) 0 0.2rem, transparent 0.23rem) 0 0.38rem / 0.95rem 0.95rem repeat-x,
+    radial-gradient(circle at 50% 50%, rgb(248 240 225 / 0.92) 0 0.2rem, transparent 0.23rem) 0 calc(100% - 0.38rem) / 0.95rem 0.95rem repeat-x,
+    linear-gradient(180deg, #17120e, #0d0a08);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.05),
+    0 28px 60px -22px rgb(0 0 0 / 0.85);
+}
+.reveal__mount[data-frame="film-strip"] {
+  background-size:
+    0.95rem 0.95rem,
+    0.95rem 0.95rem,
+    auto;
+  background-position:
+    0.2rem 0.38rem,
+    0.2rem calc(100% - 0.38rem),
+    0 0;
+}
+.reveal__mount[data-frame="film-strip"] :is(img, video) {
+  border-radius: 2px;
+}
+.reveal__media:has([data-frame="film-strip"]) {
+  animation: mp-film 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes mp-film {
+  from {
+    opacity: 0;
+    transform: translate3d(14%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Luxury gold frame: a gilded moulding, a linen mat, a bevel ---------- */
+.reveal__mount[data-frame="gold-frame"] {
+  --pad: 1.5rem;
+  --frame-v: 3rem;
+  background:
+    linear-gradient(#f3ecdd, #ebe2cf) padding-box,
+    linear-gradient(135deg, #8a6420 0%, #f3d98f 18%, #b88a35 36%, #fff1c4 50%, #a7782b 66%, #e9c877 82%, #7d5a1c 100%) border-box;
+  border: 0.62rem solid transparent;
+  box-shadow:
+    inset 0 0 0 1px rgb(120 90 40 / 0.35),
+    inset 0 2px 8px rgb(80 60 20 / 0.25),
+    0 2px 3px rgb(0 0 0 / 0.25),
+    0 32px 60px -24px rgb(0 0 0 / 0.75);
+}
+.reveal__mount[data-frame="gold-frame"] :is(img, video) {
+  box-shadow:
+    0 0 0 1px rgb(150 115 55 / 0.55),
+    0 0 0 4px #f6f0e3,
+    0 0 0 5px rgb(150 115 55 / 0.35);
+}
+.reveal__mount[data-frame="gold-frame"]::after {
+  content: "";
+  position: absolute;
+  inset: -0.62rem;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 248 220 / 0.55) 48%, transparent 60%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  animation: mp-sheen 2.6s ease-in-out 0.4s both;
+}
+@keyframes mp-sheen {
+  to {
+    background-position: -40% 0;
+  }
+}
+
+/* ---- Vintage paper: aged cream card, photo corners, a warm cast ----------- */
+.reveal__mount[data-frame="vintage-paper"] {
+  --pad: 1.15rem;
+  --frame-v: 2.4rem;
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 60%, rgb(120 85 40 / 0.18)),
+    var(--cx-paper-tooth, none) 0 0 / 256px 256px,
+    #efe3c8;
+  background-blend-mode: normal, multiply, normal;
+  box-shadow:
+    0 1px 2px rgb(70 50 20 / 0.25),
+    0 26px 50px -22px rgb(40 25 10 / 0.7);
+}
+.reveal__mount[data-frame="vintage-paper"][data-side="l"] {
+  rotate: -1.2deg;
+}
+.reveal__mount[data-frame="vintage-paper"][data-side="r"] {
+  rotate: 1deg;
+}
+.reveal__mount[data-frame="vintage-paper"] :is(img, video) {
+  filter: sepia(0.18) saturate(0.92) contrast(0.98);
+}
+/* Four black photo corners. */
+.reveal__mount[data-frame="vintage-paper"]::before,
+.reveal__mount[data-frame="vintage-paper"]::after {
+  content: "";
+  position: absolute;
+  inset: calc(1.15rem - 0.35rem);
+  pointer-events: none;
+  background:
+    conic-gradient(from 90deg at 0 0, #2a211a 0 25%, transparent 0) 0 0 / 1.3rem 1.3rem no-repeat,
+    conic-gradient(from 180deg at 100% 0, #2a211a 0 25%, transparent 0) 100% 0 / 1.3rem 1.3rem no-repeat;
+  clip-path: polygon(0 0, 1.3rem 0, 0 1.3rem, 0 0, 100% 0, 100% 1.3rem, calc(100% - 1.3rem) 0, 100% 0);
+}
+.reveal__mount[data-frame="vintage-paper"]::before {
+  clip-path: polygon(0 0, 1.3rem 0, 0 1.3rem);
+}
+.reveal__mount[data-frame="vintage-paper"]::after {
+  clip-path: polygon(100% 100%, calc(100% - 1.3rem) 100%, 100% calc(100% - 1.3rem));
+  background: #2a211a;
+}
+.reveal__mount[data-frame="vintage-paper"]::before {
+  background: #2a211a;
+}
+
+/* ---- Editorial: the picture alone, generous margin, a hairline rule ------- */
+.reveal__mount[data-frame="editorial"] {
+  --frame-v: 2rem;
+  padding-bottom: 1.6rem;
+}
+.reveal__mount[data-frame="editorial"] :is(img, video) {
+  box-shadow: 0 24px 50px -30px rgb(var(--w-shadow, 0 0 0) / 0.6);
+}
+.reveal__mount[data-frame="editorial"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0.55rem;
+  width: 2.75rem;
+  height: 1px;
+  background: color-mix(in oklab, var(--w-ink, #222) 55%, transparent);
+}
+
+/* ---- Floating: no mount, a lifted picture breathing in its light ---------- */
+.reveal__mount[data-frame="floating"] {
+  --frame-v: 1.5rem;
+  perspective: 900px;
+}
+.reveal__mount[data-frame="floating"] :is(img, video) {
+  border-radius: 6px;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.12),
+    0 40px 70px -30px rgb(var(--w-shadow, 0 0 0) / 0.75);
+}
+.reveal__mount[data-frame="floating"] .reveal__photo[data-loaded] {
+  animation: mp-float 7s ease-in-out 0.6s infinite alternate;
+}
+@keyframes mp-float {
+  from {
+    transform: translate3d(0, 0, 0) rotateX(0deg);
+  }
+  to {
+    transform: translate3d(0, -0.5rem, 0) rotateX(1.5deg);
+  }
+}
+
+/* ---- Romantic floral frame: a paper mount held by real roses -------------- */
+.reveal__mount[data-frame="floral-frame"] {
+  --pad: 1rem;
+  --frame-v: 3rem;
+  background: var(--cx-paper-tooth, none) 0 0 / 256px 256px, #fbf5ee;
+  background-blend-mode: soft-light, normal;
+  box-shadow:
+    0 1px 2px rgb(var(--w-shadow, 0 0 0) / 0.2),
+    0 26px 50px -22px rgb(var(--w-shadow, 0 0 0) / 0.7);
+  margin: 1.4rem 1.2rem;
+}
+.reveal__mount[data-frame="floral-frame"]::before,
+.reveal__mount[data-frame="floral-frame"]::after {
+  content: "";
+  position: absolute;
+  width: clamp(4.2rem, 26%, 7.5rem);
+  aspect-ratio: 1;
+  background: url(/customer/romantic/rose-360.webp) center / contain no-repeat;
+  filter: drop-shadow(0 8px 10px rgb(60 20 20 / 0.28));
+  pointer-events: none;
+}
+.reveal__mount[data-frame="floral-frame"]::before {
+  left: -1.6rem;
+  top: -1.7rem;
+  rotate: -18deg;
+}
+.reveal__mount[data-frame="floral-frame"]::after {
+  right: -1.5rem;
+  bottom: -1.6rem;
+  width: clamp(3.4rem, 20%, 6rem);
+  background-image: url(/customer/romantic/bud-420.webp);
+  rotate: 24deg;
+}
+
+/* ---- Transitions between media -------------------------------------------- */
+.reveal__media[data-transition="dissolve"] {
+  animation: mp-dissolve 900ms ease-out both;
+}
+.reveal__media[data-transition="zoom"] {
+  animation: mp-zoom 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reveal__media[data-transition="slide"] {
+  animation: mp-film 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes mp-dissolve {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes mp-zoom {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Video: a poster with the world's play button until it is started ----- */
+.mp-video {
+  position: relative;
+  display: block;
+}
+.mp-video__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.28), transparent);
+  cursor: pointer;
+  color: #fff;
+}
+.mp-video__play span {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.45),
+    0 10px 30px rgb(0 0 0 / 0.35);
+  transition: transform 200ms ease;
+}
+.mp-video__play:hover span,
+.mp-video__play:focus-visible span {
+  transform: scale(1.06);
+}
+.mp-video__play:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal__mount[data-frame] *,
+  .reveal__mount[data-frame]::after,
+  .reveal__media {
+    animation: none !important;
+  }
+}
+
+/* The recipient's language choice: discreet, in the corner, only on the opening and the ending. */
+.reveal__lang {
+  opacity: 0.78;
+  transform: scale(0.9);
+  transform-origin: left center;
+  transition: opacity 200ms ease;
+}
+.reveal__lang:hover,
+.reveal__lang:focus-within {
+  opacity: 1;
+}

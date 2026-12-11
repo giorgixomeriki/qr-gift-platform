@@ -21,5 +21,5 @@ export default function PhoneGreeting({
   chrome: React.ReactNode;
   ending: React.ReactNode;
 }) {
-  return <GreetingRenderer key={themeKey} themeKey={themeKey} content={content} mode="recipient" embedded chrome={chrome} referral={ending} />;
+  return <GreetingRenderer key={themeKey} themeKey={themeKey} content={content} mode="recipient" embedded chrome={chrome} referral={ending} premium />;
 }

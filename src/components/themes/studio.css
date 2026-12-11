@@ -1126,3 +1126,26 @@
 .tw:not([data-near]):is([data-cy-art="garden-rose"], [data-cy-art="white-rose"], [data-cy-art="balloons"]) .cy__art {
   background-image: none;
 }
+
+/* Cinematic closing scenes as swatches (design-studio.tsx SceneGlyph). */
+.cy-sw--scene {
+  display: grid;
+  place-items: center;
+  color: #f3d79a;
+  background: radial-gradient(circle at 50% 40%, rgb(255 222 160 / 0.35), transparent 70%), #2a1c1e;
+  border-radius: 50%;
+}
+.cy-sw--scene svg {
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 0 3px rgb(255 214 150 / 0.7));
+}
+.cy-sw--scene[data-kind="butterflies"],
+.cy-sw--scene[data-kind="soft-light"] {
+  color: #fffaf0;
+  background: radial-gradient(circle at 50% 40%, rgb(255 250 236 / 0.5), transparent 70%), #b8ab98;
+}
+.cy-sw--scene[data-kind="balloons"] {
+  color: #f2a7b4;
+  background: radial-gradient(circle at 50% 40%, rgb(255 228 170 / 0.45), transparent 70%), #f4e6d6;
+}

@@ -31,6 +31,9 @@ import { eventsFor, type SoundPlan } from "@/lib/sound/vocabulary";
 import "./reveal.css";
 import "./reveal-signature.css";
 import "./envelope-luxe.css";
+import "./media-presentations.css";
+import { ClosingScene } from "@/components/themes/closing-scenes";
+import { RECOMMENDED_PRESENTATION, WORLD_CLOSING, fontStack, styleVars, type PersonalStyle } from "@/lib/designs/personal-style";
 
 const NO_EMBED: MusicEmbedFlags = { spotify: false, youtube: false };
 
@@ -131,6 +134,7 @@ export function GreetingRenderer({
   openingInterlude,
   sound,
   referral,
+  premium = false,
 }: {
   themeKey: string;
   /** The exact template version to render (a sent greeting's frozen version); latest when omitted. */
@@ -180,6 +184,12 @@ export function GreetingRenderer({
    * by the page) or the landing demo's call to action. Absent = unchanged.
    */
   referral?: React.ReactNode;
+  /**
+   * The premium experience (PREMIUM_EXPERIENCE_SINCE, decided server-side per greeting): each world's
+   * recommended photo presentation and its cinematic closing scene. Greetings activated before it
+   * keep exactly the presentation they were sent with. Absent = unchanged.
+   */
+  premium?: boolean;
 }) {
   const t = useTranslations("greeting");
   const locale = useLocale();
@@ -194,6 +204,12 @@ export function GreetingRenderer({
   const worldKey = letterTemplate?.id ?? template.id;
   const worldVersion = letterTemplate ? letterTemplate.version : template.version;
   const finale = letterTemplate?.spec.finale ?? template.spec.finale;
+  // The sender's personal style (any world): type, ink, alignment, signature, photo presentation.
+  const personal: PersonalStyle | null = content.design?.style ?? null;
+  const letterComposition = letterTemplate?.spec.composition ?? world.composition;
+  const frame = personal?.photo ?? (studio ? design.photos.frame : premium ? RECOMMENDED_PRESENTATION[world.composition] : world.mediaFrame);
+  const transition = studio ? design.photos.transition : premium ? "dissolve" : null;
+  const closingScene = premium && !studio ? WORLD_CLOSING[world.composition] : undefined;
 
   const beats = useMemo<Beat[]>(() => {
     const list: Beat[] = [{ kind: "opening" }];
@@ -354,6 +370,8 @@ export function GreetingRenderer({
   const fontFiles = studio ? TYPE_PAIRS[design.letter.font].files : world.fontFiles;
   preload(fontFiles.latin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   if (locale === "ka") preload(fontFiles.georgian, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  if (personal?.font) preload(fontStack(personal.font).files.latin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  const letterStyle = styleVars(personal, studio ? undefined : (letterTemplate ?? template).spec.palette.card);
   const roomDark = studio ? groundIsDark(design) : template.spec.room.dark;
 
   const isOpening = beat.kind === "opening";
@@ -419,6 +437,7 @@ export function GreetingRenderer({
               themeKey={worldKey}
               version={worldVersion}
               message={content.message}
+              textStyle={personal}
               active
               onFit={(fits) => setLong(!fits)}
               onRest={() => setAtRest(true)}
@@ -426,25 +445,31 @@ export function GreetingRenderer({
             />
             {long ? (
               atRest && (
-                <article className="reveal__letter" tabIndex={0} aria-label={t("letterLabel")} data-testid="greeting-letter">
-                  <Spark className="reveal__letter-mark" />
-                  <p>{content.message}</p>
-                </article>
+                <div className="u-letter contents" style={letterStyle.style as CSSProperties} {...letterStyle.attrs}>
+                  <article className="reveal__letter" tabIndex={0} aria-label={t("letterLabel")} data-testid="greeting-letter" data-length={content.message.length > 380 ? "long" : undefined}>
+                    <Spark className="reveal__letter-mark" />
+                    <p>{content.message}</p>
+                    {personal?.signature && <p className="u-sign">{personal.signature}</p>}
+                  </article>
+                </div>
               )
             ) : (
-              <p className="sr-only">{content.message}</p>
+              <p className="sr-only">
+                {content.message}
+                {personal?.signature ? ` — ${personal.signature}` : ""}
+              </p>
             )}
           </div>
         )}
 
         {beat.kind === "photo" && content.photos[beat.index] && (
-          <MediaFrame key={`photo-${beat.index}`} frame={studio ? design.photos.frame : world.mediaFrame} index={beat.index} testId="greeting-photo-beat">
+          <MediaFrame key={`photo-${beat.index}`} frame={frame} transition={transition} index={beat.index} testId="greeting-photo-beat">
             <Photo url={content.photos[beat.index]!.url} alt={t("photoAlt", { n: beat.index + 1, total: content.photos.length })} />
           </MediaFrame>
         )}
 
         {beat.kind === "video" && content.video && (
-          <MediaFrame key="video" frame={studio ? design.photos.frame : world.mediaFrame} index={0} testId="greeting-video-beat" still>
+          <MediaFrame key="video" frame={frame} transition={transition} index={0} testId="greeting-video-beat" still>
             <Video url={content.video.url} label={t("videoLabel")} onPlay={() => notifyPlayed("video")} />
           </MediaFrame>
         )}
@@ -473,12 +498,14 @@ export function GreetingRenderer({
         {isEnding && (
           <>
             {/* The world fills the first screen exactly as before the closing arrived, so nothing moves when it does. */}
-            <div className="sx-ending-screen">
+            <div className="sx-ending-screen relative">
+              {closingScene && <ClosingScene key={`scene-${runId}`} kind={closingScene} />}
               <div key={`ending-${runId}`} className="reveal__frame" data-testid="greeting-ending-beat" data-finale={finale}>
                 <ThemeWorld
                   themeKey={worldKey}
                   version={worldVersion}
                   message={content.message ?? ""}
+                  textStyle={personal}
                   finale={finale}
                   active
                   onRest={() => setEndingRest(true)}
@@ -496,7 +523,7 @@ export function GreetingRenderer({
                 )}
               </div>
             </div>
-            {endingRest && <RevealClosing ref={closingRef} content={content} onPlayed={notifyPlayed} vintage={(letterTemplate?.spec.composition ?? world.composition) === "keepsake"} musicEmbed={musicEmbed} />}
+            {endingRest && <RevealClosing ref={closingRef} content={content} onPlayed={notifyPlayed} vintage={letterComposition === "keepsake"} musicEmbed={musicEmbed} textStyle={personal} paper={studio ? undefined : (letterTemplate ?? template).spec.palette.card} />}
           </>
         )}
       </div>
@@ -582,9 +609,9 @@ function MotionNotice() {
 }
 
 /** A photo or video, framed the way the world frames media (reveal.css, [data-frame]). */
-function MediaFrame({ frame, index, testId, still = false, children }: { frame: string; index: number; testId: string; still?: boolean; children: React.ReactNode }) {
+function MediaFrame({ frame, transition, index, testId, still = false, children }: { frame: string; transition?: string | null; index: number; testId: string; still?: boolean; children: React.ReactNode }) {
   return (
-    <div className="reveal__media reveal-enter" data-testid={testId}>
+    <div className={`reveal__media ${transition && transition !== "rise" ? "" : "reveal-enter"}`} data-transition={transition ?? undefined} data-testid={testId}>
       <figure className="reveal__mount" data-frame={frame} data-side={still ? undefined : index % 2 === 0 ? "l" : "r"}>
         {children}
       </figure>
@@ -602,6 +629,8 @@ function MediaFrame({ frame, index, testId, still = false, children }: { frame: 
 function Video({ url, label, onPlay }: { url: string; label: string; onPlay: () => void }) {
   const [ratio, setRatio] = useState<number | null>(null);
   const [shown, setShown] = useState(false);
+  const [started, setStarted] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const timer = window.setTimeout(() => setShown(true), 1500);
     return () => window.clearTimeout(timer);
@@ -609,9 +638,11 @@ function Video({ url, label, onPlay }: { url: string; label: string; onPlay: () 
   return (
     <>
       {!(ratio || shown) && <span className="skeleton reveal__photo-skeleton" aria-hidden />}
+      <span className="mp-video">
       <video
+        ref={videoRef}
         src={`${url}#t=0.1`}
-        controls
+        controls={started}
         preload="metadata"
         playsInline
         onPlay={onPlay}
@@ -624,6 +655,26 @@ function Video({ url, label, onPlay }: { url: string; label: string; onPlay: () 
         style={ratio ? ({ "--ar": ratio } as CSSProperties) : undefined}
         data-loaded={ratio || shown || undefined}
       />
+      {!started && (ratio || shown) && (
+        // A poster with the world's play button; the player's own controls appear once it is started (sound only after this tap).
+        <button
+          type="button"
+          className="mp-video__play"
+          aria-label={label}
+          data-testid="greeting-video-play"
+          onClick={() => {
+            setStarted(true);
+            void videoRef.current?.play().catch(() => undefined);
+          }}
+        >
+          <span>
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden fill="currentColor">
+              <path d="M8 5.5v13l11-6.5z" />
+            </svg>
+          </span>
+        </button>
+      )}
+      </span>
     </>
   );
 }

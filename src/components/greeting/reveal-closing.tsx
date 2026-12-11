@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsLinkGift } from "./gift-channel";
+import { styleVars, type PersonalStyle } from "@/lib/designs/personal-style";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { forwardRef, lazy, Suspense } from "react";
 import { useTranslations } from "next-intl";
@@ -36,8 +37,13 @@ export const RevealClosing = forwardRef<
     vintage?: boolean;
     /** The official Spotify embed may be offered (SPOTIFY_EMBED_ENABLED); otherwise link only. */
     musicEmbed?: MusicEmbedFlags;
+    /** The sender's personal style (type, ink, alignment, signature) on the closing letter. */
+    textStyle?: PersonalStyle | null;
+    /** The letter's paper (contrast guard for a chosen ink). */
+    paper?: string;
   }
->(function RevealClosing({ content, onPlayed, vintage = false, musicEmbed = NO_EMBED }, ref) {
+>(function RevealClosing({ content, onPlayed, vintage = false, musicEmbed = NO_EMBED, textStyle, paper }, ref) {
+  const u = styleVars(textStyle, paper);
   const t = useTranslations("greeting");
   const linkGift = useIsLinkGift();
   let n = 0;
@@ -47,12 +53,13 @@ export const RevealClosing = forwardRef<
   return (
     <section ref={ref} className="sx-closing" aria-label={t("toLetter")} data-testid="greeting-closing" tabIndex={-1}>
       {content.message && (
-        <article className={vintage ? "sx-letter sx-letter--vintage" : "sx-letter"} tabIndex={0} aria-label={t("letterLabel")} data-testid="greeting-closing-letter">
+        <article className={`${vintage ? "sx-letter sx-letter--vintage" : "sx-letter"} u-letter`} style={u.style as React.CSSProperties} {...u.attrs} tabIndex={0} aria-label={t("letterLabel")} data-testid="greeting-closing-letter">
           <p className="sx-letter__for">
             <Spark />
             {t("forYou")}
           </p>
           <p className="sx-letter__text">{content.message}</p>
+          {textStyle?.signature && <p className="u-sign">{textStyle.signature}</p>}
         </article>
       )}
 

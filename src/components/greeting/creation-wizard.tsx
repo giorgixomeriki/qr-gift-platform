@@ -53,6 +53,10 @@ export type WizardInitialState = {
   musicEmbed?: MusicEmbedFlags;
   /** MOTION_SOUND_ENABLED (server): the sender's preview plays sound and the Studio offers sound settings. */
   motionSound?: boolean;
+  /** PERSONAL_STYLE_ENABLED (server): every world offers typography, signature and photo presentation. */
+  personalStyle?: boolean;
+  /** PREMIUM_EXPERIENCE_SINCE is set (server): the preview shows the recommended presentation and closing scene. */
+  premium?: boolean;
   priceLabel: string | null;
   /** Whether the configured PaymentProvider is TEST — decided server-side (env.PAYMENTS_PROVIDER), never client-guessable. Gates the dev-only simulate-payment controls in CheckoutStep. */
   isTestPayments: boolean;

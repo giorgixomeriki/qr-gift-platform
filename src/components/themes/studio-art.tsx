@@ -6,6 +6,7 @@ import { cherryPetals, closingDrift, designAttrs, sealFilter, type CustomDesign 
 import { FlowerBurst } from "./flower-burst";
 import { PetalDrift } from "./petal-drift";
 import { useDesign } from "./design-context";
+import { ClosingScene } from "./closing-scenes";
 
 /**
  * The drawn pieces of the "Create Your Own" world (composition `studio`):
@@ -175,5 +176,6 @@ export function ClosingDrift({ design }: { design: CustomDesign }) {
   if (k === "still") return null;
   // Flower Burst follows the opening's petals too: cherry blossoms after a Sakura opening, roses otherwise.
   if (k === "flower-burst") return <FlowerBurst petals={cherryPetals(design) ? "sakura" : "roses"} />;
+  if (k !== "petals" && k !== "sakura" && k !== "rising-lights") return <ClosingScene kind={k} />;
   return <DesignDrift kind={k === "sakura" ? "petals" : k} petals={k === "sakura" ? "sakura" : "roses"} />;
 }

@@ -17,6 +17,7 @@ import {
   ENVELOPE_SHAPES,
   GRADIENT_IDS,
   legibleInk,
+  legacyCompatibleDesign,
   MUSIC_SKINS,
   OPENING_EFFECTS,
   PAPER_BASE,
@@ -33,6 +34,7 @@ import {
   serializeDesign,
   TEXTURE_IDS,
 } from "../src/lib/designs/custom-design";
+import { DEFAULT_STYLE, isDefaultStyle, readableOn, styleVars } from "../src/lib/designs/personal-style";
 import { BACKGROUND_STYLES, CLOSING_STYLES, ENVELOPE_STYLES, LETTER_STYLES, PHOTO_STYLES, SEAL_STYLES } from "../src/lib/designs/studio-styles";
 
 /**
@@ -184,6 +186,23 @@ for (const locale of ["en", "ka"]) {
   const styles = (m as unknown as { styles: Record<string, Record<string, string>> }).styles ?? {};
   const missingStyles = Object.entries(styleGroups).flatMap(([g, ids]) => ids.filter((id) => !styles[g]?.[id]?.trim()).map((id) => `${g}.${id}`));
   check(missingStyles.length === 0, `${locale}: every ready-made style has a name${missingStyles.length ? ` (missing ${missingStyles.join(", ")})` : ""}`);
+}
+
+// ---- Personal style (Premium Product Experience) ---------------------------
+{
+  const withStyle = (style: unknown) => parseDesign({ ...DEFAULT_DESIGN, style });
+  check(withStyle(DEFAULT_STYLE) !== null, "a default personal style validates");
+  check(withStyle({ ...DEFAULT_STYLE, font: "handwriting", size: 1.2, color: "#5a1a2a", align: "center", bold: true, italic: true, signature: "With love, ნინო", photo: "polaroid" }) !== null, "a full personal style validates (KA/EN signature)");
+  check(withStyle({ ...DEFAULT_STYLE, signature: "a\nb" }) === null, "a signature with a line break is rejected");
+  check(withStyle({ ...DEFAULT_STYLE, signature: "x".repeat(41) }) === null, "a signature over 40 characters is rejected");
+  check(withStyle({ ...DEFAULT_STYLE, size: 2 }) === null && withStyle({ ...DEFAULT_STYLE, color: "red" }) === null, "size and colour are bounded/validated");
+  check(withStyle({ ...DEFAULT_STYLE, extra: 1 }) === null, "unknown style keys are rejected (strict)");
+  const premium = parseDesign({ ...DEFAULT_DESIGN, style: DEFAULT_STYLE, photos: { frame: "gold-frame", transition: "zoom" }, closing: { atmosphere: "starlit", animation: "fireworks" } })!;
+  const legacy = legacyCompatibleDesign(premium);
+  check(!("style" in legacy) && legacy.photos.frame === "soft-shadow" && legacy.closing.animation === "gold", "flag off: stored in the previous release's vocabulary");
+  check(closingDrift(premium) === "fireworks" && closingDrift({ ...premium, closing: { ...premium.closing, animation: "butterflies" } }) === "white-butterflies", "closing scenes map to their scene");
+  check(readableOn("#f8efe2", "#fbf7f0") !== "#f8efe2" && readableOn("#5a1a2a", "#fbf7f0") === "#5a1a2a", "a chosen ink is always readable on its paper");
+  check(isDefaultStyle(DEFAULT_STYLE) && Object.keys(styleVars(DEFAULT_STYLE).style).length === 0, "the default style changes nothing");
 }
 
 if (failures) {

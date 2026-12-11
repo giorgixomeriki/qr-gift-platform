@@ -1,6 +1,8 @@
 "use client";
 
 import { useGiftChannel, useIsLinkGift } from "./gift-channel";
+import { PersonalStylePanel } from "./personal-style-panel";
+import type { PersonalStyle } from "@/lib/designs/personal-style";
 import { MarketplaceHandoff } from "./marketplace-handoff";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -150,6 +152,17 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
     [initial.greetingId],
   );
   const isCustom = themeKey === CUSTOM_TEMPLATE_ID;
+  // Personal style (any world): kept in the design document's `style`, saved once the sender pauses.
+  const styleTimer = useRef<number | undefined>(undefined);
+  const changeStyle = useCallback(
+    (style: PersonalStyle) => {
+      const next = { ...design, style };
+      setDesign(next);
+      window.clearTimeout(styleTimer.current);
+      styleTimer.current = window.setTimeout(() => void saveDesign(next), 700);
+    },
+    [design, setDesign, saveDesign],
+  );
   /** Desktop studio: the live world beside the letter (never mounted on phones). */
   const wide = useMediaQuery("(min-width: 1024px)");
 
@@ -247,7 +260,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
     music,
     musicMeta,
     countdown,
-    ...(isCustom && { design, backdrop: backdrop ? { url: backdrop.url } : null }),
+    ...(isCustom ? { design, backdrop: backdrop ? { url: backdrop.url } : null } : initial.personalStyle && design.style ? { design } : {}),
   };
 
   const withDesign = (node: React.ReactNode) => (
@@ -273,6 +286,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
             onContinue={() => goToStep("create")}
             musicEmbed={initial.musicEmbed}
             motionSound={!!initial.motionSound}
+            personalStyle={!!initial.personalStyle}
           />
         </main>
       </SigRoot>,
@@ -313,6 +327,7 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
         priceLabel={initial.priceLabel}
         musicEmbed={initial.musicEmbed}
         motionSound={!!initial.motionSound}
+        premium={!!initial.premium}
         onClose={() => goToStep("preview")}
         onEdit={() => goToStep("create")}
         onCheckout={() => goToStep("checkout")}
@@ -378,9 +393,22 @@ export function SignatureWizard({ initial }: { initial: WizardInitialState }) {
                   onScheduleChange={setSchedule}
                   countdown={countdown}
                   onCountdownChange={setCountdown}
+                  personalize={
+                    initial.personalStyle ? (
+                      <PersonalStylePanel
+                        themeKey={isCustom ? (design.letter.world ?? themeKey) : themeKey}
+                        message={message}
+                        value={design.style}
+                        onChange={changeStyle}
+                        photos={media.content.photos}
+                        ownFont={!isCustom}
+                        preview={!wide}
+                      />
+                    ) : undefined
+                  }
                 />
               </div>
-              {wide && <StudioAside themeKey={themeKey} content={content} />}
+              {wide && <StudioAside themeKey={themeKey} content={content} textStyle={initial.personalStyle ? design.style : undefined} />}
             </div>
           </>
         )}
@@ -526,6 +554,7 @@ function SignatureWatch({
   priceLabel,
   musicEmbed,
   motionSound,
+  premium,
   onClose,
   onEdit,
   onCheckout,
@@ -535,6 +564,7 @@ function SignatureWatch({
   priceLabel: string | null;
   musicEmbed?: MusicEmbedFlags;
   motionSound: boolean;
+  premium: boolean;
   onClose: () => void;
   onEdit: () => void;
   onCheckout: () => void;
@@ -551,6 +581,7 @@ function SignatureWatch({
       content={content}
       mode="preview"
       musicEmbed={musicEmbed}
+      premium={premium}
       openingInterlude={film ? opening : undefined}
       // The sender hears exactly what the recipient will (a new greeting is never legacy).
       sound={resolveSoundPlan({ enabled: motionSound, templateId: themeKey, settings: themeKey === CUSTOM_TEMPLATE_ID ? content.design?.sound : null, legacy: false })}

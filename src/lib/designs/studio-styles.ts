@@ -8,7 +8,8 @@ import type { CustomDesign } from "./custom-design";
  * produces nothing the schema does not already accept.
  */
 type Section<K extends keyof CustomDesign> = Partial<CustomDesign[K]>;
-export type StudioStyle<K extends keyof CustomDesign> = { id: string; group?: string; patch: Section<K> };
+/** `premium`: offered only while PERSONAL_STYLE_ENABLED is on (lib/designs/flag.ts). */
+export type StudioStyle<K extends keyof CustomDesign> = { id: string; group?: string; patch: Section<K>; premium?: boolean };
 
 /** Backgrounds, grouped as the gallery shows them. */
 export const BACKGROUND_STYLES: StudioStyle<"background">[] = [
@@ -78,6 +79,14 @@ export const LETTER_STYLES: StudioStyle<"letter">[] = [
 
 /** Photos: the eight worlds' own mounts, each with its native entrance (reveal.css, sakura-dream.css). */
 export const PHOTO_STYLES: StudioStyle<"photos">[] = [
+  // Premium presentations (media-presentations.css), each with its own transition between media.
+  { id: "polaroid", premium: true, patch: { frame: "polaroid", transition: "rise" } },
+  { id: "film-strip", premium: true, patch: { frame: "film-strip", transition: "slide" } },
+  { id: "gold-frame", premium: true, patch: { frame: "gold-frame", transition: "zoom" } },
+  { id: "vintage-paper", premium: true, patch: { frame: "vintage-paper", transition: "dissolve" } },
+  { id: "editorial", premium: true, patch: { frame: "editorial", transition: "dissolve" } },
+  { id: "floating", premium: true, patch: { frame: "floating", transition: "dissolve" } },
+  { id: "floral-frame", premium: true, patch: { frame: "floral-frame", transition: "rise" } },
   { id: "romantic", patch: { frame: "vellum-mount", transition: "rise" } },
   { id: "luxury-vintage", patch: { frame: "deckle-mount", transition: "rise" } },
   { id: "sakura-dream", patch: { frame: "washi-mount", transition: "rise" } },
@@ -88,6 +97,14 @@ export const PHOTO_STYLES: StudioStyle<"photos">[] = [
 ];
 
 export const CLOSING_STYLES: StudioStyle<"closing">[] = [
+  // Cinematic closing scenes (components/themes/closing-scenes.tsx), one per curated world.
+  { id: "rose-heart", premium: true, patch: { atmosphere: "candlelight", animation: "rose-heart" } },
+  { id: "white-butterflies", premium: true, patch: { atmosphere: "golden-hour", animation: "butterflies" } },
+  { id: "balloons", premium: true, patch: { atmosphere: "festive", animation: "balloons" } },
+  { id: "fireworks", premium: true, patch: { atmosphere: "starlit", animation: "fireworks" } },
+  { id: "light-trails", premium: true, patch: { atmosphere: "golden-hour", animation: "light-trails" } },
+  { id: "antique-light", premium: true, patch: { atmosphere: "candlelight", animation: "antique-light" } },
+  { id: "soft-light", premium: true, patch: { atmosphere: "soft-fade", animation: "soft-light" } },
   { id: "romantic-glow", patch: { atmosphere: "candlelight", animation: "petals" } },
   { id: "dreamy-floral", patch: { atmosphere: "rose-dusk", animation: "petals" } },
   { id: "moonlit-serenity", patch: { atmosphere: "moonlit", animation: "rising-lights" } },
