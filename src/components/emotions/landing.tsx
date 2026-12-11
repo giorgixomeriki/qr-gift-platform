@@ -13,6 +13,7 @@ import { trackFunnel } from "@/lib/analytics-client";
 import type { EmotionsCopy, OccasionKey } from "@/lib/site/emotions";
 import type { StarPageData } from "@/lib/site/star-page";
 import { StarSeal } from "./star-seal";
+import { StardustTrail } from "./stardust-trail";
 
 const DemoGreeting = dynamic(() => import("./demo-greeting"), { ssr: false });
 const HeroFlowerBurst = dynamic(() => import("./hero-flower-burst"), { ssr: false });
@@ -123,6 +124,7 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
 
   return (
     <div className="emo sx" data-testid="emotions-landing">
+      <StardustTrail />
       <section ref={heroRef} className="sx-hero" aria-labelledby="emo-title">
         <div className="sx-sky" aria-hidden>
           <picture>

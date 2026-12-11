@@ -639,3 +639,16 @@ html[lang="ka"] .sx-offer__title { font-size: 1.45rem; line-height: 1.3; }
   .sx-season__text { max-width: none; padding: 1.3rem 1.2rem; }
   .sx-season::before { background: linear-gradient(0deg, rgb(5 8 22 / 0.95) 10%, rgb(5 8 22 / 0.5) 55%, rgb(5 8 22 / 0.1)); }
 }
+
+/* Stardust cursor trail (stardust-trail.tsx): above the page, below dialogs and the opening film. */
+.sx-stardust {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 45;
+  pointer-events: none;
+}
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .sx-stardust { display: none; }
+}
