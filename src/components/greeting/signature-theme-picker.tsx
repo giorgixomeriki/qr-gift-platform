@@ -16,6 +16,7 @@ import { CUSTOM_TEMPLATE_ID, getCollection, getTemplate, restAssets } from "@/li
 import { Palette } from "@phosphor-icons/react/dist/csr/Palette";
 import { useStudioProps } from "@/components/themes/design-context";
 import { roomVars } from "@/lib/templates/room";
+import { takeLandingDesign } from "@/lib/site/landing-design";
 
 /** The curated collection the picker offers, in its order (src/lib/templates/catalog.ts). */
 /** …then "Create your own" (its own tile: the sender designs it in the Design Studio). */
@@ -136,6 +137,13 @@ export function SignatureThemePicker({
     setBeat((b) => b + 1);
     save(key);
   }
+
+  // Arrived from the landing showcase's "Create with this design": choose that design once, exactly as a tap would.
+  useEffect(() => {
+    const wanted = takeLandingDesign();
+    if (wanted && wanted !== CUSTOM_TEMPLATE_ID && ORDER.includes(wanted)) choose(wanted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   /** Watch the chosen world open again (a tap on the hero). */
   function replay() {

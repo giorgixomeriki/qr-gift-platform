@@ -9,21 +9,28 @@ import { X } from "@phosphor-icons/react/dist/ssr/X";
 import { Eye } from "@phosphor-icons/react/dist/ssr/Eye";
 import { ShieldCheck } from "@phosphor-icons/react/dist/ssr/ShieldCheck";
 import { LockKey } from "@phosphor-icons/react/dist/ssr/LockKey";
+import { EnvelopeSimple } from "@phosphor-icons/react/dist/ssr/EnvelopeSimple";
+import { Images } from "@phosphor-icons/react/dist/ssr/Images";
+import { Microphone } from "@phosphor-icons/react/dist/ssr/Microphone";
+import { MusicNotes } from "@phosphor-icons/react/dist/ssr/MusicNotes";
+import { LinkSimple } from "@phosphor-icons/react/dist/ssr/LinkSimple";
+import { QrCode } from "@phosphor-icons/react/dist/ssr/QrCode";
 import { trackFunnel } from "@/lib/analytics-client";
 import type { EmotionsCopy, OccasionKey } from "@/lib/site/emotions";
 import type { StarPageData } from "@/lib/site/star-page";
-import { StarSeal } from "./star-seal";
+import { rememberLandingDesign } from "@/lib/site/landing-design";
 import { StardustTrail } from "./stardust-trail";
+import { HeroShowcase, SAMPLE_VIDEO, SAMPLE_VOICE } from "./hero-showcase";
 
 const DemoGreeting = dynamic(() => import("./demo-greeting"), { ssr: false });
-const HeroFlowerBurst = dynamic(() => import("./hero-flower-burst"), { ssr: false });
 
-/** ms into the hero envelope's CSS timeline (star-seal.tsx / star.css) when the wax seal breaks: the flowers burst from there. */
-const SEAL_BREAK_MS = 1100;
+/** The hero's six "what it can hold" lines, in copy order. */
+const FEATURE_ICONS = [EnvelopeSimple, Images, Microphone, MusicNotes, LinkSimple, QrCode];
 
 type Locale = "ka" | "en";
 type Theme = "romantic" | "birthday" | "wedding" | "celebration" | "elegant" | "minimal" | "luxury-vintage" | "sakura-dream";
-type Demo = { theme: string; occasion: OccasionKey; message?: string };
+/** `showcase`: opened from the hero phone — the Flower Burst film and the sample video and voice, like the phone itself. */
+type Demo = { theme: string; occasion: OccasionKey; message?: string; showcase?: boolean };
 
 /** "in lari" etc. for the Georgian charge note. */
 const KA_CURRENCY_IN: Record<string, string> = { GEL: "ლარში", USD: "აშშ დოლარში", EUR: "ევროში" };
@@ -65,26 +72,15 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
   const { locale, createHref, price, occasions, links, gallery } = data;
   const [occasion, setOccasion] = useState<OccasionKey | null>(defaultOccasion ?? null);
   const [demo, setDemo] = useState<Demo | null>(null);
-  const [burstAt, setBurstAt] = useState<number | null>(null);
   const heroRef = useRef<HTMLElement>(null);
   const chosen = occasions.find((o) => o.key === occasion) ?? null;
-  const heroTheme = season ? "elegant" : "romantic";
+  const [design, setDesign] = useState<string>(season ? "elegant" : "romantic");
+  /** Set once the visitor picks a design in the showcase: the hero's main CTA then carries it to the editor. */
+  const [picked, setPicked] = useState(false);
 
   useEffect(() => {
     trackFunnel({ eventType: "LANDING_VIEWED", surface: "emotions", locale });
   }, [locale]);
-
-  // When the hero envelope's seal breaks, the production Flower Burst film plays over it — once per page view, only
-  // when the hero is on screen and never with reduced motion (the envelope then simply rests open). The CSS opening
-  // starts at first paint, before hydration, so the break time is read from the flap animation's own clock.
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || window.scrollY > 200) return;
-    const flap = heroRef.current?.querySelector(".sx-env__flap");
-    const anim = flap?.getAnimations()[0];
-    const elapsed = typeof anim?.currentTime === "number" ? anim.currentTime : 0; // ms since first paint (includes the animation delay)
-    if (elapsed > SEAL_BREAK_MS + 600) return; // landed late (e.g. back navigation): the envelope is already open
-    setBurstAt(performance.now() + Math.max(0, SEAL_BREAK_MS - elapsed));
-  }, []);
 
   // Pointer parallax (fine pointers only, never with reduced motion): one rAF per frame, two CSS variables.
   useEffect(() => {
@@ -117,7 +113,9 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
 
   const priceLine = price ? copy.hero.priceLine.replace("{price}", price.label) : copy.hero.priceUnavailable;
   const demoOccasion = occasions.find((o) => o.key === demo?.occasion);
-  const playHero = () => openDemo({ theme: chosen?.themes[0] ?? heroTheme, occasion: chosen?.key ?? (season ? "newyear" : "love") });
+  const occasionOf = (id: string): OccasionKey => (season ? "newyear" : (occasions.find((o) => o.themes[0] === id) ?? occasions.find((o) => o.themes.includes(id)))?.key ?? "love");
+  const photoFor = (id: string) => occasions.find((o) => o.key === occasionOf(id))?.photo || null;
+  const playHero = (id: string = design) => openDemo({ theme: id, occasion: occasionOf(id), message: tt(`${id}.sample`), showcase: true });
   const faq = season ? [...season.faq, ...copy.faq.items] : copy.faq.items;
   const shown = chosen ? gallery.filter((id) => chosen.themes.includes(id)) : gallery;
   const occasionFor = (id: string): OccasionKey => occasions.find((o) => o.themes[0] === id)?.key ?? chosen?.key ?? "love";
@@ -149,24 +147,52 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
             {season?.title ?? copy.hero.title}
           </h1>
           <p className="sx-lead">{season?.lead ?? copy.hero.lead}</p>
+          <ul className="sx-feats" aria-label={copy.hero.featuresLabel} data-testid="hero-features">
+            {copy.hero.features.map((f, i) => {
+              const Icon = FEATURE_ICONS[i] ?? EnvelopeSimple;
+              return (
+                <li key={f}>
+                  <Icon size={18} weight="light" aria-hidden />
+                  {f}
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <div className="sx-hero__visual">
-          <StarSeal theme={heroTheme} locale={locale} caption={copy.hero.cardCaption} onPlay={playHero} />
+          <HeroShowcase
+            copy={copy}
+            locale={locale}
+            designs={gallery}
+            design={design}
+            onDesign={(id) => {
+              setDesign(id);
+              setPicked(true);
+            }}
+            photoFor={photoFor}
+            createHref={createHref}
+            onFullscreen={playHero}
+          />
         </div>
         <div className="sx-hero__actions">
           <div className="sx-ctas">
-            <a className="sx-btn sx-btn--gold" href={createHref} data-testid="emotions-create">
+            <a className="sx-btn sx-btn--gold" href={createHref} data-testid="emotions-create" onClick={() => picked && rememberLandingDesign(design)}>
               {copy.hero.create}
               <ArrowRight size={17} weight="bold" aria-hidden />
             </a>
-            <button type="button" className="sx-btn sx-btn--ghost" onClick={playHero} data-testid="emotions-demo">
+            <button type="button" className="sx-btn sx-btn--ghost" onClick={() => playHero()} data-testid="emotions-demo">
               <Play size={15} weight="fill" aria-hidden />
               {copy.hero.demo}
             </button>
           </div>
-          <p className="sx-price" data-testid="emotions-price" data-currency={price?.currency}>
-            {priceLine}
+          <p className="sx-price sx-price--hero" data-testid="emotions-price" data-currency={price?.currency}>
+            {price ? copy.hero.priceOnce.replace("{price}", price.label) : copy.hero.priceUnavailable}
           </p>
+          <ul className="sx-badges">
+            {copy.hero.badges.map((b) => (
+              <li key={b}>{b.replace("{count}", String(gallery.length))}</li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -369,8 +395,6 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
         </p>
       </section>
 
-      {burstAt !== null && !demo && <HeroFlowerBurst theme={heroTheme} pressAt={burstAt} />}
-
       {demo && (
         <DemoLayer
           copy={copy}
@@ -379,6 +403,7 @@ export function EmotionsLanding({ copy, data, season, defaultOccasion }: { copy:
           theme={demo.theme}
           message={demo.message ?? copy.samples[demo.occasion]}
           photo={demoOccasion?.photo || null}
+          showcase={!!demo.showcase}
           onClose={() => setDemo(null)}
         />
       )}
@@ -393,6 +418,7 @@ function DemoLayer({
   theme,
   message,
   photo,
+  showcase,
   onClose,
 }: {
   copy: EmotionsCopy;
@@ -401,6 +427,7 @@ function DemoLayer({
   theme: string;
   message: string;
   photo: string | null;
+  showcase: boolean;
   onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -433,10 +460,18 @@ function DemoLayer({
         themeKey={theme}
         message={message}
         photo={photo}
+        {...(showcase && { film: "F" as const, palette: theme === "sakura-dream" ? ("sakura" as const) : ("roses" as const), video: SAMPLE_VIDEO, audio: SAMPLE_VOICE })}
         ending={
           <div className="emo-demo__end" data-testid="emotions-demo-end">
             <span>{copy.demo.sampleNote}</span>
-            <a href={createHref} className="emo-btn emo-btn--gold emo-btn--sm" onClick={() => trackFunnel({ eventType: "REFERRAL_CLICKED", surface: "demo", locale })}>
+            <a
+              href={createHref}
+              className="emo-btn emo-btn--gold emo-btn--sm"
+              onClick={() => {
+                rememberLandingDesign(theme);
+                trackFunnel({ eventType: "REFERRAL_CLICKED", surface: "demo", locale });
+              }}
+            >
               {copy.demo.createOwn}
               <ArrowRight size={14} weight="bold" aria-hidden />
             </a>
