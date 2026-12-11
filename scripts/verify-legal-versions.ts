@@ -174,6 +174,10 @@ async function main() {
     const short = M.parseMerchantInfo({ ...base, LEGAL_EFFECTIVE_DATE: "2026-11-27", LEGAL_EFFECTIVE_DATE_TERMS: "2026-12-07", LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE: "2026-12-21" });
     check("E5. A privacy change date < T0 + 15 (14 full days) is refused, loudly", short.values.privacyNextEffectiveDate === null && short.invalid.some((i) => i.env === "LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE"), short.invalid);
     check("E6. T0 + 15 exactly is accepted", two.values.privacyNextEffectiveDate === "2026-12-22");
+    const later = M.parseMerchantInfo({ ...base, LEGAL_EFFECTIVE_DATE: "2026-11-27", LEGAL_EFFECTIVE_DATE_TERMS: "2026-12-12", LEGAL_EFFECTIVE_DATE_REFUNDS: "2026-12-12", LEGAL_EFFECTIVE_DATE_PRIVACY: "2026-12-04", LEGAL_PRIVACY_NOTICE_DATE: "2026-12-04", LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE: "2026-12-19" });
+    check("E6b. A later terms release keeps the announcement anchored to its own publication date", later.values.privacyNextEffectiveDate === "2026-12-19" && later.invalid.length === 0 && M.effectiveDateOf(later, "terms") === "2026-12-12", later.invalid);
+    const laterShort = M.parseMerchantInfo({ ...base, LEGAL_EFFECTIVE_DATE_TERMS: "2026-12-12", LEGAL_PRIVACY_NOTICE_DATE: "2026-12-10", LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE: "2026-12-19" });
+    check("E6c. The notice anchor still enforces 14 full days", laterShort.values.privacyNextEffectiveDate === null);
     check("E7. Impossible calendar dates are refused", M.parseMerchantInfo({ LEGAL_EFFECTIVE_DATE_TERMS: "2026-02-30" }).values.termsEffectiveDate === null);
     const kaPriv = V.policyText("privacy", "ka", two);
     const enPriv = V.policyText("privacy", "en", two);

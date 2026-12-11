@@ -112,6 +112,9 @@ export const MERCHANT_FIELDS = {
   termsEffectiveDate: { env: "LEGAL_EFFECTIVE_DATE_TERMS", required: false, schema: isoDate, describe: "Terms and conditions effective date (YYYY-MM-DD); unset = LEGAL_EFFECTIVE_DATE" },
   privacyEffectiveDate: { env: "LEGAL_EFFECTIVE_DATE_PRIVACY", required: false, schema: isoDate, describe: "Privacy policy effective date (YYYY-MM-DD); unset = LEGAL_EFFECTIVE_DATE" },
   refundsEffectiveDate: { env: "LEGAL_EFFECTIVE_DATE_REFUNDS", required: false, schema: isoDate, describe: "Delivery and refunds policy effective date (YYYY-MM-DD); unset = LEGAL_EFFECTIVE_DATE" },
+  // The date the announcement of the next privacy change was first published (its T0). Unset = the terms
+  // date, as before. Needed once a later terms release moves the terms date past the announcement date.
+  privacyNoticeDate: { env: "LEGAL_PRIVACY_NOTICE_DATE", required: false, schema: isoDate, describe: "Date the announced privacy change was first published (YYYY-MM-DD); unset = the terms date" },
   privacyNextEffectiveDate: {
     env: "LEGAL_PRIVACY_NEXT_EFFECTIVE_DATE",
     required: false,
@@ -182,10 +185,10 @@ export function parseMerchantInfo(env: Record<string, string | undefined>): Merc
   // the terms date of the release that publishes the announcement (T0). Refused loudly (listed in `invalid`),
   // never shortened silently; the announcement then is not shown and the policies do not read as in effect.
   const next = values.privacyNextEffectiveDate;
-  const t0 = values.termsEffectiveDate ?? values.legalEffectiveDate;
+  const t0 = values.privacyNoticeDate ?? values.termsEffectiveDate ?? values.legalEffectiveDate;
   if (next !== null && t0 !== null && next < addCalendarDays(t0, PRIVACY_NOTICE_MIN_DAYS)) {
     values.privacyNextEffectiveDate = null;
-    invalid.push({ field: "privacyNextEffectiveDate", env: MERCHANT_FIELDS.privacyNextEffectiveDate.env, reason: `must be on or after ${addCalendarDays(t0, PRIVACY_NOTICE_MIN_DAYS)} (terms date + ${PRIVACY_NOTICE_MIN_DAYS} days)` });
+    invalid.push({ field: "privacyNextEffectiveDate", env: MERCHANT_FIELDS.privacyNextEffectiveDate.env, reason: `must be on or after ${addCalendarDays(t0, PRIVACY_NOTICE_MIN_DAYS)} (notice/terms date + ${PRIVACY_NOTICE_MIN_DAYS} days)` });
   }
 
   const withheld: MerchantField[] = [];

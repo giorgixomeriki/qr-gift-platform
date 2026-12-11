@@ -417,7 +417,7 @@
         "id": "what-you-buy",
         "title": "What you buy",
         "blocks": [
-          { "type": "p", "text": "The activation fee makes your digital greeting available on one QR Starr card, or, for an online greeting, through its private link and QR code. The amount is shown before you pay, in Georgian lari (GEL) or, for an online greeting, in the currency you choose (GEL, USD or EUR). A refund is made in the currency and amount of the original payment. See [Pricing](/pricing)." }
+          { "type": "p", "text": "The activation fee makes your digital greeting available on one QR Starr card, or, for an online greeting, through its private link and QR code. The amount is shown before you pay, in Georgian lari (GEL) or, for an online greeting, in the currency you choose (GEL, USD or EUR). See [Pricing](/pricing)." }
         ]
       },
       {
