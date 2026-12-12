@@ -181,12 +181,13 @@ async function main() {
     check("E7. Impossible calendar dates are refused", M.parseMerchantInfo({ LEGAL_EFFECTIVE_DATE_TERMS: "2026-02-30" }).values.termsEffectiveDate === null);
     const kaPriv = V.policyText("privacy", "ka", two);
     const enPriv = V.policyText("privacy", "en", two);
-    const announcing = /^Planned changes:/m.test(enPriv);
+    // The env-dated announcement only; the private sender page notice carries its own fixed date (docs/sender-access).
+    const announcing = /^Planned changes: (?!private sender page)/m.test(enPriv);
     if (announcing) {
       check("E8. The announcement shows the env date in both languages", enPriv.includes("22 December 2026") && kaPriv.includes(M.formatLegalDate("2026-12-22", "ka")));
       const unset = M.parseMerchantInfo({ ...base, LEGAL_EFFECTIVE_DATE: "2026-11-27", LEGAL_EFFECTIVE_DATE_TERMS: "2026-12-07" });
       const r = R.legalReadiness(unset, at("2026-12-08"), R.finalizedCopyForTesting());
-      check("E9. Announcement without its date: never published undated, policies not in effect (fail closed)", !/^Planned changes:/m.test(V.policyText("privacy", "en", unset)) && !/^დაგეგმილი ცვლილებები:/m.test(V.policyText("privacy", "ka", unset)) && !r.ready && r.problems.some((p) => p.kind === "missing_merchant_detail"), r.problems);
+      check("E9. Announcement without its date: never published undated, policies not in effect (fail closed)", !/^Planned changes: (?!private sender page)/m.test(V.policyText("privacy", "en", unset)) && !/^დაგეგმილი ცვლილებები: (?!გამგზავნის პირადი გვერდი)/m.test(V.policyText("privacy", "ka", unset)) && !r.ready && r.problems.some((p) => p.kind === "missing_merchant_detail"), r.problems);
       check("E10. With the date set, the same package is ready", R.legalReadiness(two, at("2026-12-08"), R.finalizedCopyForTesting()).ready);
     } else console.log("  (E8–E10 skipped: copy is past step 2, no announcement)");
   }
