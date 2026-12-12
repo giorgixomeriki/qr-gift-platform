@@ -9,7 +9,7 @@
  *
  * Without --send it only lists what would go out. Needs for --send:
  * SENDER_TEST_TO, PARTNER_EMAIL_TRANSPORT=resend, RESEND_API_KEY,
- * PARTNER_EMAIL_FROM. DATABASE_URL must be a local database (daily-limit
+ * PARTNER_EMAIL_FROM, SENDER_EMAIL_FROM. DATABASE_URL must be a local database (daily-limit
  * counter only). The links are random and open nothing; no greeting is used.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -49,12 +49,13 @@ async function main() {
     ]),
     ...[...notes.values()].map((m, i): [string, () => Promise<void>] => {
       const live = (s: string) => s.replace(/http:\/\/localhost:\d+/g, "https://qrapp.ge");
-      return [m.subject, () => sendEmail({ ...m, to, text: live(m.text), html: live(m.html), idempotencyKey: `sender-test-${stamp}-${i}` })];
+      return [m.subject, () => sendEmail({ ...m, to, from: process.env.SENDER_EMAIL_FROM, text: live(m.text), html: live(m.html), idempotencyKey: `sender-test-${stamp}-${i}` })];
     }),
   ];
   if (!send) return console.log(`dry run, nothing sent. ${jobs.length} emails:\n- ${jobs.map(([n]) => n).join("\n- ")}`);
   if (!/^[^\s@]+@[^\s@]+$/.test(to)) throw new Error("SENDER_TEST_TO is required");
   if (process.env.PARTNER_EMAIL_TRANSPORT !== "resend") throw new Error("PARTNER_EMAIL_TRANSPORT=resend is required");
+  if (!process.env.SENDER_EMAIL_FROM) throw new Error("SENDER_EMAIL_FROM is required");
   for (const [name, job] of jobs) {
     await job();
     console.log(`accepted by Resend: ${name}`);

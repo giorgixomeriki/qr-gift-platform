@@ -203,6 +203,9 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   // Verified sender, e.g. "QR STARR <partners@qrapp.ge>".
   PARTNER_EMAIL_FROM: z.string().min(3).optional(),
+  // Customer notifications (lib/greetings/sender-email.ts) have their own
+  // address; without it they stay off rather than use the partner one.
+  SENDER_EMAIL_FROM: z.string().min(3).optional(),
   PARTNER_EMAIL_LOG_FILE: z.string().min(1).optional(),
   // Hours an emailed activation / reset link stays valid (1-168).
   PARTNER_INVITE_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(72),

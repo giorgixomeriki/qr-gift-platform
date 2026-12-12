@@ -4,6 +4,8 @@ import { env } from "@/lib/env";
 
 export type OutgoingEmail = {
   to: string;
+  /** Sender address; unset = PARTNER_EMAIL_FROM (partner emails). */
+  from?: string;
   subject: string;
   text: string;
   html: string;
@@ -74,7 +76,7 @@ async function sendViaResend(message: OutgoingEmail): Promise<void> {
         "Idempotency-Key": message.idempotencyKey,
       },
       body: JSON.stringify({
-        from: env.PARTNER_EMAIL_FROM,
+        from: message.from ?? env.PARTNER_EMAIL_FROM,
         to: [message.to],
         subject: message.subject,
         text: message.text,

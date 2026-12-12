@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomInt } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { withPublicContext } from "@/db/client";
+import { env } from "@/lib/env";
 import { hashEditToken } from "@/lib/security/edit-token";
 import { emailDeliveryConfigured, sendEmail, type OutgoingEmail } from "@/lib/notify/email";
 import { enforceRateLimit, RateLimitedError } from "@/lib/rate-limit";
@@ -12,8 +13,8 @@ import enMessages from "@/messages/en.json";
 
 /**
  * Optional emails to a greeting's sender, over the same Resend transport as
- * the partner emails. OFF unless SENDER_EMAIL_ENABLED=1 as well as
- * SENDER_ACCESS_ENABLED=1 — the published privacy policy must describe these
+ * the partner emails but from SENDER_EMAIL_FROM. OFF unless that is set and
+ * SENDER_EMAIL_ENABLED=1 as well as SENDER_ACCESS_ENABLED=1 — the published privacy policy must describe these
  * emails before it is switched on.
  *
  * Three messages only: a verification code, the sender's own private link
@@ -21,7 +22,7 @@ import enMessages from "@/messages/en.json";
  * ever contains the greeting, the reaction or the reply.
  */
 export function senderEmailEnabled(): boolean {
-  return senderAccessEnabled() && process.env.SENDER_EMAIL_ENABLED === "1" && emailDeliveryConfigured();
+  return senderAccessEnabled() && process.env.SENDER_EMAIL_ENABLED === "1" && emailDeliveryConfigured() && env.SENDER_EMAIL_FROM !== undefined;
 }
 
 type EmailLocale = "ka" | "en";
@@ -64,7 +65,7 @@ ${code ? `<p style="margin:0 0 20px;font-size:30px;letter-spacing:8px;color:#f5d
   }
 <p style="margin:0;font-size:13px;color:#b9bdd0">${escapeHtml(footer)}</p>
 </div></body></html>`;
-  return { to, subject: copy.subject, text, html, idempotencyKey: key, headers: { "X-Entity-Ref-ID": key } };
+  return { to, from: env.SENDER_EMAIL_FROM, subject: copy.subject, text, html, idempotencyKey: key, headers: { "X-Entity-Ref-ID": key } };
 }
 
 export async function sendVerificationCode(to: string, locale: EmailLocale, code: string): Promise<void> {
