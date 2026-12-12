@@ -35,10 +35,26 @@ export async function generateQrSvg(publicToken: string): Promise<string> {
   });
 }
 
-export async function generateQrPng(publicToken: string): Promise<Buffer> {
+export async function generateQrPng(publicToken: string, width = 512): Promise<Buffer> {
   return QRCode.toBuffer(publicQrUrl(publicToken), {
     type: "png",
     ...RELIABLE_QR_OPTIONS,
-    width: 512,
+    width,
+    // Pure black on pure white: the highest contrast any scanner can get.
+    color: { dark: "#000000ff", light: "#ffffffff" },
   });
+}
+
+/**
+ * The same code as a module matrix (without quiet zone), for drawing it as
+ * vector squares into the printable PDF card — same URL, same Q level, so
+ * every format a buyer downloads is the identical code. The caller must keep
+ * a light margin of at least QR_QUIET_ZONE_MODULES around it.
+ */
+export const QR_QUIET_ZONE_MODULES = RELIABLE_QR_OPTIONS.margin;
+
+export function generateQrMatrix(publicToken: string): { size: number; isDark: (row: number, col: number) => boolean } {
+  const qr = QRCode.create(publicQrUrl(publicToken), { errorCorrectionLevel: RELIABLE_QR_OPTIONS.errorCorrectionLevel });
+  const { size, data } = qr.modules;
+  return { size, isDark: (row, col) => data[row * size + col] === 1 };
 }

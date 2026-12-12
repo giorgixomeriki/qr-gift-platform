@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { qrBatches, qrCodes } from "@/db/schema";
 import { generatePublicToken } from "@/lib/security/public-token";
@@ -83,11 +83,12 @@ export async function getQrBatch(tx: Tx, batchId: string) {
 }
 
 export async function listQrCodesForBatch(tx: Tx, batchId: string) {
-  return tx.select().from(qrCodes).where(eq(qrCodes.batchId, batchId)).orderBy(qrCodes.createdAt);
+  // Cards removed with a deleted partner (migrations/0041) are never listed, exported or printed.
+  return tx.select().from(qrCodes).where(and(eq(qrCodes.batchId, batchId), isNull(qrCodes.deletedAt))).orderBy(qrCodes.createdAt);
 }
 
 export async function listQrCodesForPartner(tx: Tx, partnerId: string) {
-  return tx.select().from(qrCodes).where(eq(qrCodes.partnerId, partnerId)).orderBy(qrCodes.createdAt);
+  return tx.select().from(qrCodes).where(and(eq(qrCodes.partnerId, partnerId), isNull(qrCodes.deletedAt))).orderBy(qrCodes.createdAt);
 }
 
 export async function getQrCodeById(tx: Tx, qrCodeId: string) {

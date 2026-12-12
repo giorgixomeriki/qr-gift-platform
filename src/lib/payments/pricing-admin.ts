@@ -64,11 +64,18 @@ async function lockPartner(tx: Tx, partnerId: string) {
   return partner;
 }
 
+/**
+ * Admin pricing manages GEL activation prices only (default + partner
+ * overrides). The online USD/EUR rows (migrations/0042) are owner-approved
+ * data and are never read, replaced or deactivated from these screens.
+ */
+const ADMIN_PRICE_CURRENCY = "GEL";
+
 async function activeDefaultPrice(tx: Tx, productId: string) {
   const [row] = await tx
     .select()
     .from(prices)
-    .where(and(eq(prices.productId, productId), isNull(prices.partnerId), eq(prices.active, true)))
+    .where(and(eq(prices.productId, productId), isNull(prices.partnerId), eq(prices.active, true), eq(prices.currency, ADMIN_PRICE_CURRENCY)))
     .limit(1);
   return row ?? null;
 }
@@ -77,7 +84,7 @@ async function activePartnerPrice(tx: Tx, productId: string, partnerId: string) 
   const [row] = await tx
     .select()
     .from(prices)
-    .where(and(eq(prices.productId, productId), eq(prices.partnerId, partnerId), eq(prices.active, true)))
+    .where(and(eq(prices.productId, productId), eq(prices.partnerId, partnerId), eq(prices.active, true), eq(prices.currency, ADMIN_PRICE_CURRENCY)))
     .limit(1);
   return row ?? null;
 }
@@ -133,7 +140,7 @@ export async function listPartnerPriceOverrides(tx: Tx): Promise<Map<string, num
   const rows = await tx
     .select({ partnerId: prices.partnerId, amountMinor: prices.amountMinor })
     .from(prices)
-    .where(and(eq(prices.productId, product.id), eq(prices.active, true), sql`${prices.partnerId} is not null`));
+    .where(and(eq(prices.productId, product.id), eq(prices.active, true), eq(prices.currency, ADMIN_PRICE_CURRENCY), sql`${prices.partnerId} is not null`));
   return new Map(rows.map((r) => [r.partnerId!, r.amountMinor]));
 }
 
@@ -215,7 +222,7 @@ export async function setPartnerPrice(
   input: { amountMinor: number | null; expectedAmountMinor: number | null },
 ): Promise<PricingChangeResult> {
   await assertAdminTx(tx);
-  const partner = await lockPartner(tx, partnerId);
+  await lockPartner(tx, partnerId); // row lock + existence check; the price currency is always GEL
   const product = await getDefaultProduct(tx);
   const current = await activePartnerPrice(tx, product.id, partnerId);
   const oldValue = current?.amountMinor ?? null;
@@ -229,7 +236,7 @@ export async function setPartnerPrice(
   if (input.amountMinor !== null) {
     const [created] = await tx
       .insert(prices)
-      .values({ productId: product.id, partnerId, currency: partner.currency, amountMinor: input.amountMinor })
+      .values({ productId: product.id, partnerId, currency: ADMIN_PRICE_CURRENCY, amountMinor: input.amountMinor })
       .returning({ id: prices.id });
     newPriceId = created!.id;
   }
@@ -240,7 +247,7 @@ export async function setPartnerPrice(
     action: input.amountMinor === null ? "PRICING_PARTNER_PRICE_CLEARED" : "PRICING_PARTNER_PRICE_SET",
     targetType: "partner",
     targetId: partnerId,
-    metadata: { productKey: product.key, currency: partner.currency, oldValue, newValue: input.amountMinor, oldPriceId: current?.id ?? null, newPriceId },
+    metadata: { productKey: product.key, currency: ADMIN_PRICE_CURRENCY, oldValue, newValue: input.amountMinor, oldPriceId: current?.id ?? null, newPriceId },
   });
   return { changed: true };
 }

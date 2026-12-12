@@ -154,6 +154,10 @@
   mix-blend-mode: soft-light;
   opacity: 0.6;
 }
+/* No fixed headline in any world: the slot stays in the DOM for the scenes, never shown. */
+.tw .tw__opening[hidden] {
+  display: none !important;
+}
 .tw__opening,
 .tw__message {
   margin: 0;
@@ -232,7 +236,7 @@
 }
 .tw--quiet-light .tw__card {
   left: 14cqw;
-  top: 47cqw;
+  top: 34cqw;
   width: 72cqw;
   height: 66cqw;
   rotate: -2.5deg;
@@ -400,7 +404,7 @@
 }
 .tw--paper-party .tw__card {
   right: 7cqw;
-  bottom: 9cqw;
+  bottom: 30cqw;
   width: 60cqw;
   padding: 6cqw 6cqw 7cqw;
   rotate: 3deg;
@@ -522,21 +526,21 @@
   position: absolute;
   left: 12cqw;
   right: 12cqw;
-  top: 72cqw;
+  top: 48cqw;
   text-align: center;
-  color: var(--w-ink-soft);
-  font-size: 4.5cqw;
+  color: var(--w-ink);
+  font-size: 4.9cqw;
   line-height: 1.5;
   font-weight: 400;
 }
 :lang(ka) .tw--vellum .tw__message {
-  font-size: 4.3cqw;
+  font-size: 4.6cqw;
   /* 300 broke up at phone size (~11px). */
   font-weight: 380;
 }
 .tw--vellum .tw__mark {
   left: calc(50% - 1.4cqw);
-  top: 66cqw;
+  top: 42cqw;
   width: 2.8cqw;
   color: var(--w-accent);
 }
@@ -656,7 +660,7 @@
 }
 .tw--signal .tw__card {
   right: 7cqw;
-  bottom: 10cqw;
+  bottom: 32cqw;
   width: 54cqw;
   padding: 6cqw 6cqw 8cqw;
   rotate: -3deg;
@@ -773,11 +777,9 @@
   position: absolute;
   left: 8cqw;
   right: 8cqw;
-  top: 50cqw;
-  padding-top: 5cqw;
-  border-top: 1px solid color-mix(in oklab, var(--w-ink) 28%, transparent);
-  color: var(--w-ink-soft);
-  font-size: 4.3cqw;
+  top: 43cqw;
+  color: var(--w-ink);
+  font-size: 4.8cqw;
   line-height: 1.5;
   font-weight: 400;
 }
@@ -891,7 +893,7 @@
   position: absolute;
   left: 10cqw;
   right: 10cqw;
-  top: 34cqw;
+  top: 24cqw;
   color: var(--w-ink);
   font-size: 11cqw;
   line-height: 1.06;
@@ -907,7 +909,7 @@
 .tw__point {
   position: absolute;
   left: 4.4cqw;
-  top: 38.6cqw;
+  top: 28.6cqw;
   width: 2cqw;
   aspect-ratio: 1;
   border-radius: 999px;
@@ -1140,3 +1142,540 @@
     display: block;
   }
 }
+
+/* ===========================================================================
+ * Luxury Vintage — "The keepsake letter" (composition `keepsake`).
+ * An antique letter on parchment, framed in a gold vine border from
+ * Mergenthaler Linotype's 1922 border proofs (public domain), with a
+ * Redouté rose (Les Roses, 1817–24; Cleveland Museum of Art, CC0) printed
+ * into the page, sealed in wax. Fibre: ambientCG Paper006 (CC0). Type:
+ * IM Fell English (Igino Marini, OFL) with a Pinyon Script hand (OFL);
+ * Georgian in the serif worlds' Noto Serif Georgian. Licences:
+ * public/customer/LICENSES.md, public/fonts/themes/OFL-*.txt.
+ * ======================================================================== */
+@font-face {
+  font-family: "QS Vintage";
+  font-weight: 300 500;
+  font-display: fallback;
+  src: url(/fonts/themes/im-fell-english-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BE, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "QS Vintage Script";
+  font-weight: 300 500;
+  font-display: fallback;
+  src: url(/fonts/themes/pinyon-script-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BE, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+.tw--keepsake {
+  --parchment-fibre: image-set(url(/customer/vintage/parchment-fibre-512.avif) type("image/avif"), url(/customer/vintage/parchment-fibre-512.webp) type("image/webp"));
+  --vine-h: image-set(url(/customer/vintage/linotype-vine-h.avif) type("image/avif"), url(/customer/vintage/linotype-vine-h.webp) type("image/webp"));
+  --vine-v: image-set(url(/customer/vintage/linotype-vine-v.avif) type("image/avif"), url(/customer/vintage/linotype-vine-v.webp) type("image/webp"));
+  --gold-leaf: linear-gradient(135deg, #8a6420 0%, #d9b878 28%, #a8823c 52%, #e8cf96 74%, #8a6420 100%);
+}
+.tw--keepsake .tw__ground {
+  background: radial-gradient(110% 85% at 50% 18%, var(--w-ground) 0%, color-mix(in oklab, var(--w-ground) 45%, var(--w-ground-deep)) 55%, var(--w-ground-deep) 100%);
+}
+/* A pool of candlelight on the desk, behind the letter. */
+.tw__candle {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 120cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--w-light) 30%, transparent), transparent);
+  pointer-events: none;
+}
+.tw--keepsake .tw__opening {
+  position: absolute;
+  left: 8cqw;
+  right: 8cqw;
+  top: 5.5cqw;
+  z-index: 1;
+  text-align: center;
+  color: var(--w-on-ground);
+  font-size: 8.6cqw;
+  line-height: 1.12;
+  font-weight: 400;
+}
+:lang(ka) .tw--keepsake .tw__opening {
+  top: 6.5cqw;
+  font-size: 6cqw;
+  line-height: 1.32;
+  font-weight: 300;
+}
+.tw--keepsake .tw__card {
+  left: 10cqw;
+  top: 16cqw;
+  width: 80cqw;
+  height: 94cqw;
+  rotate: -1.2deg;
+  border-radius: 0.4cqw;
+  box-shadow:
+    0 0.3cqw 0.5cqw rgb(var(--w-shadow) / 0.3),
+    0 4cqw 9cqw -3cqw rgb(var(--w-shadow) / 0.75);
+}
+/* Parchment: Paper006's fibres through soft-light, and age gathered at the edges. */
+.tw--keepsake .tw__card::before {
+  background: var(--parchment-fibre) 0 0 / 220px 220px;
+  opacity: 0.9;
+}
+.tw--keepsake .tw__card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgb(140 96 52 / 0.28) 100%);
+  mix-blend-mode: multiply;
+}
+/* The gold vine frame: the Linotype border as a mask, filled with gold leaf. */
+.tw__vine {
+  position: absolute;
+  inset: 4cqw;
+  pointer-events: none;
+}
+.tw__vine i {
+  position: absolute;
+  display: block;
+  background: var(--gold-leaf);
+  filter: drop-shadow(0.08cqw 0.1cqw 0 rgb(var(--w-shadow) / 0.35));
+}
+.tw__vine i:nth-child(1),
+.tw__vine i:nth-child(3) {
+  left: 0;
+  right: 0;
+  height: 4.6cqw;
+  -webkit-mask: var(--vine-h) 0 0 / auto 100% repeat-x;
+  mask: var(--vine-h) 0 0 / auto 100% repeat-x;
+}
+.tw__vine i:nth-child(1) {
+  top: 0;
+}
+.tw__vine i:nth-child(3) {
+  bottom: 0;
+  rotate: 180deg;
+}
+.tw__vine i:nth-child(2),
+.tw__vine i:nth-child(4) {
+  top: 4.6cqw;
+  bottom: 4.6cqw;
+  width: 4.6cqw;
+  -webkit-mask: var(--vine-v) 0 0 / 100% auto repeat-y;
+  mask: var(--vine-v) 0 0 / 100% auto repeat-y;
+}
+.tw__vine i:nth-child(2) {
+  right: 0;
+}
+.tw__vine i:nth-child(4) {
+  left: 0;
+  rotate: 180deg;
+}
+/* The Redouté rose, printed into the parchment (its paper multiplies away). */
+/* Kept inside the card: the card (rotated) is its own blend group, so beyond its edge the
+   plate's paper would not multiply away. */
+.tw__rose {
+  position: absolute;
+  left: 3.5cqw;
+  bottom: 2.5cqw;
+  width: 32cqw;
+  aspect-ratio: 720 / 899;
+  rotate: -4deg;
+  background: image-set(url(/customer/vintage/redoute-rose-720.avif) type("image/avif"), url(/customer/vintage/redoute-rose-720.webp) type("image/webp")) center / contain no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.94;
+  pointer-events: none;
+}
+.tw--keepsake .tw__message {
+  position: absolute;
+  left: 13cqw;
+  right: 12cqw;
+  top: 15cqw;
+  z-index: 1;
+  color: var(--w-ink);
+  font-size: 5cqw;
+  line-height: 1.5;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+:lang(ka) .tw--keepsake .tw__message {
+  font-size: 4.3cqw;
+  line-height: 1.62;
+  font-weight: 360;
+}
+.tw--keepsake .tw__mark {
+  left: calc(50% - 1.5cqw);
+  top: 9.6cqw;
+  width: 3cqw;
+  color: var(--w-accent);
+}
+/* QR Starr's wax seal, pressed at the letter's foot. */
+.tw__wax {
+  position: absolute;
+  right: 6cqw;
+  bottom: 5cqw;
+  z-index: 2;
+  width: 17cqw;
+  aspect-ratio: 1;
+  rotate: 10deg;
+  filter: drop-shadow(0 0.5cqw 0.6cqw rgb(var(--w-shadow) / 0.45));
+}
+.tw__wax svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Far from the viewport (and in selector tiles) the rose is the 3 KB seal crop, not the full plate. */
+.tw:not([data-near]) .tw__rose {
+  background-image: image-set(url(/customer/vintage/redoute-rose-seal-160.avif) type("image/avif"), url(/customer/vintage/redoute-rose-seal-160.webp) type("image/webp"));
+}
+.tw:not([data-near]) .tw__vine i {
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: var(--w-accent);
+  opacity: 0.35;
+}
+
+/* Selector seal: the parchment with the rose. */
+.tw-seal--keepsake {
+  background: radial-gradient(110% 90% at 50% 20%, var(--w-ground), var(--w-ground-deep));
+}
+.tw-seal--keepsake .tw-seal__card {
+  inset: 14% 18%;
+  overflow: hidden;
+  background: var(--w-card);
+  box-shadow: 0 1px 2px rgb(var(--w-shadow) / 0.35), inset 0 0 0 2px var(--w-accent);
+}
+.tw-seal--keepsake .tw-seal__rose {
+  left: -8%;
+  bottom: -10%;
+  width: 90%;
+  aspect-ratio: 160 / 135;
+  background: image-set(url(/customer/vintage/redoute-rose-seal-160.avif) type("image/avif"), url(/customer/vintage/redoute-rose-seal-160.webp) type("image/webp")) center / contain no-repeat;
+  mix-blend-mode: multiply;
+}
+
+/* Finale — keepsake seal: the candle burns a little lower; the seal is set. */
+.tw[data-finale="keepsake-seal"]:not([data-scene="finale-pending"]) .tw__candle {
+  opacity: 0.7;
+}
+
+/* ===========================================================================
+ * Sakura Dream — "Hanami at dusk" (composition `sakura`, docs/design/SAKURA-DREAM.md).
+ * Mount Fuji at sunset with the sun resting on its summit, a blossoming cherry
+ * bough reaching in from the right, two washi lanterns, and a letter on washi
+ * with a gold seigaiha band and a sakura-crest seal; petals fall into place.
+ * Original artwork rendered for QR Starr (public/customer/LICENSES.md,
+ * "sakura/"); type Shippori Mincho (OFL) with Noto Serif Georgian. Its image
+ * variables (--sk-*) and the sender/recipient skins: sakura-dream.css.
+ * ======================================================================== */
+@font-face {
+  font-family: "QS Sakura";
+  font-weight: 300 600;
+  font-display: fallback;
+  src: url(/fonts/themes/shippori-mincho-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20BE, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* ---- The world ----------------------------------------------------------- */
+.tw--sakura .tw__ground {
+  background: var(--sk-fuji) center 0 / cover no-repeat, var(--sk-dusk) center 0 / cover no-repeat, var(--w-ground-deep);
+}
+.tw--sakura .tw__ground::after {
+  opacity: 0.22;
+}
+.tw--sakura:not([data-near]) .tw__ground {
+  background-image: var(--sk-fuji-small), var(--sk-dusk-small);
+}
+/* Selector tiles: the small still and no washi fibre (tiles never fetch the full-size art). */
+.tw--sakura:not([data-near]) .tw__card::before {
+  background-image: none;
+}
+/* The sun's bloom on the summit (the summit sits at 48 % × 26 % of the painting). */
+.tw__sun {
+  position: absolute;
+  left: 48.2cqw;
+  top: 32.8cqw;
+  width: 76cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 226 176 / 0.5), rgb(240 170 150 / 0.16) 50%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+/* Night waiting at the edges: lifted by the scene, partly returns in the finale. */
+.tw__night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(10 12 34 / 0.9), rgb(10 12 34 / 0.55) 55%, rgb(10 12 34 / 0.85));
+  opacity: 0;
+  pointer-events: none;
+}
+.tw--sakura .tw__opening {
+  position: absolute;
+  left: 8cqw;
+  right: 8cqw;
+  top: 5.5cqw;
+  z-index: 2;
+  text-align: center;
+  color: var(--w-on-ground);
+  font-size: 6.6cqw;
+  line-height: 1.22;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0.2cqw 1.8cqw rgb(14 12 40 / 0.6);
+}
+:lang(ka) .tw--sakura .tw__opening {
+  font-size: 5.1cqw;
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+/* Washi lanterns hanging on the left, over the mountain's shoulder. */
+.tw__lanterns {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.tw__lantern {
+  --cord: 24cqw;
+  position: absolute;
+  aspect-ratio: 40 / 72;
+  transform-origin: 50% calc(-1 * var(--cord));
+}
+.tw__lantern :is(svg, picture, img) {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tw__lantern img {
+  object-fit: contain;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+/* The cord, up to the top of the frame. */
+.tw__lantern::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.12cqw);
+  bottom: calc(100% - 12.5%);
+  width: 0.24cqw;
+  height: var(--cord);
+  background: linear-gradient(rgb(16 14 34 / 0.2), rgb(16 14 34 / 0.85));
+}
+.tw__lantern--a {
+  --cord: 25cqw;
+  left: 3.5cqw;
+  top: 24cqw;
+  width: 9.6cqw;
+}
+.tw__lantern--b {
+  --cord: 33cqw;
+  left: 15.5cqw;
+  top: 32cqw;
+  width: 6.4cqw;
+}
+.tw__lantern-glow {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 280%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 210 150 / 0.46), rgb(255 170 120 / 0.12) 55%, transparent);
+  mix-blend-mode: screen;
+  opacity: 0.7;
+}
+
+/* The letter: washi, a gold hairline, a seigaiha band at its foot. */
+.tw--sakura .tw__card {
+  left: 11cqw;
+  top: 46cqw;
+  width: 78cqw;
+  height: 72cqw;
+  rotate: -0.6deg;
+  border-radius: 0.3cqw;
+  box-shadow:
+    0 0.3cqw 0.5cqw rgb(var(--w-shadow) / 0.35),
+    0 5cqw 10cqw -3cqw rgb(var(--w-shadow) / 0.85);
+}
+.tw--sakura .tw__card::before {
+  background: var(--sk-washi) 0 0 / 200px 200px;
+  opacity: 0.95;
+}
+.tw--sakura .tw__card::after {
+  content: "";
+  position: absolute;
+  inset: 2.2cqw;
+  border: 0.22cqw solid rgb(184 149 90 / 0.6);
+  border-radius: 0.2cqw;
+  pointer-events: none;
+}
+.tw__band {
+  position: absolute;
+  left: 2.2cqw;
+  right: 2.2cqw;
+  bottom: 2.2cqw;
+  height: 11cqw;
+  background: var(--sk-seigaiha) 0 0 / 7.6cqw 3.8cqw repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.4cqw);
+  mask-image: linear-gradient(to bottom, transparent, #000 2.4cqw);
+  opacity: 0.85;
+}
+.tw__band::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2.2cqw;
+  height: 0.3cqw;
+  background: var(--sk-gold-leaf);
+}
+.tw--sakura .tw__message {
+  position: absolute;
+  left: 9cqw;
+  right: 9cqw;
+  top: 11cqw;
+  z-index: 1;
+  color: var(--w-ink);
+  font-size: 4.5cqw;
+  line-height: 1.62;
+  font-weight: 500;
+  text-align: center;
+  text-wrap: pretty;
+}
+:lang(ka) .tw--sakura .tw__message {
+  font-size: 3.9cqw;
+  line-height: 1.72;
+  font-weight: 400;
+}
+.tw--sakura .tw__mark {
+  left: calc(50% - 1.4cqw);
+  top: 5.2cqw;
+  width: 2.8cqw;
+  color: var(--w-accent);
+}
+/* A hanko-style seal: the five-petal sakura crest pressed in rose ink. */
+.tw__crest {
+  --crest-hole: var(--sk-rose);
+  position: absolute;
+  right: 5cqw;
+  bottom: 15.5cqw;
+  z-index: 2;
+  display: grid;
+  width: 9.4cqw;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 1.4cqw;
+  background: var(--sk-rose);
+  color: #fdf1ee;
+  rotate: -4deg;
+  box-shadow: inset 0 0 0 0.35cqw rgb(255 255 255 / 0.16);
+  opacity: 0.92;
+}
+.tw__crest svg {
+  width: 74%;
+  height: 74%;
+}
+
+/* The cherry bough reaching in from the right, in front of the letter. */
+.tw__bough {
+  position: absolute;
+  right: -6cqw;
+  top: 16cqw;
+  z-index: 3;
+  width: 57cqw;
+  aspect-ratio: 1200 / 760;
+  background: var(--sk-bough) center / contain no-repeat;
+  transform-origin: 100% 0;
+  pointer-events: none;
+}
+.tw:not([data-near]) .tw__bough {
+  background-image: var(--sk-sprig);
+}
+/* Petals: still in the air, or settled on the letter. */
+.tw__petal {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 4;
+  width: calc(3.1cqw * var(--s, 1));
+  aspect-ratio: 32 / 40;
+  translate: -50% -50%;
+  rotate: var(--r);
+  background: var(--sk-petal-photo) center / contain no-repeat;
+  filter: drop-shadow(0 0.25cqw 0.25cqw rgb(14 12 40 / 0.28));
+  pointer-events: none;
+}
+.tw:not([data-near]) :is(.tw__petal, .tw__lanterns) {
+  display: none;
+}
+
+/* Finale — lantern night: the sun slips behind the summit, night gathers at the edges, the lanterns burn bright. */
+.tw[data-finale="lantern-night"]:not([data-scene="finale-pending"]) .tw__night {
+  opacity: 0.5;
+}
+.tw[data-finale="lantern-night"]:not([data-scene="finale-pending"]) .tw__sun {
+  opacity: 0.35;
+}
+.tw[data-finale="lantern-night"]:not([data-scene="finale-pending"]) .tw__lantern-glow {
+  opacity: 1;
+}
+
+/* Selector seal: the summit at sunset, a slip of washi, a sprig. */
+.tw-seal--sakura {
+  background: var(--w-ground-deep) image-set(url(/customer/sakura/dusk-seal-200.avif) type("image/avif"), url(/customer/sakura/dusk-seal-200.webp) type("image/webp")) center / cover no-repeat;
+}
+.tw-seal--sakura .tw-seal__card {
+  inset: 58% 20% 0;
+  background: var(--sk-ivory);
+  box-shadow: 0 -1px 2px rgb(14 12 40 / 0.35);
+}
+.tw-seal--sakura .tw-seal__sprig {
+  right: -14%;
+  top: -6%;
+  width: 70%;
+  aspect-ratio: 520 / 380;
+  background: var(--sk-sprig) center / contain no-repeat;
+}
+
+/* ===========================================================================
+ * Create Your Own (composition `studio`): the world is drawn from the sender's
+ * design — its rules live in studio.css (tokens and ids from
+ * lib/designs/custom-design.ts); only the shared hooks are here.
+ * ======================================================================== */
+.tw--studio .tw__ground::after {
+  opacity: 0.35;
+}
+.tw--studio[data-cy-bg="photo"] .tw__ground::after,
+.tw--studio[data-cy-bg="scene"] .tw__ground::after {
+  display: none;
+}
+.tw[data-finale="studio-close"][data-scene="finale-pending"] :is(.cy__atmo, .cy-drift) {
+  opacity: 0;
+}
+/* ---- Selector seal (picker tile, edit swatch) ----------------------------- */
+.tw-seal--studio {
+  background: var(--cy-ground, var(--w-ground));
+}
+.tw-seal--studio .tw-seal__card {
+  position: absolute;
+  inset: 26% 18% 10%;
+  background: var(--cy-paper, var(--w-card));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  rotate: -3deg;
+}
+.tw-seal--studio .tw-seal__wax {
+  position: absolute;
+  right: 12%;
+  bottom: 6%;
+  width: 36%;
+  height: auto;
+}
+

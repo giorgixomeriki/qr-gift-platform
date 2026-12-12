@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ScanLine } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { checkIsAdmin } from "@/db/client";
-import { getSessionUser } from "@/lib/auth/session";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdmin, requireAdminPage } from "@/lib/auth/admin";
+import { sweepAbandonedDraftsQuietly } from "@/lib/greetings/draft-session";
 import { getAdminMetrics } from "@/lib/dashboard/admin-metrics";
+import { getChannelMetrics, getSalesByCurrency, type ChannelMetrics } from "@/lib/dashboard/channel-metrics";
+import { getPhysicalInventorySummary } from "@/lib/qr/handovers";
+import { getReconcileHealth } from "@/lib/payments/reconcile-heartbeat";
 import { formatMinorAmount } from "@/lib/format/money";
 import { ReconcileActivationsButton } from "@/components/admin/reconcile-activations-button";
 import { NotAdmin } from "@/components/admin/not-admin";
-import { PageHeader, Panel, Stat, StatGroup, table } from "@/components/dashboard/ui";
-import { buttonClasses } from "@/components/ui/button";
+import { Badge, PageHeader, Panel, Stat, StatGroup, table } from "@/components/dashboard/ui";
+import { ButtonLink, buttonClasses } from "@/components/ui/button";
 
 /**
  * Real platform-wide aggregates (Phase 1 — "no fake data"), computed live
@@ -18,15 +19,48 @@ import { buttonClasses } from "@/components/ui/button";
  * is re-verified server-side (requireAdmin) — this page's own guard is not
  * the enforcement boundary.
  */
+const CHANNEL_ROWS: { key: keyof ChannelMetrics; money: boolean }[] = [
+  { key: "qrGenerated", money: false },
+  { key: "drafts", money: false },
+  { key: "activations", money: false },
+  { key: "paidOrders", money: false },
+  { key: "grossMinor", money: true },
+  { key: "refundsMinor", money: true },
+  { key: "netMinor", money: true },
+  { key: "commissionMinor", money: true },
+  { key: "platformMinor", money: true },
+];
+const CHANNEL_LABEL: Record<keyof ChannelMetrics, string> = {
+  qrGenerated: "qrGenerated",
+  drafts: "drafts",
+  activations: "activations",
+  paidOrders: "paidOrders",
+  grossMinor: "gross",
+  refundsMinor: "refunds",
+  netMinor: "net",
+  commissionMinor: "commission",
+  platformMinor: "platform",
+};
+
+const RECONCILE_TONE = { OK: "success", ATTENTION: "warning", FAILING: "danger", STALE: "danger", NEVER: "neutral" } as const;
+
 export default async function AdminDashboardPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/admin/login");
+  const { user, isAdmin } = await requireAdminPage();
 
   const t = await getTranslations("admin");
-  const isAdmin = await checkIsAdmin(user.id);
   if (!isAdmin) return <NotAdmin message={t("notAdmin", { email: user.email ?? "" })} />;
 
-  const metrics = await requireAdmin((tx) => getAdminMetrics(tx));
+  // Abandoned physical drafts go back to AVAILABLE before anything is counted (migrations/0038).
+  await sweepAbandonedDraftsQuietly();
+
+  const { metrics, reconcile, physical, channels, byCurrency } = await requireAdmin(async (tx) => ({
+    metrics: await getAdminMetrics(tx),
+    channels: await getChannelMetrics(tx),
+    byCurrency: await getSalesByCurrency(tx),
+    reconcile: await getReconcileHealth(tx),
+    physical: await getPhysicalInventorySummary(tx),
+  }));
+  const th = await getTranslations("handover");
   const td = await getTranslations("admin.dashboard");
   const tStage = await getTranslations("admin.dashboard.funnel.stages");
   const tNav = await getTranslations("nav");
@@ -45,6 +79,27 @@ export default async function AdminDashboardPage() {
           </Link>
         }
       />
+
+      <Panel title={td("reconcile.title")} description={td("reconcile.description")} testId="admin-reconcile-health">
+        <div className="flex flex-wrap items-center gap-3 text-body-sm">
+          <span data-testid="reconcile-status">
+            <Badge tone={RECONCILE_TONE[reconcile.status]}>{td(`reconcile.status.${reconcile.status}`)}</Badge>
+          </span>
+          <span className="text-ink-2">
+            {reconcile.lastSuccessAt
+              ? td("reconcile.lastSuccess", { when: reconcile.lastSuccessAt.toLocaleString(locale === "ka" ? "ka-GE" : "en-GB", { timeZone: "Asia/Tbilisi", dateStyle: "medium", timeStyle: "short" }) })
+              : td("reconcile.noSuccess")}
+          </span>
+          {reconcile.lastRemaining !== null && reconcile.lastRemaining > 0 && (
+            <span className="text-danger">{td("reconcile.open", { count: reconcile.lastRemaining })}</span>
+          )}
+        </div>
+        {!reconcile.scheduleConfigured && (
+          <p className={`mt-2 text-caption ${reconcile.required ? "text-danger" : "text-ink-3"}`}>
+            {td(reconcile.required ? "reconcile.notConfiguredRequired" : "reconcile.notConfigured")}
+          </p>
+        )}
+      </Panel>
 
       <StatGroup title={td("salesTitle")}>
         <Stat label={td("stats.successfulSales")} value={metrics.successfulSales} testId="metric-sales" />
@@ -67,6 +122,92 @@ export default async function AdminDashboardPage() {
         <Stat label={td("stats.qrActive")} value={metrics.qrActive} testId="metric-qr-active" />
         <Stat label={td("stats.qrBlocked")} value={metrics.qrBlocked} testId="metric-qr-blocked" />
       </StatGroup>
+
+      <div className="flex flex-col gap-3" data-testid="admin-physical-inventory">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-label text-ink-2">{th("inventory.physicalTitle")}</h2>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/admin/inventory" variant="secondary" size="sm">{tNav("inventory")}</ButtonLink>
+            {/* Plain <a>: the scanner needs its own camera=(self) document (next.config.ts). */}
+            <a href="/admin/inventory/scan" className={buttonClasses({ size: "sm" })} data-testid="dashboard-scan-assign">
+              <span className="inline-flex items-center gap-2"><ScanLine className="size-4" aria-hidden />{th("inventory.scanCta")}</span>
+            </a>
+          </div>
+        </div>
+        <StatGroup>
+          <Stat label={th("inventory.stats.inCentral")} value={physical.inCentralStock} testId="metric-central-stock" />
+          {physical.reserved > 0 && <Stat label={th("inventory.stats.reserved")} value={physical.reserved} testId="metric-reserved" />}
+          <Stat label={th("inventory.stats.heldByPartners")} value={physical.heldByPartners} testId="metric-held-by-partners" />
+          {physical.pendingHandovers + physical.disputedHandovers > 0 && (
+            <Stat label={th("inventory.stats.openHandovers")} value={physical.pendingHandovers + physical.disputedHandovers} testId="metric-open-handovers" />
+          )}
+          <Stat label={th("inventory.stats.received")} value={physical.receivedByPartners} testId="metric-received" />
+        </StatGroup>
+      </div>
+
+      <Panel title={td("channels.title")} description={td("channels.description")} testId="admin-sales-channels" flush>
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.thead}>
+              <tr>
+                <th className={table.th}>{td("channels.metric")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.physical")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.online")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.total")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CHANNEL_ROWS.map(({ key, money }) => {
+                const fmt = (m: ChannelMetrics) => (money ? formatMinorAmount(m[key], "GEL", locale, { fixed: true }) : m[key]);
+                const total = { ...channels.PHYSICAL_PARTNER, [key]: channels.PHYSICAL_PARTNER[key] + channels.DIRECT_ONLINE[key] };
+                return (
+                  <tr key={key} className={table.tr} data-testid={`channel-row-${key}`}>
+                    <td className={`${table.td} text-ink`}>{td(`channels.rows.${CHANNEL_LABEL[key]}`)}</td>
+                    <td className={`${table.td} text-right tabular-nums`} data-testid={`channel-physical-${key}`}>{fmt(channels.PHYSICAL_PARTNER)}</td>
+                    <td className={`${table.td} text-right tabular-nums`} data-testid={`channel-online-${key}`}>{fmt(channels.DIRECT_ONLINE)}</td>
+                    <td className={`${table.td} text-right font-medium tabular-nums`}>{fmt(total)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel title={td("channels.byCurrency.title")} description={td("channels.byCurrency.description")} testId="admin-sales-by-currency" flush>
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <thead className={table.thead}>
+              <tr>
+                <th className={table.th}>{td("channels.byCurrency.channel")}</th>
+                <th className={table.th}>{td("channels.byCurrency.currency")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.paidOrders")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.gross")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.refunds")}</th>
+                <th className={`${table.th} text-right`}>{td("channels.byCurrency.net")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {byCurrency.length === 0 ? (
+                <tr className={table.tr}>
+                  <td className={`${table.td} text-ink-3`} colSpan={6}>{td("channels.byCurrency.empty")}</td>
+                </tr>
+              ) : (
+                byCurrency.map((r) => (
+                  <tr key={`${r.channel}-${r.currency}`} className={table.tr} data-testid={`sales-${r.channel}-${r.currency}`}>
+                    <td className={`${table.td} text-ink`}>{td(r.channel === "PHYSICAL_PARTNER" ? "channels.physical" : "channels.online")}</td>
+                    <td className={table.td}>{r.currency}</td>
+                    <td className={`${table.td} text-right tabular-nums`}>{r.paidOrders}</td>
+                    <td className={`${table.td} text-right tabular-nums`}>{formatMinorAmount(r.grossMinor, r.currency, locale, { fixed: true })}</td>
+                    <td className={`${table.td} text-right tabular-nums`}>{formatMinorAmount(r.refundsMinor, r.currency, locale, { fixed: true })}</td>
+                    <td className={`${table.td} text-right font-medium tabular-nums`}>{formatMinorAmount(r.netMinor, r.currency, locale, { fixed: true })}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
 
       <Panel title={td("funnel.title")} description={td("funnel.description")} testId="admin-funnel" flush>
         <div className={table.wrap}>

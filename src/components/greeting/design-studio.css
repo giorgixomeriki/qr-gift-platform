@@ -1,0 +1,1346 @@
+/* ===========================================================================
+ * The Design Studio (design-studio.tsx) — "Create Your Own".
+ * Mobile first: the live preview stays in view at the top while the parts of
+ * the design are chosen below (tabs of visual cards). Signature tokens
+ * (signature.css --sig-*); the preview itself is the studio world (studio.css).
+ * ======================================================================== */
+.cy-studio {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.cy-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  margin-top: 0.35rem;
+  font: 500 0.75rem/1.2 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.cy-status[data-state="saved"] {
+  color: #3f6b4a;
+}
+.cy-status[data-state="error"] {
+  color: var(--sig-wine-2);
+}
+
+/* ---- Live preview -------------------------------------------------------- */
+.cy-preview {
+  --cy-preview-h: clamp(12rem, 34dvh, 22rem);
+  position: sticky;
+  top: max(0.25rem, var(--safe-top, 0px));
+  z-index: 5;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: var(--cy-preview-h);
+  margin: 0.75rem calc(-1 * var(--page-gutter, 1rem)) 0;
+  overflow: hidden;
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 18px 30px -24px rgb(40 10 20 / 0.7);
+}
+@media (min-width: 640px) {
+  .cy-preview {
+    margin-inline: 0;
+    border-radius: 18px;
+  }
+}
+.cy-preview .cy-room {
+  z-index: 0;
+}
+.cy-preview__world {
+  position: relative;
+  z-index: 1;
+  width: min(68%, calc((var(--cy-preview-h) - 1.5rem) * 0.8));
+}
+.cy-preview__world .tw {
+  border-radius: 6px;
+  box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.7);
+}
+.cy-preview__envelope {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(74%, 20rem);
+  place-items: center;
+}
+.cy-preview__envelope .sig-env {
+  width: 100%;
+}
+.cy-preview .cy-drift {
+  z-index: 2;
+}
+.cy-preview__media {
+  position: relative;
+  z-index: 1;
+  width: min(56%, 15rem);
+}
+.cy-preview__music {
+  position: relative;
+  z-index: 1;
+  width: min(88%, 22rem);
+}
+.cy-preview__watch {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  background: rgb(20 12 16 / 0.62);
+  color: #fbf3e6;
+  font: 500 0.8125rem/1 var(--sig-ui);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.cy-preview[data-cy-dark="0"] .cy-preview__watch {
+  background: rgb(255 252 246 / 0.78);
+  color: var(--sig-ink);
+}
+
+.cy-panel {
+  display: grid;
+  gap: 1.125rem;
+  padding: 1rem 0 calc(6rem + var(--safe-bottom, 0px));
+}
+.cy-panel:focus-visible {
+  outline: none;
+}
+.cy-panel__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -0.5rem;
+}
+.cy-panel__foot {
+  justify-content: center;
+  margin: 0;
+}
+.cy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  color: var(--sig-wine-2);
+  font: 500 0.8125rem/1 var(--sig-ui);
+}
+
+/* ---- Groups and choice cards ---------------------------------------------- */
+.cy-group {
+  display: grid;
+  gap: 0.5rem;
+}
+.cy-group__label {
+  font: 600 0.75rem/1.2 var(--sig-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sig-ink-2);
+}
+:lang(ka) .cy-group__label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+.cy-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  gap: 0.5rem;
+}
+.cy-choice {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.3rem 0.3rem 0.45rem;
+  border-radius: 12px;
+  background: rgb(251 247 240 / 0.6);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 90ms ease-out;
+}
+.cy-choice:active {
+  transform: scale(0.97);
+}
+.cy-choice[data-on] {
+  background: var(--sig-card);
+  box-shadow:
+    inset 0 0 0 1.5px var(--sig-wine),
+    0 8px 18px -12px rgb(70 15 32 / 0.55);
+}
+.cy-choice:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+}
+.cy-choice__swatch {
+  position: relative;
+  display: grid;
+  height: 3.5rem;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--sig-paper-2);
+}
+.cy-choice__check {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  display: grid;
+  width: 1.1rem;
+  height: 1.1rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sig-wine);
+  color: #fff;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 160ms var(--sig-out),
+    scale 200ms var(--sig-snap);
+}
+.cy-choice[data-on] .cy-choice__check {
+  opacity: 1;
+  scale: 1;
+}
+.cy-choice__label {
+  font: 500 0.75rem/1.2 var(--sig-ui);
+  color: var(--sig-ink-2);
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+.cy-choice[data-on] .cy-choice__label {
+  color: var(--sig-wine);
+}
+
+/* Swatches. */
+.cy-sw {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.cy-sw--kind[data-kind="color"] {
+  background: var(--cy-ground-color);
+}
+.cy-sw--kind[data-kind="gradient"] {
+  background: linear-gradient(150deg, var(--cy-ground-color), var(--cy-ground-2));
+}
+.cy-sw--kind[data-kind="texture"] {
+  background: var(--cy-linen) 0 0 / 96px 96px, var(--cy-ground-color);
+  background-blend-mode: soft-light, normal;
+}
+.cy-sw--kind[data-kind="scene"] {
+  background-image: url(/customer/sakura/fuji-720.webp), url(/customer/sakura/dusk-720.webp);
+}
+.cy-sw--kind[data-kind="photo"] {
+  background-color: #3b3236;
+  background-image: linear-gradient(160deg, #d9a6a0, #8c5a6a 60%, #3e2a3a);
+}
+.cy-sw--contain {
+  background-size: contain;
+  background-color: var(--sig-paper-2);
+}
+.cy-sw--mask {
+  width: 86%;
+  height: 86%;
+  background: var(--sig-wine);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+.cy-sw--none {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(0 0 0 / 0.05) 6px 7px);
+}
+.cy-sw--material {
+  background: var(--cy-env-mat, linear-gradient(transparent, transparent)), url(/customer/envelope/photo/back.webp) center / 220% auto no-repeat, var(--cy-env);
+  background-blend-mode: var(--cy-env-mat-blend, normal), var(--cy-env-blend, multiply), normal;
+}
+.cy-sw-seal {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.cy-sw--paper {
+  position: relative;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.cy-sw--paper[data-cy-paper="washi"] {
+  background-image: url(/customer/sakura/washi-512.webp);
+  background-size: 140px;
+  background-blend-mode: soft-light;
+}
+.cy-sw--paper[data-cy-paper="parchment"] {
+  background-image: url(/customer/vintage/parchment-fibre-512.webp);
+  background-size: 200px;
+  background-blend-mode: soft-light;
+}
+.cy-sw--paper[data-cy-paper="linen"] {
+  background-image: url(/customer/textures/linen-rough-256.webp);
+  background-size: 96px;
+  background-blend-mode: soft-light;
+}
+.cy-sw--border {
+  position: relative;
+  container-type: inline-size;
+  background: var(--sig-paper-2);
+}
+.cy-sw--border .tw__card {
+  position: absolute;
+  inset: 10% 22%;
+  background: var(--cy-paper);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+.cy-sw--border .cy__border {
+  inset: 6cqw;
+}
+.cy-sw--font {
+  display: grid;
+  place-items: center;
+  background: var(--cy-paper);
+  color: var(--cy-ink);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.cy-sw--sprite {
+  position: relative;
+  background: linear-gradient(160deg, #2a1d2c, #4a2a3c);
+}
+.cy-sw--sprite i {
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 1;
+  background-size: 800% 400%;
+  background-repeat: no-repeat;
+}
+.cy-sw--sprite i:nth-child(1) {
+  left: 4%;
+  top: 4%;
+  rotate: -12deg;
+}
+.cy-sw--sprite i:nth-child(2) {
+  right: 6%;
+  top: 22%;
+  width: 38%;
+  rotate: 18deg;
+}
+.cy-sw--sprite i:nth-child(3) {
+  left: 30%;
+  bottom: -2%;
+  width: 34%;
+}
+/* Flower Burst swatch: one open bloom (petal ring + darker heart) with two sparks flying off. */
+.cy-sw--bloom {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(34% 34% at 50% 52%, rgb(255 226 200 / 0.5), transparent 70%),
+    linear-gradient(160deg, #2a1d2c, #4a2a3c);
+}
+.cy-sw--bloom i,
+.cy-sw--bloom b {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 30%;
+  aspect-ratio: 1;
+  margin: -15% 0 0 -15%;
+  background-size: 800% 400%;
+  background-repeat: no-repeat;
+  transform: rotate(var(--a)) translateY(-34%);
+}
+.cy-sw--bloom i[data-ring="in"] {
+  width: 19%;
+  margin: -9.5% 0 0 -9.5%;
+  transform: rotate(var(--a)) translateY(-18%);
+}
+.cy-sw--bloom b {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgb(255 236 190);
+  transform: rotate(var(--a)) translateY(-170%) translateY(-14px);
+}
+.cy-card__fx .cy-sw--bloom {
+  background: none;
+}
+.cy-sw--lights {
+  background:
+    radial-gradient(circle at 25% 70%, rgb(255 230 170 / 0.95) 0 3px, transparent 7px),
+    radial-gradient(circle at 60% 40%, rgb(255 220 150 / 0.9) 0 2px, transparent 6px),
+    radial-gradient(circle at 80% 75%, rgb(255 236 190 / 0.85) 0 2.5px, transparent 6px),
+    linear-gradient(160deg, #2a1d2c, #4a2a3c);
+}
+.cy-sw--atmo {
+  background: #3a2a36;
+}
+.cy-sw--atmo[data-atmosphere="candlelight"] {
+  background: radial-gradient(60% 55% at 50% 70%, #ffcf8c, #9a4a2a 60%, #2a140c);
+}
+.cy-sw--atmo[data-atmosphere="starlit"] {
+  background:
+    radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 20%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 55% 60%, #fff 0 0.8px, transparent 1.5px),
+    radial-gradient(circle at 85% 70%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 35% 80%, #fff 0 0.8px, transparent 1.5px),
+    radial-gradient(70% 50% at 50% 0%, #4a5aa8, transparent),
+    linear-gradient(180deg, #1a2050, #070a18);
+}
+.cy-sw--atmo[data-atmosphere="golden-hour"] {
+  background: linear-gradient(200deg, #ffd08a, #f08a5a 55%, #6a2a3a);
+}
+.cy-sw--atmo[data-atmosphere="moonlit"] {
+  background: radial-gradient(22% 30% at 75% 25%, #f2f4ff, transparent 70%), linear-gradient(180deg, #24306a, #0b1030);
+}
+.cy-sw--atmo[data-atmosphere="rose-dusk"] {
+  background: linear-gradient(180deg, #d46a92, #7a3c8a 60%, #2a1a40);
+}
+
+/* ---- Colours --------------------------------------------------------------- */
+.cy-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cy-color {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  touch-action: manipulation;
+}
+.cy-color[data-on] {
+  box-shadow:
+    0 0 0 2px var(--sig-paper),
+    0 0 0 4px var(--sig-wine);
+}
+.cy-color--custom {
+  background: conic-gradient(from 0deg, #e06a6a, #e6c56a, #7ac27a, #6ab2e0, #9a7ae0, #e06ab8, #e06a6a);
+  color: #fff;
+}
+.cy-color:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 3px;
+}
+
+/* ---- Fields ---------------------------------------------------------------- */
+.cy-field {
+  display: grid;
+  gap: 0.4rem;
+}
+.cy-field--row {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+.cy-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  background: var(--sig-card);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  color: var(--sig-ink);
+  font: 500 1rem/1 var(--sig-ui);
+}
+.cy-input:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 1px;
+}
+.cy-hex {
+  display: grid;
+  grid-template-columns: 1.5rem auto 1fr;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--sig-ink-2);
+}
+.cy-hex > span {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+.cy-hint {
+  font: 400 0.75rem/1.4 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.cy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 12px;
+  background: var(--sig-card);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  color: var(--sig-ink);
+  font: 500 0.875rem/1 var(--sig-ui);
+}
+.cy-btn--quiet {
+  background: transparent;
+  color: var(--sig-wine-2);
+}
+.cy-btn:disabled {
+  opacity: 0.7;
+}
+.cy-photo {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+.cy-photo__thumb {
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  background: center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+}
+.cy-photo__thumb--empty {
+  display: grid;
+  place-items: center;
+  background: var(--sig-paper-2);
+  color: var(--sig-ink-3);
+}
+.cy-photo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+/* Slider (Radix). */
+.cy-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  touch-action: none;
+  user-select: none;
+}
+.cy-slider__track {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sig-line);
+}
+.cy-slider__range {
+  position: absolute;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--sig-wine);
+}
+.cy-slider__thumb {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--sig-card);
+  box-shadow:
+    0 0 0 2px var(--sig-wine),
+    0 2px 6px rgb(0 0 0 / 0.25);
+}
+.cy-slider__thumb:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 3px;
+}
+
+/* ---- Sheets (Radix Dialog) ----------------------------------------------- */
+.cy-sheet__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(20 10 14 / 0.45);
+}
+.cy-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 81;
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 30rem);
+  max-height: 92dvh;
+  padding: 1rem 1rem calc(1rem + var(--safe-bottom, 0px));
+  overflow-y: auto;
+  translate: -50% 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--sig-paper, #f6f0e6);
+  color: var(--sig-ink, #2a201c);
+  box-shadow: 0 -20px 40px -20px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cy-sheet[data-state="open"] {
+    animation: cy-sheet-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes cy-sheet-in {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+.cy-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cy-sheet__title {
+  font: 600 1.0625rem/1.3 var(--sig-ui, system-ui);
+}
+.cy-sheet__row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.cy-sheet__done {
+  width: 100%;
+}
+.cy-icon-btn {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+}
+.cy-picker.react-colorful {
+  width: 100%;
+  height: 13rem;
+}
+.cy-picker .react-colorful__pointer {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.cy-crop {
+  position: relative;
+  height: min(52dvh, 26rem);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #111;
+}
+
+/* ---- Watch (full-screen renderer) --------------------------------------- */
+.cy-watch {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+/* Controls scrolled into view (keyboard focus, find, assistive tech) land between the sticky preview + tabs and the dock. */
+html:has(.cy-studio[data-view="step"]) {
+  scroll-padding-top: 1rem;
+  scroll-padding-bottom: calc(6.5rem + var(--safe-bottom, 0px));
+}
+
+/* ===========================================================================
+ * Premium studio (2026-11-30): a home of nine categories, galleries of ready-made styles.
+ * ======================================================================== */
+/* The open category. */
+.cy-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+.cy-gallery[data-cols="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.cy-card {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.3rem 0.3rem 0.5rem;
+  border-radius: 14px;
+  background: rgb(251 247 240 / 0.6);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  text-align: left;
+  touch-action: manipulation;
+  transition: transform 90ms ease-out;
+}
+.cy-card:active {
+  transform: scale(0.97);
+}
+.cy-card[data-on] {
+  background: var(--sig-card);
+  box-shadow:
+    inset 0 0 0 1.5px var(--sig-wine),
+    0 10px 22px -14px rgb(70 15 32 / 0.6);
+}
+.cy-card:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+}
+.cy-card__pic {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  aspect-ratio: 4 / 5;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--sig-paper-2);
+}
+.cy-gallery[data-cols="3"] .cy-card__pic {
+  aspect-ratio: 1;
+}
+.cy-card[data-tall] .cy-card__pic {
+  aspect-ratio: 3 / 4;
+}
+.cy-card__pic .cy-room {
+  z-index: -1;
+}
+.cy-card[data-on] .cy-choice__check {
+  opacity: 1;
+  scale: 1;
+}
+.cy-card__name {
+  padding-inline: 0.2rem;
+  font: 600 0.8125rem/1.2 var(--sig-ui);
+  color: var(--sig-ink);
+  text-wrap: balance;
+  word-break: keep-all;
+}
+.cy-gallery[data-cols="3"] .cy-card__name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+.cy-card__note {
+  padding-inline: 0.2rem;
+  font: 400 0.75rem/1.3 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.cy-card[data-on] .cy-card__name {
+  color: var(--sig-wine);
+}
+.cy-card__world {
+  width: 66%;
+}
+.cy-card__world .tw {
+  border-radius: 4px;
+  box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.6);
+}
+.cy-card__env {
+  display: block;
+  width: 86%;
+}
+.cy-card__env .sig-env {
+  width: 100%;
+}
+.cy-card__pic:has(.cy-card__env),
+.cy-card__pic:has(.cy-card__seal) {
+  background:
+    radial-gradient(70% 60% at 50% 40%, rgb(255 255 255 / 0.65), transparent 70%),
+    linear-gradient(160deg, #efe6d8, #ddd0bd);
+}
+.cy-card__seal {
+  width: 66%;
+  height: 66%;
+}
+.cy-card__letter {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(160deg, #e9dfd0, #d8c8b2);
+}
+.cy-card__photo {
+  display: block;
+  width: 58%;
+}
+.cy-card__pic:has(.cy-card__photo) {
+  background: linear-gradient(160deg, #3a2a30, #1e161a);
+}
+.cy-card__photo .reveal__mount {
+  margin: 0;
+}
+.cy-card__photo .reveal__mount[data-frame] {
+  --pad: 0.35rem;
+}
+.cy-card__song {
+  display: block;
+  width: 200%;
+  transform: scale(0.5);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.cy-card__pic:has(.cy-card__song) {
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(160deg, #2a1d24, #120c10);
+}
+.cy-card__fx {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: stretch;
+  background: radial-gradient(80% 70% at 50% 70%, #5a2c3c, #1a0f14 80%);
+}
+.cy-card__fx--over {
+  background: none;
+}
+.cy-card__fx .cy-sw--sprite {
+  background: none;
+}
+.cy-card__pic .cy__atmo.cy-card__atmo {
+  position: absolute;
+  inset: 0;
+  opacity: 0.85 !important;
+}
+.cy-sw--sprite[data-large] i {
+  width: 40%;
+}
+.cy-sw--room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.cy-sw--room .cy-room {
+  z-index: -1;
+}
+
+/* Refine details: the fine controls, folded away. */
+.cy-refine {
+  border-top: 1px solid var(--sig-line);
+  padding-top: 0.5rem;
+}
+.cy-refine > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+  font: 600 0.875rem/1 var(--sig-ui);
+  color: var(--sig-ink);
+}
+.cy-refine > summary::-webkit-details-marker {
+  display: none;
+}
+.cy-refine > summary:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.cy-refine[open] .cy-refine__caret {
+  rotate: 180deg;
+}
+.cy-refine__body {
+  display: grid;
+  gap: 1.125rem;
+  padding: 0.5rem 0 0.25rem;
+}
+
+/* Letter miniature: the studio world's own card rules at card size. */
+.cy-card__letter .cy-letter {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  background: linear-gradient(160deg, #e9dfd0, #d6c6af);
+}
+.cy-card__letter .cy-letter .tw__card {
+  left: 12%;
+  top: 9%;
+  width: 76%;
+  height: 86%;
+  rotate: -1.5deg;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 8px 14px -8px rgb(0 0 0 / 0.55);
+}
+.cy-card__letter .cy-letter .tw__message {
+  left: 0;
+  right: 0;
+  top: 22%;
+  font-size: 12cqw;
+  line-height: 1.2;
+}
+.cy-card__letter .cy-letter .cy__seal {
+  right: 8%;
+  bottom: 7%;
+  width: 20%;
+}
+.cy-card__letter .cy-letter .cy__border {
+  inset: 6%;
+}
+.cy-card__fx .cy-sw--none {
+  background: radial-gradient(45% 32% at 50% 62%, rgb(255 228 190 / 0.45), transparent 70%);
+}
+
+/* ===========================================================================
+ * Guided steps (2026-11-30): progress, a scrolling step bar, a compact preview,
+ * the step's ready-made choices, and Back / Next within one thumb's reach.
+ * ======================================================================== */
+.cy-studio[data-view="step"] .cy-preview {
+  position: relative;
+  top: auto;
+  --cy-preview-h: clamp(10rem, 30dvh, 17rem);
+  margin-top: 0.625rem;
+}
+.cy-progress {
+  display: grid;
+  gap: 0.4rem;
+}
+.cy-progress__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+.cy-progress__count {
+  margin: 0;
+  font: 600 0.75rem/1.2 var(--sig-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sig-wine-2);
+  font-variant-numeric: tabular-nums;
+}
+:lang(ka) .cy-progress__count {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+.cy-progress__row .cy-status {
+  margin: 0 0 0 auto;
+}
+.cy-finish {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--sig-wine-2);
+  color: var(--sig-wine);
+  font: 600 0.8125rem/1 var(--sig-ui);
+  white-space: nowrap;
+}
+.cy-finish:focus-visible,
+.cy-step:focus-visible,
+.cy-actions button:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+}
+.cy-progress__bar {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sig-line);
+  overflow: hidden;
+}
+.cy-progress__bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--sig-wine), #b8955a);
+  transform-origin: 0 50%;
+  transition: transform 320ms var(--sig-out);
+}
+/* The step bar: nine icon chips, scrolling sideways inside itself (never the page). */
+.cy-steps {
+  margin: 0.375rem calc(-1 * var(--page-gutter, 1rem)) 0;
+}
+.cy-steps__track {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem var(--page-gutter, 1rem) 0.375rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.cy-steps__track::-webkit-scrollbar {
+  display: none;
+}
+.cy-step {
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 0.2rem;
+  min-width: 3.75rem;
+  min-height: 3.5rem;
+  padding: 0.375rem 0.4rem 0.3rem;
+  border-radius: 14px;
+  color: var(--sig-ink-2);
+  scroll-snap-align: center;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--sig-out), color 160ms var(--sig-out);
+}
+.cy-step__icon {
+  position: relative;
+  display: grid;
+  width: 2.125rem;
+  height: 2.125rem;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(251 247 240 / 0.7);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  transition: background-color 160ms var(--sig-out), box-shadow 160ms var(--sig-out);
+}
+.cy-step__label {
+  font: 500 0.6875rem/1.15 var(--sig-ui);
+  white-space: nowrap;
+}
+.cy-step[data-on] {
+  color: var(--sig-wine);
+}
+.cy-step[data-on] .cy-step__icon {
+  background: var(--sig-wine);
+  color: #fbf3e6;
+  box-shadow: 0 6px 14px -8px rgb(70 15 32 / 0.8);
+}
+.cy-step[data-on] .cy-step__label {
+  font-weight: 600;
+}
+.cy-step__done {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  width: 0.95rem;
+  height: 0.95rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #3f6b4a;
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--sig-paper);
+}
+.cy-head {
+  display: grid;
+  gap: 0.1rem;
+  margin-top: 0.375rem;
+}
+.cy-head__title {
+  margin: 0;
+  font: 500 1.5rem/1.15 var(--sig-serif);
+  color: var(--sig-ink);
+  outline: none;
+  text-wrap: balance;
+}
+.cy-head__sub {
+  margin: 0;
+  font: 400 0.8125rem/1.35 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.cy-preview__watch {
+  min-height: 2.75rem;
+}
+.cy-stage {
+  padding-bottom: calc(5.5rem + var(--safe-bottom, 0px));
+}
+.cy-stage .cy-panel {
+  padding: 0.875rem 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cy-stage .cy-panel {
+    animation: cy-step-in 260ms var(--sig-out) both;
+  }
+}
+@keyframes cy-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.cy-panel__foot--split {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+/* Back / Next: fixed to the bottom, clear of the home indicator; content is padded so nothing hides under it. */
+.cy-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0.625rem max(1rem, var(--safe-right, 0px)) calc(0.625rem + var(--safe-bottom, 0px)) max(1rem, var(--safe-left, 0px));
+  background: linear-gradient(to top, var(--sig-paper) 72%, rgb(246 240 230 / 0));
+}
+.cy-actions__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 2.75rem;
+  min-height: 3.25rem;
+  padding: 0 0.875rem 0 0.625rem;
+  border-radius: 16px;
+  background: var(--sig-card);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+  color: var(--sig-ink);
+  font: 500 0.875rem/1 var(--sig-ui);
+}
+.cy-actions__back:disabled {
+  opacity: 0.4;
+}
+.cy-actions__next.sig-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  width: 100%;
+}
+.cy-actions__next-label {
+  display: grid;
+  justify-items: center;
+  line-height: 1.1;
+}
+.cy-actions__next-label small {
+  font: 400 0.6875rem/1.1 var(--sig-ui);
+  opacity: 0.8;
+}
+@media (max-width: 360px) {
+  .cy-actions__back span {
+    display: none;
+  }
+  .cy-step {
+    min-width: 3.4rem;
+    padding-inline: 0.25rem;
+  }
+}
+@media (max-height: 700px) {
+  .cy-studio[data-view="step"] .cy-preview {
+    --cy-preview-h: clamp(7.5rem, 25dvh, 12rem);
+  }
+  .cy-head__sub {
+    display: none;
+  }
+}
+.cy-sw--stardust {
+  background:
+    radial-gradient(circle at 30% 35%, rgb(255 236 180 / 0.95) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 62% 22%, rgb(255 226 150 / 0.9) 0 1px, transparent 2.5px),
+    radial-gradient(circle at 48% 58%, rgb(255 240 200 / 0.95) 0 2px, transparent 4px),
+    radial-gradient(circle at 72% 66%, rgb(255 220 140 / 0.85) 0 1px, transparent 2.5px),
+    radial-gradient(circle at 38% 76%, rgb(255 232 170 / 0.9) 0 1.2px, transparent 3px),
+    radial-gradient(45% 55% at 50% 60%, rgb(232 184 90 / 0.55), transparent 70%),
+    linear-gradient(160deg, #2a1d2c, #120c12);
+}
+.cy-card__song {
+  width: auto;
+  transform: none;
+  zoom: 0.46;
+}
+.cy-card__pic:has(.cy-card__song) {
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(160deg, #2a1d24, #120c10);
+}
+.cy-pseal.cy-card__seal {
+  width: 62%;
+  height: auto;
+}
+.cy-pseal.cy-sw-seal {
+  width: 2.6rem;
+}
+
+/* ---- Sound effects (studio-sound.tsx, Opening step) ----------------------- */
+.cy-sound {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sig-line);
+  gap: 0.75rem;
+}
+.cy-sound__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cy-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.625rem;
+  margin-top: 0.125rem;
+  border-radius: 999px;
+  background: var(--sig-line);
+  transition: background 160ms ease-out;
+}
+.cy-switch[aria-checked="true"] {
+  background: var(--sig-wine);
+}
+.cy-switch__thumb {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--sig-paper);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: translate 160ms ease-out;
+}
+.cy-switch[aria-checked="true"] .cy-switch__thumb {
+  translate: 1.125rem 0;
+}
+.cy-switch:focus-visible,
+.cy-chip:focus-visible {
+  outline: 2px solid var(--sig-wine-2);
+  outline-offset: 2px;
+}
+.cy-sound__presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+}
+.cy-chip {
+  display: grid;
+  gap: 0.2rem;
+  min-height: 3rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  text-align: start;
+  background: var(--sig-paper-2);
+  box-shadow: inset 0 0 0 1px var(--sig-line);
+}
+.cy-chip[data-on] {
+  box-shadow: inset 0 0 0 1.5px var(--sig-wine);
+}
+.cy-chip__name {
+  font: 600 0.875rem/1.2 var(--sig-ui);
+  color: var(--sig-ink-2);
+}
+.cy-chip__note {
+  font: 400 0.75rem/1.3 var(--sig-ui);
+  color: var(--sig-ink-3);
+}
+.cy-sound__volume {
+  display: grid;
+  gap: 0.5rem;
+}
+.cy-sound__cats {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cy-sound__cats legend {
+  margin-bottom: 0.375rem;
+}
+.cy-sound__cat {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  font: 400 0.875rem/1.3 var(--sig-ui);
+  color: var(--sig-ink-2);
+}
+.cy-sound__cat input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--sig-wine);
+}
+.cy-sound__listen {
+  justify-self: start;
+  padding-left: 0;
+}
+
+/* Flower Burst film thumbnails (opening): painted heads flung out of the centre. */
+.cy-sw--flowers {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(40% 40% at 50% 55%, rgb(255 232 200 / 0.55), transparent 70%),
+    linear-gradient(160deg, #2a1d2c, #4a2a3c);
+}
+.cy-sw--flowers[data-palette="violet"] {
+  background:
+    radial-gradient(40% 40% at 50% 55%, rgb(220 214 255 / 0.5), transparent 70%),
+    linear-gradient(160deg, #1d1f3c, #3a2c5a);
+}
+.cy-sw--flowers i {
+  position: absolute;
+  width: 34%;
+  aspect-ratio: 1;
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+}
+.cy-sw--flowers i[data-tint="violet"] {
+  filter: hue-rotate(235deg) saturate(1.1);
+}
+.cy-sw--flowers i:nth-child(1) { left: 33%; top: 30%; width: 38%; }
+.cy-sw--flowers i:nth-child(2) { left: 4%; top: 6%; width: 30%; rotate: -14deg; }
+.cy-sw--flowers i:nth-child(3) { right: 2%; top: 2%; width: 32%; rotate: 18deg; }
+.cy-sw--flowers i:nth-child(4) { left: -4%; bottom: -2%; width: 36%; rotate: 10deg; }
+.cy-sw--flowers i:nth-child(5) { right: -2%; bottom: 4%; width: 30%; rotate: -22deg; }
+.cy-sw--flowers i:nth-child(6) { left: 64%; top: 40%; width: 20%; rotate: 30deg; }
+.cy-sw--flowers i:nth-child(7) { left: 18%; top: 50%; width: 18%; rotate: -30deg; }
+.cy-card__fx .cy-sw--flowers {
+  background: none;
+}
+
+/* ===========================================================================
+ * Desktop (≥ 1024 px): two panes — the organised controls on the left, a
+ * large live preview on the right that stays in view while designing. The
+ * nine steps stay one click away in the step rail; Back / Next sit under
+ * the controls. Phones keep the mobile layout above unchanged.
+ * ======================================================================== */
+@media (min-width: 1024px) {
+  .sig-page.cy-page {
+    max-width: 76rem;
+  }
+  .cy-studio {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    grid-template-areas:
+      "progress preview"
+      "steps preview"
+      "head preview"
+      "stage preview";
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 3rem;
+    align-items: start;
+  }
+  .cy-progress {
+    grid-area: progress;
+  }
+  .cy-steps {
+    grid-area: steps;
+  }
+  .cy-head {
+    grid-area: head;
+  }
+  .cy-stage {
+    grid-area: stage;
+  }
+  .cy-studio .cy-preview,
+  .cy-studio[data-view="step"] .cy-preview {
+    --cy-preview-h: min(calc(100dvh - 3rem), 48rem);
+    grid-area: preview;
+    position: sticky;
+    top: 1.5rem;
+    margin: 0.75rem 0 1.5rem;
+    border-radius: 22px;
+  }
+  .cy-preview__world {
+    width: min(78%, calc((var(--cy-preview-h) - 3rem) * 0.8));
+  }
+  .cy-preview__envelope {
+    width: min(70%, 26rem);
+  }
+  .cy-preview__media {
+    width: min(60%, 22rem);
+  }
+  .cy-actions {
+    left: max(1.375rem, calc((100vw - 76rem) / 2 + 1.375rem));
+    right: auto;
+    width: 34rem;
+    max-width: none;
+    margin: 0;
+  }
+}

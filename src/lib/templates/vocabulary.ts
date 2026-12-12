@@ -29,6 +29,15 @@ export const ASSETS = {
   "romantic-leaves-rest": { href: "/customer/scenes/romantic-leaves-rest.webp", type: "image/webp" },
   "celebration-sky-rest": { href: "/customer/scenes/celebration-sky-rest.webp", type: "image/webp" },
   "celebration-room": { href: "/customer/scenes/celebration-room.webp", type: "image/webp" },
+  /** Luxury Vintage (public/customer/LICENSES.md, "vintage/"). The vine and fibre are CSS masks/blends. */
+  "redoute-rose": { href: "/customer/vintage/redoute-rose-720.avif", type: "image/avif" },
+  "linotype-vine-h": { href: "/customer/vintage/linotype-vine-h.avif", type: "image/avif", crossOrigin: true },
+  "linotype-vine-v": { href: "/customer/vintage/linotype-vine-v.avif", type: "image/avif", crossOrigin: true },
+  "parchment-fibre": { href: "/customer/vintage/parchment-fibre-512.avif", type: "image/avif" },
+  /** Sakura Dream (public/customer/LICENSES.md, "sakura/"): licensed photography and renders, as separate layers. */
+  "sakura-dusk": { href: "/customer/sakura/dusk-1080.avif", type: "image/avif" },
+  "sakura-bough": { href: "/customer/sakura/bough-900.avif", type: "image/avif" },
+  "sakura-washi": { href: "/customer/sakura/washi-512.avif", type: "image/avif" },
 } as const satisfies Record<string, { href: string; type: string; crossOrigin?: boolean }>;
 export type AssetId = keyof typeof ASSETS;
 
@@ -47,13 +56,13 @@ export type CompositionMeta = {
   /** The world's one-line signature, for docs and debugging. */
   signature: string;
   material: "linen" | "paper" | "ink";
-  artwork: "honeysuckle-engraving" | "cut-paper" | "olive-engraving" | "burst" | "rules" | "point";
+  artwork: "honeysuckle-engraving" | "cut-paper" | "olive-engraving" | "burst" | "rules" | "point" | "rose-engraving" | "sakura-bough" | "sender-designed";
   /** Character of its motion (QR-STARR-MOTION-LANGUAGE.md). */
   motion: "breathe" | "pop" | "ceremonial" | "strike" | "assemble" | "still";
   /** Footage or light layered into the world, played once by its scene. */
-  ambience: "none" | "leaf-shadows" | "night-sky";
+  ambience: "none" | "leaf-shadows" | "night-sky" | "falling-petals";
   /** How photos are framed inside this world (Editor / Reveal). */
-  mediaFrame: "vellum-mount" | "cut-paper-slip" | "deckle-mount" | "full-bleed" | "inset-hairline" | "plain";
+  mediaFrame: "vellum-mount" | "cut-paper-slip" | "deckle-mount" | "full-bleed" | "inset-hairline" | "plain" | "washi-mount";
   /**
    * Lines of message the card is designed to hold. A longer message keeps
    * its beginning on the card and is presented in full as a letter
@@ -156,6 +165,55 @@ export const COMPOSITIONS = {
     sceneMs: 4500,
     preload: [],
   },
+  keepsake: {
+    signature: "The keepsake letter",
+    material: "paper",
+    artwork: "rose-engraving",
+    motion: "ceremonial",
+    ambience: "none",
+    mediaFrame: "deckle-mount",
+    messageLines: 5,
+    messageReveal: "inked-lines",
+    reveal: "vellum-lift",
+    tier: "rich",
+    sceneMs: 4600,
+    preload: ["parchment-fibre", "redoute-rose", "linotype-vine-h", "linotype-vine-v"],
+  },
+  sakura: {
+    signature: "Hanami at dusk",
+    material: "paper",
+    artwork: "sakura-bough",
+    motion: "ceremonial",
+    ambience: "falling-petals",
+    mediaFrame: "washi-mount",
+    messageLines: 5,
+    messageReveal: "inked-lines",
+    reveal: "vellum-lift",
+    tier: "rich",
+    sceneMs: 4800,
+    preload: ["sakura-dusk", "sakura-bough", "sakura-washi"],
+  },
+  /**
+   * Create Your Own (docs/design/CREATE-YOUR-OWN.md): the one composition
+   * whose look is the sender's design document (lib/designs/custom-design.ts)
+   * — ground, artwork, paper, border, type, ink, envelope, seal, opening
+   * film, photo frames, music card and closing, each chosen from the
+   * authored options of the eight worlds. Its assets load per design.
+   */
+  studio: {
+    signature: "The sender's own design",
+    material: "paper",
+    artwork: "sender-designed",
+    motion: "ceremonial",
+    ambience: "none",
+    mediaFrame: "deckle-mount",
+    messageLines: 5,
+    messageReveal: "inked-lines",
+    reveal: "vellum-lift",
+    tier: "rich",
+    sceneMs: 4200,
+    preload: [],
+  },
 } as const satisfies Record<string, CompositionMeta>;
 export type CompositionId = keyof typeof COMPOSITIONS;
 export const COMPOSITION_IDS = Object.keys(COMPOSITIONS) as [CompositionId, ...CompositionId[]];
@@ -199,6 +257,21 @@ export const FINALES = {
     gesture: "The label and rule withdraw; the vermilion point travels to the end of the message and becomes its full stop",
     compositions: ["just-words"],
     ms: 2600,
+  },
+  "keepsake-seal": {
+    gesture: "The closing words are written in script, the rose comes back into bloom and the wax seal is pressed onto the letter",
+    compositions: ["keepsake"],
+    ms: 3600,
+  },
+  "lantern-night": {
+    gesture: "The sun slips behind the mountain; the lanterns glow brighter one by one; a last flurry of petals settles on the letter as the closing words are written",
+    compositions: ["sakura"],
+    ms: 3800,
+  },
+  "studio-close": {
+    gesture: "The sender's closing atmosphere gathers over the world, their chosen particles fall or rise, and the seal is pressed onto the letter as the closing words are written",
+    compositions: ["studio"],
+    ms: 3600,
   },
 } as const satisfies Record<string, { gesture: string; compositions: readonly CompositionId[]; ms: number }>;
 export type FinaleId = keyof typeof FINALES;
@@ -250,6 +323,18 @@ export const TYPE_PAIRS = {
     display: '"QS Minimal", system-ui, sans-serif',
     text: '"QS Minimal", system-ui, sans-serif',
     files: { latin: "/fonts/themes/instrument-sans-latin.woff2", georgian: "/fonts/themes/noto-sans-georgian-light.woff2" },
+  },
+  "fell-and-script": {
+    note: "Pinyon Script + IM Fell English / Noto Serif Georgian",
+    display: '"QS Vintage Script", "QS Serif Georgian", Georgia, serif',
+    text: '"QS Vintage", "QS Serif Georgian", Georgia, serif',
+    files: { latin: "/fonts/themes/im-fell-english-latin.woff2", georgian: "/fonts/noto-serif-georgian.woff2" },
+  },
+  mincho: {
+    note: "Shippori Mincho / Noto Serif Georgian",
+    display: '"QS Sakura", "QS Serif Georgian", Georgia, serif',
+    text: '"QS Sakura", "QS Serif Georgian", Georgia, serif',
+    files: { latin: "/fonts/themes/shippori-mincho-latin.woff2", georgian: "/fonts/noto-serif-georgian.woff2" },
   },
 } as const satisfies Record<string, { note: string; display: string; text: string; files: { latin: string; georgian: string } }>;
 export type TypePairId = keyof typeof TYPE_PAIRS;

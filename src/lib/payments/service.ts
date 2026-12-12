@@ -1,20 +1,37 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { withEditableGreeting, withPaymentActivation, withAdminContext, withAdminPaymentContext } from "@/db/client";
+import { withPaymentActivation, withAdminContext, withAdminPaymentContext } from "@/db/client";
 import { recordAuditLog } from "@/lib/audit";
 import { orders, payments, partnerLedgerEntries, greetings, qrCodes } from "@/db/schema";
 import { verifyGreetingEditAccess } from "@/lib/greetings/access";
+import { withDraftSession } from "@/lib/greetings/draft-session";
 import { publicEnv } from "@/lib/env.public";
 import { resolveActivePrice, splitCommission, getPartnerCommissionRateBps } from "./pricing";
 import { getPaymentProvider } from "./provider-factory";
 import { sanitizeProviderMetadata, type PaymentProviderKey } from "./types";
 import { getPurchaseBlocker, type PurchaseBlocker } from "./eligibility";
 import { assertCheckoutOpen } from "./checkout-gate";
+import { pilotPriceOverrideMinor, assertOrderAmountCurrent } from "./pilot-price";
 import { requestChargeRefund } from "./refunds";
+import { assertOrderInPaymentScope } from "./scope";
 import { logServerError } from "@/lib/log";
+import { money, notifyOps, shortId } from "@/lib/ops/telegram";
 import { recordAnalyticsEvent } from "@/lib/analytics";
+import { isCurrency, type Currency } from "@/lib/currency/currency";
+import { enabledCurrencies } from "@/lib/currency/server";
 
 type Order = typeof orders.$inferSelect;
+
+/**
+ * The currency an order is created in. Only a DIRECT_ONLINE gift may be
+ * priced in USD/EUR, and only while multicurrency is on; every physical
+ * card (and everything while it is off) is GEL. The database enforces the
+ * same rule (migrations/0042, trg_orders_currency_channel).
+ */
+export function checkoutCurrency(channel: string, requested: Currency | undefined): Currency {
+  if (channel !== "DIRECT_ONLINE") return "GEL";
+  return isCurrency(requested) && enabledCurrencies().includes(requested) ? requested : "GEL";
+}
 
 /** Where a redirect-based provider sends the browser back — see CreatePaymentInput.returnUrls doc comment: never treated as proof of payment on its own. */
 function buildReturnUrls(qrPublicToken: string): { success: string; cancel: string } {
@@ -55,6 +72,12 @@ async function recordPaymentAnomaly(orderId: string, action: string, metadata: R
   await withPaymentActivation(orderId, (tx) =>
     recordAuditLog(tx, { actorType: "SYSTEM", action, targetType: "order", targetId: orderId, metadata }),
   ).catch((err) => logServerError("recordPaymentAnomaly", err, { orderId, action }));
+  const m = metadata as { reportedAmountMinor?: number; reportedCurrency?: string; expectedAmountMinor?: number; expectedCurrency?: string };
+  const amounts =
+    typeof m.reportedAmountMinor === "number" && typeof m.expectedAmountMinor === "number"
+      ? [`bank: ${money(m.reportedAmountMinor, m.reportedCurrency)} · order: ${money(m.expectedAmountMinor, m.expectedCurrency)}`]
+      : [];
+  notifyOps("critical", action, [`order ${shortId(orderId)}`, ...amounts, "Nothing was activated. Check the BOG receipt; do not refund or retry by hand."]);
 }
 
 /**
@@ -68,22 +91,43 @@ export async function startCheckout(input: {
   greetingId: string;
   editToken: string;
   productId: string;
+  /**
+   * Open the provider payment now (default). False for a real provider at
+   * checkout entry: the bank payment is created only after the buyer's
+   * consent is recorded (acceptCheckoutTerms in ./checkout.ts).
+   */
+  createAttempt?: boolean;
+  /**
+   * The buyer's preferred currency (lib/currency). A preference only: it is
+   * honoured for a DIRECT_ONLINE gift while MULTICURRENCY_ENABLED=1, and the
+   * amount is that currency's own prices row. A physical card is GEL always.
+   */
+  currency?: Currency;
 }): Promise<{ order: Order; redirectUrl?: string }> {
-  assertCheckoutOpen();
   const greeting = await verifyGreetingEditAccess(input.greetingId, input.editToken);
+  assertCheckoutOpen(greeting.qrCodeId);
 
-  const { order, qrPublicToken } = await withEditableGreeting(input.greetingId, async (tx) => {
+  // Under the draft-session guard (migrations/0038): the order can only be opened by the draft's
+  // current edit session, and opening it is activity.
+  const { order, qrPublicToken, pilot } = await withDraftSession(input.greetingId, input.editToken, { touch: true }, async (tx) => {
     const [qr] = await tx
-      .select({ id: qrCodes.id, partnerId: qrCodes.partnerId, publicToken: qrCodes.publicToken })
+      .select({ id: qrCodes.id, partnerId: qrCodes.partnerId, publicToken: qrCodes.publicToken, channel: qrCodes.channel })
       .from(qrCodes)
       .where(eq(qrCodes.id, greeting.qrCodeId))
       .limit(1);
     if (!qr) throw new CheckoutError("QR code not found for greeting");
 
-    const price = await resolveActivePrice(tx, input.productId, qr.partnerId);
+    // Owner pilot price (M1): only for the one pilot card while public
+    // checkout is closed; qr.id is the database's, never the request's. The
+    // order then has no price_id (it was not charged a prices row).
+    const pilotAmountMinor = pilotPriceOverrideMinor(qr.id);
+    // The pilot price is a GEL amount, so a pilot card is always GEL.
+    const currency = pilotAmountMinor === null ? checkoutCurrency(qr.channel, input.currency) : "GEL";
+    const price = await resolveActivePrice(tx, input.productId, qr.partnerId, currency);
+    const grossAmountMinor = pilotAmountMinor ?? price.amountMinor;
     const commissionRateBps = await getPartnerCommissionRateBps(tx, qr.partnerId);
     const { partnerCommissionMinor, platformShareMinor } = splitCommission(
-      price.amountMinor,
+      grossAmountMinor,
       commissionRateBps,
     );
 
@@ -94,9 +138,9 @@ export async function startCheckout(input: {
         qrCodeId: qr.id,
         partnerId: qr.partnerId,
         productId: input.productId,
-        priceId: price.id,
+        priceId: pilotAmountMinor === null ? price.id : null,
         currency: price.currency,
-        grossAmountMinor: price.amountMinor,
+        grossAmountMinor,
         partnerCommissionMinor,
         platformShareMinor,
         commissionRateBps,
@@ -105,9 +149,26 @@ export async function startCheckout(input: {
       .returning();
 
     if (!created) throw new CheckoutError("Failed to create order");
-    return { order: created, qrPublicToken: qr.publicToken };
+    return { order: created, qrPublicToken: qr.publicToken, pilot: pilotAmountMinor === null ? null : { standardPriceId: price.id, standardAmountMinor: price.amountMinor } };
   });
 
+  if (pilot) {
+    // Audit trail: this order was priced by the owner pilot override, not by
+    // a prices row. Ids and amounts only.
+    await withPaymentActivation(order.id, (tx) =>
+      recordAuditLog(tx, { actorType: "SYSTEM", action: "PRICING_PILOT_PRICE_APPLIED", targetType: "order", targetId: order.id, metadata: {
+      qrCodeId: order.qrCodeId,
+      grossAmountMinor: order.grossAmountMinor,
+      partnerCommissionMinor: order.partnerCommissionMinor,
+      platformShareMinor: order.platformShareMinor,
+      commissionRateBps: order.commissionRateBps,
+      standardPriceId: pilot.standardPriceId,
+      standardAmountMinor: pilot.standardAmountMinor,
+      } }),
+    ).catch((err) => logServerError("pilotPriceAudit", err, { orderId: order.id }));
+  }
+
+  if (input.createAttempt === false) return { order };
   const redirectUrl = await createPaymentAttempt(order, qrPublicToken);
   return { order, redirectUrl };
 }
@@ -122,7 +183,13 @@ export async function startCheckout(input: {
  * holding a Postgres transaction open.
  */
 export async function createPaymentAttempt(order: Order, qrPublicToken: string, locale?: "ka" | "en"): Promise<string | undefined> {
-  assertCheckoutOpen();
+  assertCheckoutOpen(order.qrCodeId);
+  // The amount sent to the bank is the order's snapshot, and it must still be
+  // the card's price now (owner pilot price on/off; lib/payments/pilot-price.ts).
+  assertOrderAmountCurrent(order);
+  // Staging fence (PAYMENTS_SCOPE_PARTNER_ID): no provider call for an order
+  // this deployment does not own.
+  await assertOrderInPaymentScope(order.id);
   const provider = getPaymentProvider();
   // Amount and currency are the order's own snapshot (gross_amount_minor,
   // resolved once at order creation, partner overrides included) — never a
@@ -367,10 +434,10 @@ async function confirmPaymentSuccessTx(input: Parameters<typeof confirmPaymentSu
  * it. Idempotent: a REFUNDED order is left alone, and the order only moves to
  * REFUNDED once the provider itself reports the full amount refunded.
  *
- * TEST refunds deterministically. A real provider whose refundPayment is not
- * implemented yet (BOG today — see providers/bog-provider.ts) leaves the
- * order in REFUND_REQUIRED — orders in that status are the manual-refund
- * queue until that adapter's refund call exists. The payment is never
+ * TEST refunds deterministically. BOG refunds asynchronously (the order turns
+ * REFUNDED when BOG confirms by callback or receipt). Where refunds cannot be
+ * sent (BOG_REFUNDS_ENABLED=false, or the order is outside the staging
+ * payment scope) the order stays REFUND_REQUIRED — the manual-refund queue. The payment is never
  * marked REFUNDED without the provider confirming it.
  */
 export async function refundIneligiblePayment(orderId: string): Promise<{ status: "REFUNDED" | "REFUND_REQUIRED" }> {
@@ -418,6 +485,11 @@ export class RefundError extends Error {}
  */
 export async function refundPaidOrder(adminUserId: string, orderId: string): Promise<{ alreadyRefunded: boolean; pending?: boolean }> {
   const { order, payment } = await withAdminPaymentContext(adminUserId, orderId, async (tx) => {
+    // The payment half of this context can read any one order, so the admin
+    // half is checked here, not only by the caller (FA-02: a revoked admin
+    // must not be able to send money back).
+    const [{ is_admin }] = (await tx.execute(sql`select app_is_admin() as is_admin`)) as unknown as [{ is_admin: boolean }];
+    if (!is_admin) throw new RefundError("Only a platform admin can refund an order");
     const [o] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
     const [p] = await tx
       .select()
@@ -483,18 +555,40 @@ export async function settleConfirmedPayment(
 ): Promise<{ status: Order["status"]; activated: boolean; duplicateRefund?: "REFUNDED" | "REFUND_PENDING" }> {
   const { order, outcome } = confirmation;
   if (outcome === "DUPLICATE_CAPTURE") {
+    if (!confirmation.alreadyProcessed) notifyOps("critical", "DUPLICATE_CAPTURE", [
+      `order ${shortId(order.id)} · second charge ${shortId(confirmation.paymentId)}`,
+      `amount ${money(order.grossAmountMinor, order.currency)}`,
+      "Automatic refund is attempted only if BOG_REFUNDS_ENABLED; otherwise refund by hand (runbook).",
+    ]);
     const { status } = await refundCapturedPayment(order.id, confirmation.paymentId!);
     return { status: order.status, activated: false, duplicateRefund: status };
   }
   if (outcome === "REFUND_REQUIRED") {
     if (confirmation.alreadyProcessed && order.status === "REFUNDED") return { status: "REFUNDED", activated: false };
+    if (!confirmation.alreadyProcessed) {
+      notifyOps("critical", "CHARGED_BUT_NOT_SELLABLE", [
+        `order ${shortId(order.id)} · reason ${confirmation.blocker ?? "unknown"}`,
+        `amount ${money(order.grossAmountMinor, order.currency)}`,
+        "The customer was charged for an order that cannot be activated. A refund is required.",
+      ]);
+    }
     const { status } = await refundIneligiblePayment(order.id);
     return { status, activated: false };
   }
   if (!confirmation.alreadyProcessed) {
     await recordAnalyticsEvent({ eventType: "PAYMENT_SUCCEEDED", orderId: order.id, greetingId: order.greetingId }, { partnerId: order.partnerId });
   }
-  const { activated } = await activatePaidOrder(order.id);
+  let activated: boolean;
+  try {
+    ({ activated } = await activatePaidOrder(order.id));
+  } catch (err) {
+    notifyOps("critical", "ACTIVATION_FAILED", [
+      `order ${shortId(order.id)} is PAID but its greeting/QR did not activate`,
+      `amount ${money(order.grossAmountMinor, order.currency)}`,
+      "Reconciliation retries this hourly (PAID_NOT_ACTIVATED). Do not charge again.",
+    ]);
+    throw err;
+  }
   if (activated) {
     await recordAnalyticsEvent({ eventType: "QR_ACTIVATED", qrCodeId: order.qrCodeId, greetingId: order.greetingId }, { partnerId: order.partnerId });
   }
@@ -509,6 +603,23 @@ export async function settleConfirmedPayment(
  * arrives later is still honoured (confirmPaymentSuccess).
  */
 export async function recordProviderFailure(input: { provider: PaymentProviderKey; providerPaymentId: string; orderId: string }): Promise<{ orderStatus: Order["status"] }> {
+  let firstFailure: { amountMinor: number; currency: string } | null = null;
+  const result = await recordProviderFailureTx(input, (p) => (firstFailure = p));
+  if (firstFailure) {
+    const f = firstFailure as { amountMinor: number; currency: string };
+    notifyOps("info", "PAYMENT_FAILED", [
+      `order ${shortId(input.orderId)} · ${input.provider} attempt ${shortId(input.providerPaymentId)}`,
+      `amount ${money(f.amountMinor, f.currency)} · order now ${result.orderStatus}`,
+      "Declined or abandoned at the bank. No money taken; the customer can pay again.",
+    ]);
+  }
+  return result;
+}
+
+async function recordProviderFailureTx(
+  input: { provider: PaymentProviderKey; providerPaymentId: string; orderId: string },
+  onFirstFailure: (p: { amountMinor: number; currency: string }) => void,
+): Promise<{ orderStatus: Order["status"] }> {
   return withPaymentActivation(input.orderId, async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, input.orderId)).for("update").limit(1);
     if (!order) throw new PaymentConfirmationError(`Order ${input.orderId} not found`);
@@ -521,7 +632,12 @@ export async function recordProviderFailure(input: { provider: PaymentProviderKe
       throw new PaymentConfirmationError(`Payment ${input.providerPaymentId} does not belong to order ${input.orderId}`);
     }
     if (payment.status === "PENDING") {
-      await tx.update(payments).set({ status: "FAILED" }).where(eq(payments.id, payment.id));
+      const changed = await tx
+        .update(payments)
+        .set({ status: "FAILED" })
+        .where(and(eq(payments.id, payment.id), eq(payments.status, "PENDING")))
+        .returning({ id: payments.id });
+      if (changed.length > 0) onFirstFailure({ amountMinor: payment.amountMinor, currency: payment.currency });
     }
     if (order.status !== "PENDING_PAYMENT") return { orderStatus: order.status };
     const [stillPending] = await tx
@@ -626,6 +742,7 @@ export async function verifyAndReconcileOrder(
     throw new ReconciliationError(`Order ${orderId} has no pending payment attempt to verify`);
   }
 
+  await assertOrderInPaymentScope(orderId);
   const provider = getPaymentProvider();
   const verification = await provider.verifyPayment(pendingPayment.providerPaymentId);
 
@@ -680,7 +797,11 @@ export type PaymentAnomalyKind =
   | "AMOUNT_MISMATCH"
   | "REFUND_AWAITING_PROVIDER"
   | "REFUND_REJECTED"
-  | "EXTERNAL_REFUND";
+  | "EXTERNAL_REFUND"
+  | "PAID_QR_NOT_ACTIVATED"
+  | "MISSING_PROVIDER_REFERENCE"
+  | "STATUS_MISMATCH"
+  | "ACTIVE_WITHOUT_PAYMENT";
 
 /**
  * Reconciliation report (provider-independent): every place where money and
@@ -706,6 +827,13 @@ export type PaymentAnomalyKind =
  *                         captured — contact the customer / bank
  * - EXTERNAL_REFUND       the provider reports a refund QR Starr never asked
  *                         for (e.g. from the bank's portal) — reconcile by hand (30 days)
+ * - PAID_QR_NOT_ACTIVATED  PAID with an ACTIVE greeting but its QR still not ACTIVE
+ *                         — activatePaidOrder repairs a DRAFT QR; anything else is investigated
+ * - MISSING_PROVIDER_REFERENCE  an open or confirmed charge with no provider id, or
+ *                         an order pending > 30 min with no attempt at all — investigate
+ * - STATUS_MISMATCH       the order's status contradicts its charges — investigate
+ * - ACTIVE_WITHOUT_PAYMENT  a live greeting no captured order explains; the
+ *                         reported id is the GREETING's — investigate
  *
  * What the provider itself recorded (a charge QR Starr never heard of) needs
  * the provider's transaction listing — see docs/PAYMENTS.md.
@@ -771,6 +899,39 @@ export async function findPaymentAnomalies(adminUserId: string): Promise<{ kind:
       select 'EXTERNAL_REFUND', a.target_id, 'provider reports ' || coalesce(a.metadata->>'refundedAmountMinor', '?') || ' refunded outside QR Starr'
         from audit_logs a
        where a.action = 'PAYMENT_EXTERNAL_REFUND' and a.target_type = 'order' and a.created_at > now() - interval '30 days'
+      union all
+      select 'PAID_QR_NOT_ACTIVATED', o.id::text, 'greeting ACTIVE, QR ' || q.status
+        from orders o join greetings g on g.id = o.greeting_id join qr_codes q on q.id = o.qr_code_id
+       where o.status = 'PAID' and g.status = 'ACTIVE' and q.status in ('AVAILABLE', 'DRAFT')
+      union all
+      select 'MISSING_PROVIDER_REFERENCE', p.order_id::text, p.status || ' charge has no provider reference'
+        from payments p
+       where p.provider_payment_id is null and p.status in ('PENDING', 'SUCCEEDED')
+      union all
+      select 'MISSING_PROVIDER_REFERENCE', o.id::text, 'pending since ' || to_char(o.created_at at time zone 'Asia/Tbilisi', 'YYYY-MM-DD HH24:MI') || ' with no payment attempt'
+        from orders o
+       where o.status = 'PENDING_PAYMENT' and o.created_at < now() - interval '30 minutes'
+         and not exists (select 1 from payments p where p.order_id = o.id)
+      union all
+      select 'STATUS_MISMATCH', o.id::text, 'order PAID but every charge is REFUNDED'
+        from orders o
+       where o.status = 'PAID'
+         and exists (select 1 from payments p where p.order_id = o.id and p.status = 'REFUNDED')
+         and not exists (select 1 from payments p where p.order_id = o.id and p.status = 'SUCCEEDED')
+      union all
+      select 'STATUS_MISMATCH', o.id::text, 'order REFUNDED but no charge is REFUNDED'
+        from orders o
+       where o.status = 'REFUNDED'
+         and not exists (select 1 from payments p where p.order_id = o.id and p.status = 'REFUNDED')
+      union all
+      select 'STATUS_MISMATCH', p.order_id::text, 'SUCCEEDED charge has no confirmation time'
+        from payments p
+       where p.status = 'SUCCEEDED' and p.confirmed_at is null
+      union all
+      select 'ACTIVE_WITHOUT_PAYMENT', g.id::text, 'ACTIVE greeting with no captured order'
+        from greetings g
+       where g.status = 'ACTIVE'
+         and not exists (select 1 from orders o where o.greeting_id = g.id and o.status in ('PAID', 'REFUNDED', 'PARTIALLY_REFUNDED', 'REFUND_REQUIRED'))
     `);
     return [...rows].map((r) => ({ kind: r.kind, orderId: r.order_id, detail: r.detail }));
   });

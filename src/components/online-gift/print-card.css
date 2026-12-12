@@ -1,0 +1,189 @@
+/* Printable "Your star" card: the preview panel on /gift/{token} and the print view /gift/{token}/print. */
+
+/* ---------------------------------------------------------------- preview */
+.pc-panel {
+  margin-top: 3rem;
+  border-top: 1px solid var(--og-line, #e3d7c6);
+  padding-top: 2.5rem;
+}
+.pc-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.pc-panel__title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--og-wine, #5e1f33);
+}
+.pc-panel__lead {
+  margin-top: 0.375rem;
+  max-width: 38rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--og-ink-2, #5d4f47);
+}
+.pc-lang {
+  display: inline-flex;
+  border: 1px solid var(--og-line, #e3d7c6);
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.1875rem;
+}
+.pc-lang button {
+  min-height: 2.25rem;
+  min-width: 4.5rem;
+  border-radius: 999px;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--og-ink-2, #5d4f47);
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+.pc-lang button[aria-pressed="true"] {
+  background: var(--og-wine, #5e1f33);
+  color: #fff;
+}
+.pc-lang button:focus-visible {
+  outline: 2px solid var(--og-wine-2, #7a3244);
+  outline-offset: 2px;
+}
+.pc-stage {
+  margin-top: 1.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 3vw, 2.5rem);
+  justify-content: center;
+  border-radius: 1.25rem;
+  background: radial-gradient(120% 90% at 50% 0%, #f4eee6 0%, #ebe3d8 100%);
+  padding: clamp(1rem, 4vw, 2.75rem);
+}
+@media (min-width: 48rem) {
+  .pc-stage {
+    grid-template-columns: repeat(2, minmax(0, 15.5rem));
+  }
+}
+.pc-face {
+  margin: 0;
+  text-align: center;
+}
+.pc-face img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 50 / 90;
+  border-radius: 0.5rem;
+  background: #2c184d;
+  box-shadow: 0 1px 2px rgb(30 12 50 / 0.18), 0 22px 40px -22px rgb(30 12 50 / 0.6);
+}
+.pc-face figcaption {
+  margin-top: 0.625rem;
+  font-size: 0.75rem;
+  color: var(--og-ink-3, #6f6157);
+}
+.pc-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.pc-actions .og-btn[aria-busy="true"] {
+  opacity: 0.7;
+}
+.pc-error {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: #8a1c1c;
+}
+@media (max-width: 39.99rem) {
+  .pc-actions .og-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* ------------------------------------------------------------- print view */
+.pc-print {
+  min-height: 100dvh;
+  background: #ebe7e1;
+  padding: 1rem 1rem 3rem;
+  color: #2a201c;
+}
+.pc-print__bar {
+  margin: 0 auto 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 210mm;
+}
+.pc-print__bar p {
+  font-size: 0.875rem;
+  color: #5d4f47;
+}
+.pc-print__bar div {
+  display: flex;
+  gap: 0.5rem;
+}
+.pc-print__bar a,
+.pc-print__bar button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  padding: 0 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.pc-print__bar button {
+  background: #5e1f33;
+  color: #fff;
+}
+.pc-print__bar a {
+  border: 1px solid #cbbfae;
+  background: #fff;
+  color: #2a201c;
+}
+.pc-print__sheet {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 210mm;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 20px 50px -25px rgb(0 0 0 / 0.4);
+}
+.pc-print__sheet svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .pc-print {
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+  }
+  .pc-print__bar {
+    display: none;
+  }
+  .pc-print__sheet {
+    max-width: none;
+    width: 210mm;
+    box-shadow: none;
+  }
+  /* Real size: 1 SVG unit = 1 mm, never scaled to the page. */
+  .pc-print__sheet svg {
+    width: 210mm;
+    height: 172mm;
+  }
+}

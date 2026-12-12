@@ -11,6 +11,7 @@ export function BatchBlock({
   performanceLabel,
   defaultOpen,
   markDistributedAction,
+  printExport = false,
 }: {
   batch: { id: string; label: string };
   qrCodes: InventoryQrRow[];
@@ -19,6 +20,8 @@ export function BatchBlock({
   performanceLabel?: string;
   defaultOpen: boolean;
   markDistributedAction: (input: unknown) => Promise<ActionResult>;
+  /** Admin only: print-ready PDF/PNG export (lib/qr/print-export.ts). */
+  printExport?: boolean;
 }) {
   return (
     <details open={defaultOpen} className="group rounded-[var(--radius-lg)] bg-surface shadow-xs ring-1 ring-line" data-testid="batch-block">
@@ -35,7 +38,7 @@ export function BatchBlock({
         <ChevronDown className="size-5 shrink-0 text-ink-3 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       <div className="border-t border-line pt-4">
-        <InventoryTable batchId={batch.id} rows={qrCodes} markDistributedAction={markDistributedAction} />
+        <InventoryTable batchId={batch.id} rows={qrCodes} markDistributedAction={markDistributedAction} printExport={printExport} />
       </div>
     </details>
   );

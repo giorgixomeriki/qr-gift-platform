@@ -1,0 +1,36 @@
+/* QR STARR night chrome: the header, mobile menu and footer of every public
+   page (SiteHeader/SiteFooter tone="night"). Redefines the colour tokens in
+   scope, so the shared nav, menu and footer components re-theme as they are.
+   Page bodies keep their own ivory reading surface. */
+.site-night {
+  --paper: #070b1f;
+  --surface: #0c1330;
+  --surface-sunken: rgb(255 255 255 / 0.06);
+  --ink: #f6f0e3;
+  --ink-2: rgb(246 240 227 / 0.8);
+  --ink-3: rgb(246 240 227 / 0.62);
+  --line: rgb(232 205 149 / 0.14);
+  --line-strong: rgb(232 205 149 / 0.38);
+  --ember: #e8cd95;
+  color: var(--ink);
+}
+.site-night--head {
+  background: rgb(6 9 26 / 0.94) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+}
+.site-night--foot {
+  background:
+    radial-gradient(70% 120% at 50% 0%, rgb(232 205 149 / 0.07), transparent 60%),
+    #050816 !important;
+}
+.site-night--head {
+  box-shadow: 0 1px 0 rgb(232 205 149 / 0.16), 0 10px 30px -18px rgb(5 8 22 / 0.8);
+}
+.site-night [data-testid="mobile-menu"] {
+  background: #070b1f;
+  box-shadow: 0 24px 40px -20px rgb(0 0 0 / 0.8);
+}
+.site-night a:focus-visible,
+.site-night button:focus-visible {
+  outline-color: #f6e3b4;
+}

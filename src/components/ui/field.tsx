@@ -84,28 +84,3 @@ export function TextField({
     </Chrome>
   );
 }
-
-export function TextArea({
-  label,
-  labelAside,
-  hint,
-  error,
-  meta,
-  className = "",
-  id: idProp,
-  ...textarea
-}: FieldChrome & ComponentProps<"textarea">) {
-  const autoId = useId();
-  const id = idProp ?? autoId;
-  return (
-    <Chrome id={id} label={label} labelAside={labelAside} hint={hint} error={error} meta={meta}>
-      <textarea
-        id={id}
-        className={`${control} min-h-40 resize-none py-3 leading-relaxed [field-sizing:content] ${className}`}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, { label, hint, error })}
-        {...textarea}
-      />
-    </Chrome>
-  );
-}

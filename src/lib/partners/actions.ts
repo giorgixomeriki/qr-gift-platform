@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/admin";
+import { MfaRequiredError, UnauthorizedError, requireAdmin } from "@/lib/auth/admin";
 import { requirePartnerContext } from "@/lib/auth/partner-context";
 import {
   createPartnerSchema,
@@ -14,11 +14,16 @@ import {
 import * as partnerService from "./service";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/log";
+import { env } from "@/lib/env";
+import { LoginAccessError } from "./login-access";
+import { z } from "zod";
+import { deletePartner, previewPartnerDeletion, PartnerDeletionError, type PartnerDeletionPreview, type PartnerDeletionResult } from "./deletion";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true } | { ok: false; error: string; code?: string };
 export type AddMemberByEmailResult = { ok: true; invited: boolean } | { ok: false; error: string };
 
 function errorResult(scope: string, err: unknown, context: Record<string, string | number | undefined> = {}): ActionResult {
+  if (err instanceof LoginAccessError) return { ok: false, error: err.code, code: err.code };
   logServerError(scope, err, context);
   return { ok: false, error: err instanceof Error ? err.message : "Something went wrong" };
 }
@@ -36,6 +41,22 @@ function requireManageRole(role: string) {
   }
 }
 
+/**
+ * One partner = one login while PARTNER_TEAM_MEMBERS_ENABLED is off: partner
+ * owners cannot add staff logins at all, and an admin can add a login only
+ * to a partner that has none (the activation flow in login-actions.ts is the
+ * normal path). Existing extra members are untouched and keep working.
+ */
+async function assertSingleLoginAllowed(tx: Parameters<Parameters<typeof requireAdmin>[0]>[0], partnerId: string) {
+  if (env.PARTNER_TEAM_MEMBERS_ENABLED) return;
+  const members = await partnerService.listPartnerMembers(tx, partnerId);
+  if (members.length > 0) throw new LoginAccessError("partner_has_login");
+}
+
+function assertTeamMembersEnabled() {
+  if (!env.PARTNER_TEAM_MEMBERS_ENABLED) throw new Error("Team member logins are not enabled");
+}
+
 // ---------------------------------------------------------------------------
 // Admin-only: Partner CRUD + status
 // ---------------------------------------------------------------------------
@@ -43,7 +64,7 @@ function requireManageRole(role: string) {
 export async function adminCreatePartnerAction(input: unknown): Promise<ActionResult> {
   try {
     const parsed = createPartnerSchema.parse(input);
-    await requireAdmin((tx, adminUserId) => partnerService.createPartner(tx, adminUserId, parsed));
+    await requireAdmin((tx, adminUserId) => partnerService.createPartner(tx, adminUserId, parsed, { requireEmail: !env.PARTNER_PHONE_AUTH_ENABLED }));
     revalidatePath("/admin/partners");
     return { ok: true };
   } catch (err) {
@@ -77,6 +98,53 @@ export async function adminSetPartnerStatusAction(partnerId: string, status: unk
 }
 
 // ---------------------------------------------------------------------------
+// Admin-only: delete a partner (migrations/0041). Irreversible and it cancels
+// orders, so it needs a real second factor like the money actions (no MFA
+// pause). The confirmation sends back the numbers the admin saw.
+// ---------------------------------------------------------------------------
+
+export type PartnerDeletionPreviewResult = { ok: true; preview: PartnerDeletionPreview } | { ok: false; error: string; code?: string };
+export type PartnerDeletionActionResult = { ok: true; result: PartnerDeletionResult } | { ok: false; error: string; code?: string };
+
+const partnerIdSchema = z.string().uuid();
+const deletionConfirmSchema = z.object({
+  qrToDelete: z.number().int().min(0),
+  paidPreserved: z.number().int().min(0),
+});
+
+function deletionError(scope: string, err: unknown, partnerId: string): { ok: false; error: string; code?: string } {
+  if (err instanceof PartnerDeletionError) return { ok: false, error: err.code, code: err.code };
+  if (err instanceof MfaRequiredError) return { ok: false, error: err.message, code: "mfa_required" };
+  if (err instanceof UnauthorizedError) return { ok: false, error: err.message, code: "unauthorized" };
+  logServerError(scope, err, { partnerId });
+  return { ok: false, error: "Something went wrong" };
+}
+
+export async function adminPreviewPartnerDeletionAction(partnerId: string): Promise<PartnerDeletionPreviewResult> {
+  try {
+    const id = partnerIdSchema.parse(partnerId);
+    const preview = await requireAdmin((tx) => previewPartnerDeletion(tx, id), { financial: true });
+    return { ok: true, preview };
+  } catch (err) {
+    return deletionError("adminPreviewPartnerDeletionAction", err, partnerId);
+  }
+}
+
+export async function adminDeletePartnerAction(partnerId: string, confirmed: unknown): Promise<PartnerDeletionActionResult> {
+  try {
+    const id = partnerIdSchema.parse(partnerId);
+    const counts = deletionConfirmSchema.parse(confirmed);
+    const result = await requireAdmin((tx) => deletePartner(tx, id, counts), { financial: true });
+    revalidatePath("/admin/partners");
+    revalidatePath(`/admin/partners/${id}`);
+    revalidatePath("/admin/dashboard");
+    return { ok: true, result };
+  } catch (err) {
+    return deletionError("adminDeletePartnerAction", err, partnerId);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Membership management — usable from either the admin console (any partner)
 // or a partner's own dashboard (OWNER/ADMIN of THAT partner only, enforced
 // both here and independently by RLS's partner_members_insert/update/delete).
@@ -90,9 +158,10 @@ export async function adminSetPartnerStatusAction(partnerId: string, status: unk
 export async function adminAddPartnerMemberAction(partnerId: string, input: unknown): Promise<ActionResult> {
   try {
     const parsed = addPartnerMemberSchema.parse(input);
-    await requireAdmin((tx, adminUserId) =>
-      partnerService.addPartnerMember(tx, { actorType: "ADMIN", actorId: adminUserId }, partnerId, parsed),
-    );
+    await requireAdmin(async (tx, adminUserId) => {
+      await assertSingleLoginAllowed(tx, partnerId);
+      return partnerService.addPartnerMember(tx, { actorType: "ADMIN", actorId: adminUserId }, partnerId, parsed);
+    });
     revalidatePath(`/admin/partners/${partnerId}`);
     return { ok: true };
   } catch (err) {
@@ -105,6 +174,7 @@ export async function adminAddPartnerMemberByEmailAction(partnerId: string, inpu
     const parsed = addPartnerMemberByEmailSchema.parse(input);
     const result = await requireAdmin(async (tx, adminUserId) => {
       await enforceRateLimit({ key: `member-invite:${adminUserId}`, limit: 20, windowSeconds: 60 });
+      await assertSingleLoginAllowed(tx, partnerId);
       return partnerService.addPartnerMemberByEmail(tx, { actorType: "ADMIN", actorId: adminUserId }, partnerId, parsed);
     });
     revalidatePath(`/admin/partners/${partnerId}`);
@@ -152,6 +222,7 @@ export async function adminRemovePartnerMemberAction(partnerId: string, memberUs
 export async function partnerAddMemberByEmailAction(input: unknown): Promise<AddMemberByEmailResult> {
   try {
     const parsed = addPartnerMemberByEmailSchema.parse(input);
+    assertTeamMembersEnabled();
     const result = await requirePartnerContext(async (tx, ctx) => {
       requireManageRole(ctx.role);
       await enforceRateLimit({ key: `member-invite:${ctx.userId}`, limit: 20, windowSeconds: 60 });
@@ -167,6 +238,7 @@ export async function partnerAddMemberByEmailAction(input: unknown): Promise<Add
 export async function partnerAddMemberAction(input: unknown): Promise<ActionResult> {
   try {
     const parsed = addPartnerMemberSchema.parse(input);
+    assertTeamMembersEnabled();
     await requirePartnerContext(async (tx, ctx) => {
       requireManageRole(ctx.role);
       await partnerService.addPartnerMember(tx, { actorType: "PARTNER", actorId: ctx.userId }, ctx.partnerId, parsed);

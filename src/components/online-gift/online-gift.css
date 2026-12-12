@@ -1,0 +1,383 @@
+/* Direct online gift: /gift (start) and /gift/{token} (delivery).
+   The home page's paper-and-wine identity, at the scale of one quiet page. */
+.og {
+  --og-wine: #5e1f33;
+  --og-wine-2: #7a3244;
+  --og-ink: #2a201c;
+  --og-ink-2: #5d4f47;
+  --og-ink-3: #6f6157;
+  --og-card: #fcf9f3;
+  --og-line: #e3d7c6;
+  --og-gold: #9a7b4f;
+  --og-shadow: 0 1px 2px rgb(46 15 25 / 0.05), 0 18px 40px -22px rgb(46 15 25 / 0.35);
+  color: var(--og-ink);
+}
+
+.og-head {
+  max-width: 44rem;
+}
+.og-kicker {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--og-gold);
+}
+.og-title {
+  margin-top: 0.75rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--og-wine);
+}
+:lang(ka) .og-title {
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.7rem);
+  line-height: 1.2;
+}
+.og-lead {
+  margin-top: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--og-ink-2);
+}
+
+.og-notice {
+  margin-top: 1.5rem;
+  max-width: 44rem;
+  border: 1px solid rgb(154 123 79 / 0.4);
+  border-radius: 0.75rem;
+  background: #fbf3e4;
+  padding: 0.875rem 1rem;
+  font-size: 0.9375rem;
+}
+
+.og-steps {
+  margin-top: 2.5rem;
+  display: grid;
+  gap: 1rem;
+  counter-reset: og-step;
+}
+@media (min-width: 48rem) {
+  .og-steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.og-step {
+  counter-increment: og-step;
+  border: 1px solid var(--og-line);
+  border-radius: 1rem;
+  background: var(--og-card);
+  padding: 1.25rem 1.25rem 1.375rem;
+  box-shadow: var(--og-shadow);
+}
+.og-step::before {
+  content: counter(og-step, upper-roman);
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--og-gold);
+}
+.og-step h2 {
+  margin-top: 0.5rem;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  color: var(--og-wine);
+}
+.og-step p {
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--og-ink-2);
+}
+
+.og-start {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.og-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  max-width: 100%;
+  padding: 0.625rem 1.5rem;
+  border-radius: 999px;
+  font-size: 0.9688rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  transition:
+    background-color 200ms ease-out,
+    box-shadow 200ms ease-out,
+    transform 200ms ease-out;
+}
+.og-btn:active {
+  transform: scale(0.98);
+}
+.og-btn:focus-visible {
+  outline: 2px solid var(--og-wine-2);
+  outline-offset: 3px;
+}
+.og-btn--primary {
+  background: linear-gradient(180deg, #6b2539, var(--og-wine));
+  color: #f6ebe1;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.12) inset,
+    0 10px 24px -12px rgb(46 15 25 / 0.7);
+}
+.og-btn--primary:hover {
+  background: linear-gradient(180deg, #78304a, #6a2539);
+}
+.og-btn--outline {
+  color: var(--og-wine);
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(94 31 51 / 0.45);
+}
+.og-btn--outline:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(94 31 51 / 0.8);
+}
+.og-btn--small {
+  min-height: 2.5rem;
+  padding: 0.375rem 1rem;
+  font-size: 0.875rem;
+}
+@media (max-width: 30rem) {
+  .og-start .og-btn,
+  .og-actions .og-btn {
+    width: 100%;
+  }
+}
+.og-fine {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--og-ink-3);
+}
+
+.og-yours {
+  margin-top: 3rem;
+  max-width: 44rem;
+}
+.og-yours h2 {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  color: var(--og-wine);
+}
+.og-yours ul {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.og-yours li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border: 1px solid var(--og-line);
+  border-radius: 0.75rem;
+  background: var(--og-card);
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+}
+.og-yours__name {
+  font-weight: 500;
+}
+.og-yours__status {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--og-ink-3);
+}
+
+/* ---------------------------------------------------------------- delivery */
+/* Phones: title, then the code, then link and downloads. Wide: the code as a ticket beside them. */
+.og-delivery {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+  grid-template-areas: "head" "ticket" "body" "card";
+}
+.og-delivery__card {
+  grid-area: card;
+  min-width: 0;
+}
+.og-delivery__head {
+  grid-area: head;
+}
+.og-delivery__body {
+  grid-area: body;
+}
+.og-delivery .og-ticket {
+  grid-area: ticket;
+}
+@media (min-width: 56rem) {
+  .og-delivery {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    grid-template-areas: "head ticket" "body ticket" "card card";
+    column-gap: 3.5rem;
+    row-gap: 0;
+  }
+}
+.og-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: #e8f1e7;
+  color: #2f5b33;
+  padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.og-ticket {
+  position: relative;
+  border-radius: 1.25rem;
+  background: var(--og-card);
+  border: 1px solid var(--og-line);
+  box-shadow: 0 1px 1px rgb(46 15 25 / 0.06), 0 2px 6px rgb(46 15 25 / 0.06), 0 30px 60px -28px rgb(46 15 25 / 0.45);
+  padding: 1.5rem;
+  text-align: center;
+}
+.og-ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px solid rgb(109 31 51 / 0.35);
+  border-radius: 0.875rem;
+  pointer-events: none;
+}
+.og-ticket__brand {
+  font-size: 0.6875rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--og-gold);
+}
+.og-qr {
+  margin: 1rem auto 0;
+  width: min(100%, 17rem);
+  aspect-ratio: 1;
+  background: #fff;
+  border-radius: 0.5rem;
+  /* The SVG carries its own 4-module quiet zone; this is extra white, never colour. */
+  padding: 0.25rem;
+}
+.og-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.og-ticket__hint {
+  margin-top: 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--og-ink-3);
+}
+
+.og-link {
+  margin-top: 0;
+}
+@media (min-width: 56rem) {
+  .og-link {
+    margin-top: 1.75rem;
+  }
+}
+.og-link label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--og-ink-2);
+}
+.og-link__row {
+  margin-top: 0.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--og-line);
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+}
+.og-link__row input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--og-ink);
+  outline: none;
+}
+.og-actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.og-downloads {
+  margin-top: 2rem;
+}
+.og-downloads h2 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--og-wine);
+}
+.og-downloads ul {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+@media (min-width: 40rem) {
+  .og-downloads ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.og-downloads a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  border: 1px solid var(--og-line);
+  border-radius: 0.75rem;
+  background: var(--og-card);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--og-ink);
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+.og-downloads a:hover {
+  border-color: rgb(94 31 51 / 0.45);
+  background: #fff;
+}
+.og-downloads a:focus-visible {
+  outline: 2px solid var(--og-wine-2);
+  outline-offset: 2px;
+}
+.og-downloads svg {
+  flex: none;
+  color: var(--og-wine);
+}
+.og-notes {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.og-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* GEL / USD / EUR pill (components/greeting/currency-switcher.tsx; look = .lang-switch). */
+.og-currency {
+  margin-block: 0.75rem 0.25rem;
+  white-space: nowrap;
+}

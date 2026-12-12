@@ -24,6 +24,41 @@ export const qrDistributionStatusEnum = pgEnum("qr_distribution_status", [
   "DISTRIBUTED",
 ]);
 
+/**
+ * How a QR was acquired (migrations/0033). PHYSICAL_PARTNER: a printed card
+ * (every QR before 0033). DIRECT_ONLINE: minted on demand for one online
+ * purchase, owned by the house partner (partners.is_direct_online), never
+ * physical inventory, never commission. Extensible: a marketplace channel is
+ * one ALTER TYPE ... ADD VALUE.
+ */
+export const qrChannelEnum = pgEnum("qr_channel", ["PHYSICAL_PARTNER", "DIRECT_ONLINE", "MARKETPLACE"]);
+
+/** migrations/0034: an external marketplace sale (Etsy), activated from the admin panel — never a bank payment. */
+export const marketplaceOrderStatusEnum = pgEnum("marketplace_order_status", [
+  "RECORDED",
+  "VERIFIED",
+  "IN_PROGRESS",
+  "PREVIEW_SENT",
+  "ACTIVATED",
+  "FULFILLED",
+  "CANCELED",
+  "REFUNDED",
+  "PARTIALLY_REFUNDED",
+]);
+
+/**
+ * Physical card handover from central stock to a partner (migrations/0026).
+ * PENDING reserves the cards; only the receiving partner can make it ACCEPTED
+ * (which moves ownership); DISPUTED keeps the reservation for an admin.
+ */
+export const qrHandoverStatusEnum = pgEnum("qr_handover_status", [
+  "PENDING",
+  "DISPUTED",
+  "ACCEPTED",
+  "REJECTED",
+  "CANCELLED",
+]);
+
 /** Greeting content lifecycle. Authoritative for moderation/content state. */
 export const greetingStatusEnum = pgEnum("greeting_status", [
   "DRAFT",
@@ -44,6 +79,10 @@ export const partnerStatusEnum = pgEnum("partner_status", [
   "ACTIVE",
   "SUSPENDED",
 ]);
+
+export const partnerInvitationChannelEnum = pgEnum("partner_invitation_channel", ["EMAIL", "PHONE"]);
+export const partnerInvitationPurposeEnum = pgEnum("partner_invitation_purpose", ["ACTIVATION", "RECOVERY"]);
+export const partnerInvitationStatusEnum = pgEnum("partner_invitation_status", ["PENDING", "ACCEPTED", "REVOKED"]);
 
 export const contentStatusEnum = pgEnum("content_status", [
   "PENDING",

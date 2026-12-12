@@ -1,0 +1,378 @@
+/* ===========================================================================
+ * Sakura Dream — "Hanami at dusk" (composition `sakura`, docs/design/SAKURA-DREAM.md).
+ * Mount Fuji at sunset with the sun resting on its summit, a blossoming cherry
+ * bough reaching in from the right, two washi lanterns, and a letter on washi
+ * with a gold seigaiha band and a sakura-crest seal; petals fall into place.
+ * All artwork is original, rendered for QR Starr (public/customer/LICENSES.md,
+ * "sakura/"). Type: Shippori Mincho (OFL; public/fonts/themes/OFL-shipporimincho.txt)
+ * with the serif worlds' Noto Serif Georgian.
+ *
+ * This file: the world's image variables and its sender/recipient skins (the
+ * world itself is in theme-world.css, "Sakura Dream"). Everything is scoped by
+ * composition (`.tw--sakura`, or `[data-composition="sakura"]` on the sender
+ * and recipient screens), so no other world matches these rules and their
+ * images load for this world only.
+ * ======================================================================== */
+.tw--sakura,
+[data-composition="sakura"] {
+  --sk-dusk: image-set(url(/customer/sakura/dusk-1080.avif) type("image/avif"), url(/customer/sakura/dusk-1080.webp) type("image/webp"));
+  /* Photographic Fuji: the sky (dusk-*) and the mountain with its clouds, town and lake (fuji-*, transparent sky) are separate layers. */
+  --sk-fuji: image-set(url(/customer/sakura/fuji-1080.avif) type("image/avif"), url(/customer/sakura/fuji-1080.webp) type("image/webp"));
+  --sk-fuji-small: image-set(url(/customer/sakura/fuji-720.avif) type("image/avif"), url(/customer/sakura/fuji-720.webp) type("image/webp"));
+  --sk-dusk-small: image-set(url(/customer/sakura/dusk-720.avif) type("image/avif"), url(/customer/sakura/dusk-720.webp) type("image/webp"));
+  --sk-bough: image-set(url(/customer/sakura/bough-900.avif) type("image/avif"), url(/customer/sakura/bough-900.webp) type("image/webp"));
+  --sk-sprig: image-set(url(/customer/sakura/sprig-520.avif) type("image/avif"), url(/customer/sakura/sprig-520.webp) type("image/webp"));
+  --sk-washi: image-set(url(/customer/sakura/washi-512.avif) type("image/avif"), url(/customer/sakura/washi-512.webp) type("image/webp"));
+  --sk-seigaiha: url(/customer/sakura/seigaiha.svg);
+  --sk-petal: url(/customer/sakura/petal.svg);
+  --sk-petal-photo: image-set(url(/customer/sakura/petal-96.avif) type("image/avif"), url(/customer/sakura/petal-96.webp) type("image/webp"));
+  --sk-ivory: #f7efe6;
+  --sk-ink: #2b2541;
+  --sk-ink-soft: #5d5470;
+  --sk-midnight: #151938;
+  --sk-blush: #f3c9d3;
+  --sk-rose: #c4607f;
+  --sk-gold: #b8955a;
+  --sk-gold-leaf: linear-gradient(135deg, #8a6a34 0%, #e6cc8c 30%, #b8955a 55%, #f0dca8 76%, #8a6a34 100%);
+  --sk-serif: "QS Sakura", "QS Serif Georgian", "Noto Serif Georgian", Georgia, serif;
+}
+
+/* ===========================================================================
+ * Recipient (greeting-renderer.tsx, reveal-closing.tsx, our-song.tsx).
+ * ======================================================================== */
+/* The room: the same dusk over Fuji, deepened so the envelope and the words carry. */
+.reveal[data-composition="sakura"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(12 14 40 / 0.42), rgb(12 14 40 / 0.62) 55%, rgb(10 11 32 / 0.9)),
+    var(--sk-fuji) center 18% / cover no-repeat,
+    var(--sk-dusk) center 18% / cover no-repeat;
+  pointer-events: none;
+}
+.reveal[data-composition="sakura"] .sx-light {
+  background: radial-gradient(closest-side, rgb(255 214 170 / 0.3), rgb(230 150 160 / 0.12) 52%, transparent);
+}
+.reveal[data-composition="sakura"] .sx-opening__line {
+  font-family: var(--sk-serif);
+  font-weight: 500;
+  text-shadow: 0 1px 14px rgb(12 14 40 / 0.7);
+}
+/* The envelope: a cherry sprig laid across the pocket (the plain pocket keeps the embossed spray from crowding it),
+   the wax tinted toward rose. */
+.reveal[data-composition="sakura"] .sx-env__pocket:not([data-envelope="classic"] *),
+.sig-window[data-composition="sakura"] .sig-env__pocket:not([data-envelope="classic"] *) {
+  background-image: url(/customer/envelope/photo/pocket-plain.webp);
+}
+.reveal[data-composition="sakura"] .sx-env__pocket::after,
+.sig-window[data-composition="sakura"] .sig-env__pocket::after,
+:is(.reveal, .sig-window, .cy-preview, .cy-studio, .cy-card__pic)[data-cy-env-ornament="sakura-sprig"] :is(.sx-env__pocket, .sig-env__pocket)::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  bottom: 2%;
+  width: 46%;
+  aspect-ratio: 520 / 380;
+  background: var(--sk-sprig) center / contain no-repeat;
+  rotate: -8deg;
+  scale: -1 1;
+  pointer-events: none;
+}
+:is(.reveal[data-composition="sakura"] .sx-env__seal, .sig-window[data-composition="sakura"] .sig-env > .sig-env__seal):not([data-envelope="classic"] *)::before {
+  filter: hue-rotate(-14deg) saturate(0.85) brightness(1.32);
+}
+.reveal[data-composition="sakura"] .sx-env__sheet,
+.reveal[data-cy-world="sakura"] .sx-env__sheet {
+  position: relative;
+  background:
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--sk-ivory);
+  background-blend-mode: soft-light, normal;
+}
+.reveal[data-composition="sakura"] .sx-env__sheet::before,
+.reveal[data-cy-world="sakura"] .sx-env__sheet::before {
+  content: "";
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 4%;
+  height: 0.85rem;
+  background: var(--sk-seigaiha) 0 0 / 1.5rem 0.75rem repeat-x;
+  opacity: 0.8;
+}
+.reveal[data-composition="sakura"] .sx-env__to,
+.reveal[data-cy-world="sakura"] .sx-env__to {
+  font-family: var(--sk-serif);
+  color: var(--sk-ink-soft);
+}
+
+/* A message longer than the card is presented as a letter: on the world's washi (the scroll cue layers are kept). */
+.reveal[data-composition="sakura"] .reveal__letter {
+  background:
+    linear-gradient(to top, var(--w-card) 55%, transparent) bottom / 100% 2.25rem no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, rgb(var(--w-shadow) / 0.3), transparent) bottom / 100% 1.1rem no-repeat scroll,
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--w-card);
+  background-blend-mode: normal, normal, soft-light, normal;
+  box-shadow:
+    inset 0 0 0 0.45rem var(--w-card),
+    inset 0 0 0 calc(0.45rem + 1px) rgb(184 149 90 / 0.55),
+    0 1px 2px rgb(var(--w-shadow) / 0.2),
+    0 34px 70px -28px rgb(var(--w-shadow) / 0.75);
+}
+
+/* Photos and video: mounted on washi under a gold hairline, a sprig at the corner. They arrive like a film's
+   dissolve — out of a soft focus, settling from a slow push-in. */
+.reveal__mount[data-frame="washi-mount"] {
+  --pad: 0.85rem;
+  padding-bottom: 2.5rem;
+  background:
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--sk-ivory);
+  background-blend-mode: soft-light, normal;
+  box-shadow:
+    0 1px 2px rgb(var(--w-shadow) / 0.3),
+    0 30px 60px -24px rgb(var(--w-shadow) / 0.9);
+}
+.reveal__mount[data-frame="washi-mount"][data-side="l"] {
+  rotate: -1.2deg;
+}
+.reveal__mount[data-frame="washi-mount"][data-side="r"] {
+  rotate: 1deg;
+}
+.reveal__mount[data-frame="washi-mount"]::before {
+  content: "";
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: 0.7rem;
+  height: 1.05rem;
+  background: var(--sk-seigaiha) 0 0 / 2.1rem 1.05rem repeat-x;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.reveal__mount[data-frame="washi-mount"]::after {
+  content: "";
+  position: absolute;
+  right: -1.6rem;
+  top: -1.9rem;
+  z-index: 2;
+  width: min(42%, 9.5rem);
+  aspect-ratio: 520 / 380;
+  background: var(--sk-sprig) center / contain no-repeat;
+  pointer-events: none;
+}
+.reveal__mount[data-frame="washi-mount"] :is(img, video) {
+  box-shadow: 0 0 0 1px rgb(184 149 90 / 0.55);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal__mount[data-frame="washi-mount"] .reveal__photo[data-loaded] {
+    animation: sk-dissolve 1500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes sk-dissolve {
+  from {
+    opacity: 0;
+    filter: blur(10px) brightness(1.15);
+    transform: scale(1.06);
+  }
+  55% {
+    filter: blur(0) brightness(1.04);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* Petals drifting through the room (PetalDrift: ambience "falling-petals"). Decorative; none under reduced motion. */
+.sk-drift {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sk-drift i {
+  position: absolute;
+  top: -6%;
+  left: var(--x);
+  width: var(--w);
+  aspect-ratio: 32 / 40;
+  background: var(--sk-petal-photo) center / contain no-repeat;
+  opacity: 0;
+  animation: sk-fall var(--d) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+@keyframes sk-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) rotateY(0deg);
+  }
+  8% {
+    opacity: var(--o, 0.85);
+  }
+  50% {
+    transform: translate3d(var(--sway), 55dvh, 0) rotate(160deg) rotateY(180deg);
+  }
+  92% {
+    opacity: var(--o, 0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--sway) * -0.4), 112dvh, 0) rotate(320deg) rotateY(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-drift {
+    display: none;
+  }
+}
+
+/* Voice: the player on washi. */
+.reveal[data-composition="sakura"] .reveal__audio-card {
+  background:
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--sk-ivory);
+  background-blend-mode: soft-light, normal;
+  box-shadow:
+    inset 0 0 0 1px rgb(184 149 90 / 0.5),
+    0 26px 50px -22px rgb(var(--w-shadow) / 0.85);
+}
+
+/* Our Song: washi stock, a midnight sleeve with gold foil and a blossom sprig, rose accents. */
+[data-composition="sakura"] .qs-song {
+  --qs-cream: var(--sk-ivory);
+  --qs-ink: var(--sk-ink);
+  --qs-wine: #2f2a5a;
+  --qs-wine-2: #a8486a;
+  --qs-gold: var(--sk-gold);
+}
+[data-composition="sakura"] .qs-song__card {
+  overflow: hidden;
+  background:
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--qs-cream);
+  background-blend-mode: soft-light, normal;
+  padding-bottom: 2.1rem;
+}
+[data-composition="sakura"] .qs-song__card::before {
+  content: "";
+  position: absolute;
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  height: 1.1rem;
+  background: var(--sk-seigaiha) 0 0 / 2.2rem 1.1rem repeat-x;
+  opacity: 0.7;
+  pointer-events: none;
+}
+[data-composition="sakura"] .qs-song__jacket {
+  overflow: hidden;
+  background:
+    var(--sk-sprig) 120% -30% / 95% auto no-repeat,
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 100% at 28% 18%, #3b3570, #171a3c 72%);
+}
+[data-composition="sakura"] .qs-song__label {
+  background: radial-gradient(circle at 40% 35%, #fbe4ea, #e6a3b6 78%);
+  box-shadow: inset 0 0 0 2px rgb(184 149 90 / 0.7);
+}
+[data-composition="sakura"] .qs-song__title {
+  font-family: var(--sk-serif);
+}
+
+/* The closing letter on washi: a seigaiha band at its foot, a sprig laid over its corner (at the foot, so it never
+   peeks above the fold while the letter waits below the world), signed in the world's hand. */
+.reveal[data-composition="sakura"] .sx-letter {
+  padding-bottom: 5rem;
+  background:
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--sk-ivory);
+  background-blend-mode: soft-light, normal;
+  color: var(--sk-ink);
+}
+.reveal[data-composition="sakura"] .sx-letter::before {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  height: 1.4rem;
+  background: var(--sk-seigaiha) 0 0 / 2.8rem 1.4rem repeat-x;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.reveal[data-composition="sakura"] .sx-letter::after {
+  content: "";
+  position: absolute;
+  right: -0.9rem;
+  bottom: 0.55rem;
+  width: 6rem;
+  aspect-ratio: 520 / 380;
+  background: var(--sk-sprig) center / contain no-repeat;
+  pointer-events: none;
+}
+.reveal[data-composition="sakura"] .sx-letter__for {
+  color: #a8486a;
+}
+.reveal[data-composition="sakura"] :is(.sx-letter__text, .sx-letter__sign, .sx-close__title) {
+  font-family: var(--sk-serif);
+}
+.reveal[data-composition="sakura"] .sx-print {
+  background:
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--sk-ivory);
+  background-blend-mode: soft-light, normal;
+}
+
+/* ===========================================================================
+ * Sender (signature-create-step.tsx, preview window).
+ * ======================================================================== */
+.sigf-create[data-composition="sakura"] .sig-letter-field {
+  overflow: hidden;
+  background:
+    var(--sk-washi) 0 0 / 200px 200px,
+    var(--sk-ivory);
+  background-blend-mode: soft-light, normal;
+}
+.sigf-create[data-composition="sakura"] .sig-letter-field::before {
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 0.75rem;
+  background: var(--sk-seigaiha) 0 0 / 1.5rem 0.75rem repeat-x;
+  opacity: 0.85;
+}
+.sigf-create[data-composition="sakura"] .sig-letter-field::after {
+  content: "";
+  position: absolute;
+  right: -1.5rem;
+  bottom: 2.5rem;
+  width: 7.5rem;
+  aspect-ratio: 520 / 380;
+  background: var(--sk-sprig) center / contain no-repeat;
+  opacity: 0.55;
+  rotate: 12deg;
+  pointer-events: none;
+}
+.sigf-create[data-composition="sakura"] .sig-letter-field__input {
+  position: relative;
+  z-index: 1;
+  color: var(--sk-ink);
+  font-family: var(--sk-serif);
+}
+.sigf-create[data-composition="sakura"] .sig-letter-field__foot {
+  position: relative;
+  z-index: 1;
+}
+.sigf-create[data-composition="sakura"] .sig-letter-field__head {
+  color: #a8486a;
+  font-family: var(--sk-serif);
+}
+.sig-window[data-composition="sakura"] .sig-window__line {
+  font-family: var(--sk-serif);
+}

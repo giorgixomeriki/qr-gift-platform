@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Badge, table } from "@/components/dashboard/ui";
 import { Button, buttonClasses } from "@/components/ui/button";
 import type { InventoryQrRow } from "@/lib/qr/credential-access";
+import { PrintExportPanel } from "./print-export-panel";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -23,15 +24,21 @@ const STATUS_TONE = { AVAILABLE: "neutral", USED: "info", DRAFT: "warning", ACTI
  * Rows arrive already shaped by lib/qr/credential-access.ts: a card whose
  * credential isn't released to this viewer has a masked label and no QR
  * asset link.
+ *
+ * `printExport` (admin only) adds the print-ready PDF/PNG export. Then any
+ * card whose credential is released can be selected, distributed or not;
+ * "mark selected distributed" still only sends the not-yet-distributed ones.
  */
 export function InventoryTable({
   batchId,
   rows,
   markDistributedAction,
+  printExport = false,
 }: {
   batchId: string;
   rows: InventoryQrRow[];
   markDistributedAction: (input: unknown) => Promise<ActionResult>;
+  printExport?: boolean;
 }) {
   const t = useTranslations("inventoryTable");
   const tStatus = useTranslations("enums.qrStatus");
@@ -42,6 +49,11 @@ export function InventoryTable({
   const [error, setError] = useState<string | null>(null);
 
   const undistributed = rows.filter((r) => r.distributionStatus === "NOT_DISTRIBUTED");
+  const undistributedIds = new Set(undistributed.map((r) => r.id));
+  const selectedUndistributed = [...selected].filter((id) => undistributedIds.has(id));
+  // Kept in table order so an export of the selection follows the batch order.
+  const selectedForExport = rows.filter((r) => r.credentialReleased && selected.has(r.id)).map((r) => r.id);
+  const selectable = (row: InventoryQrRow) => row.distributionStatus !== "DISTRIBUTED" || (printExport && row.credentialReleased);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -71,11 +83,11 @@ export function InventoryTable({
       <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
         <Button
           size="sm"
-          disabled={pending || selected.size === 0}
-          onClick={() => markSelected([...selected])}
+          disabled={pending || selectedUndistributed.length === 0}
+          onClick={() => markSelected(selectedUndistributed)}
           data-testid="mark-selected-distributed"
         >
-          {t("markSelected", { count: selected.size })}
+          {t("markSelected", { count: selectedUndistributed.length })}
         </Button>
         <Button
           size="sm"
@@ -101,6 +113,7 @@ export function InventoryTable({
           <Printer className="size-4" aria-hidden />
           {t("printCards")}
         </a>
+        {printExport && <PrintExportPanel batchId={batchId} rows={rows} selectedIds={selectedForExport} />}
         {error && (
           <span className="text-caption text-danger" role="alert">
             {error}
@@ -128,7 +141,7 @@ export function InventoryTable({
                   <input
                     type="checkbox"
                     checked={selected.has(row.id)}
-                    disabled={row.distributionStatus === "DISTRIBUTED"}
+                    disabled={!selectable(row)}
                     onChange={() => toggle(row.id)}
                     aria-label={row.label}
                     className="size-4 accent-[var(--ink)]"

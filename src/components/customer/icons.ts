@@ -19,6 +19,7 @@ export { PenNib as TextIcon } from "@phosphor-icons/react/dist/csr/PenNib";
 export { Image as PhotoIcon } from "@phosphor-icons/react/dist/csr/Image";
 export { VideoCamera as VideoIcon } from "@phosphor-icons/react/dist/csr/VideoCamera";
 export { Microphone as VoiceIcon } from "@phosphor-icons/react/dist/csr/Microphone";
+export { MusicNotes as MusicIcon } from "@phosphor-icons/react/dist/csr/MusicNotes";
 
 export { Clock as TimeIcon } from "@phosphor-icons/react/dist/csr/Clock";
 export { Tag as PriceIcon } from "@phosphor-icons/react/dist/csr/Tag";

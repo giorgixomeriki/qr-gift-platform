@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { WaxSeal } from "@/components/customer/wax-seal";
 import { SPARK_PATH } from "@/components/ui/logo";
 import type { ThemeKey } from "@/lib/themes/registry";
 import { getThemeWorld, worldVars } from "@/lib/themes/worlds";
@@ -9,15 +10,22 @@ import { FINALE_LAYERS } from "./finale-layers";
 import { FINALE_SCENES } from "./scenes/finales";
 import { SCENES } from "./scenes/scenes";
 import { useDepth, useThemeScene } from "./scenes/use-scene";
+import { SakuraCrest, SakuraLanterns, SakuraPetals } from "./sakura-art";
+import { useStudioProps } from "./design-context";
+import { styleVars, type PersonalStyle } from "@/lib/designs/personal-style";
+import { DesignSeal, StudioCard, StudioFinale, StudioScene } from "./studio-art";
 import "./theme-world.css";
+import "./sakura-dream.css";
+import "./premium-worlds.css";
+import "./studio.css";
+import "./personal-style.css";
 
 /**
  * One template's world as the recipient will meet it: its authored
  * composition (layout, artwork, material, scene — chosen by
  * `world.composition`, never by template id) in the template's palette and
- * type: its ground and material, its artwork, the opening line (the
- * template's real localized opening) and the card with the message. Live
- * HTML type, never baked into images.
+ * type: its ground and material, its artwork and the card with the sender's
+ * message (no fixed headline). Live HTML type, never baked into images.
  *
  * Each composition has its own layout (theme-world.css, "Theme worlds"), laid
  * out in container-query units so the same world works from a 280px phone
@@ -49,7 +57,6 @@ import "./theme-world.css";
 export function ThemeWorld({
   themeKey,
   version,
-  opening,
   message,
   active = false,
   motion = "full",
@@ -60,13 +67,14 @@ export function ThemeWorld({
   fit = false,
   onRest,
   onFit,
+  textStyle,
+  adaptive = false,
   className = "",
   style,
 }: {
   themeKey: ThemeKey;
   /** A specific template version (a sent greeting's); latest when omitted. */
   version?: number;
-  opening: string;
   message: string;
   active?: boolean;
   motion?: "full" | "short";
@@ -79,6 +87,14 @@ export function ThemeWorld({
   fit?: boolean;
   onRest?: () => void;
   onFit?: (fits: boolean) => void;
+  /** The sender's personal style (lib/designs/personal-style.ts): type, size, ink, alignment, signature. Absent = as authored. */
+  textStyle?: PersonalStyle | null;
+  /**
+   * Adaptive type (premium experience): short messages set large, long ones stepped down.
+   * Off = the exact pre-premium measurement, so greetings activated before
+   * PREMIUM_EXPERIENCE_SINCE look exactly as they did.
+   */
+  adaptive?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -87,14 +103,24 @@ export function ThemeWorld({
   const ref = useRef<HTMLDivElement>(null);
   useThemeScene(ref, finale ? FINALE_SCENES[finale] : SCENES[c], active, motion, onRest, finale ? "finale-pending" : "pending");
   const FinaleLayer = finale && FINALE_LAYERS[finale];
+  // Create Your Own: the sender's design dresses the world (tokens + the ids of its choices).
+  const studio = useStudioProps(c === "studio");
   useDepth(ref, interactive && near);
-  useMessageFit(ref, message, near, COMPOSITIONS[c].messageLines, fit || !!onFit, onFit);
-  useHeadlineFit(ref, opening, near, !!finale);
+  const personal = styleVars(textStyle, world.palette.card);
+  const signature = textStyle?.signature ?? "";
+  useMessageFit(ref, `${message}\u0000${signature}\u0000${textStyle?.font ?? ""}\u0000${textStyle?.bold ?? ""}${textStyle?.italic ?? ""}`, near, COMPOSITIONS[c].messageLines, fit || !!onFit, onFit, {
+    length: message.trim().length,
+    breaks: (message.match(/\n/g) ?? []).length,
+    scale: textStyle?.size ?? 1,
+    adaptive: adaptive || !!textStyle,
+  });
   return (
     <div
       ref={ref}
       className={`tw tw--${c} ${className}`}
-      style={{ ...worldVars(world), ...style }}
+      style={{ ...worldVars(world), ...studio.style, ...personal.style, ...style } as CSSProperties}
+      {...studio.attrs}
+      {...personal.attrs}
       data-active={active || undefined}
       data-motion={active ? motion : undefined}
       data-near={near || undefined}
@@ -103,9 +129,11 @@ export function ThemeWorld({
       aria-hidden
     >
       <div className="tw__ground" />
+      {c === "studio" && <StudioScene />}
       {c === "quiet-light" && <span className="tw__dusk" />}
       <WorldArtwork composition={c} />
-      <p className="tw__opening">{opening}</p>
+      {/* The worlds carry no fixed headline: the card holds only the sender's message. (Kept empty and hidden: the scenes still address the slot.) */}
+      <p className="tw__opening" hidden />
       <div className="tw__card" data-depth="-0.6">
         {c === "vellum" && (
           <span className="tw__press">
@@ -114,6 +142,19 @@ export function ThemeWorld({
           </span>
         )}
         {c === "vellum" && <span className="tw__vellum" />}
+        {c === "keepsake" && (
+          <>
+            <span className="tw__vine">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="tw__rose" />
+          </>
+        )}
+        {c === "sakura" && <span className="tw__band" />}
+        {c === "studio" && <StudioCard />}
         {c === "just-words" && <span className="tw__point" />}
         {c === "just-words" && <span className="tw__hairline" />}
         {c === "ink-and-stone" && (
@@ -124,12 +165,31 @@ export function ThemeWorld({
             <i />
           </span>
         )}
-        <p className="tw__message">{message}</p>
+        {c === "ink-and-stone" && <span className="tw__prop tw__prop--seal" />}
+        <p className="tw__message">
+          {message}
+          {signature && (
+            <>
+              {"\n"}
+              <span className="tw__sign">{signature}</span>
+            </>
+          )}
+        </p>
         {FinaleLayer && <FinaleLayer />}
         <svg viewBox="0 0 24 24" className="tw__mark">
           <path d={SPARK_PATH} />
         </svg>
         {c === "quiet-light" && <span className="tw__vellum" />}
+        {c === "keepsake" && (
+          <span className="tw__wax">
+            <WaxSeal />
+          </span>
+        )}
+        {c === "sakura" && (
+          <span className="tw__crest">
+            <SakuraCrest />
+          </span>
+        )}
         {c === "vellum" && (
           <span className="tw__veil">
             <span className="tw__seal">
@@ -140,10 +200,27 @@ export function ThemeWorld({
           </span>
         )}
       </div>
+      {c === "studio" && finale && <StudioFinale />}
+      {c === "sakura" && (
+        <>
+          <span className="tw__bough" data-depth="2" />
+          <SakuraPetals />
+        </>
+      )}
       {c === "paper-party" && <span className="tw__dot tw__dot--c" />}
       {c === "paper-party" && <PaperBits />}
+      {c === "vellum" && (
+        <>
+          <span className="tw__prop tw__prop--sprig" />
+          <span className="tw__prop tw__prop--bloom" />
+          <span className="tw__prop tw__prop--pearls" />
+        </>
+      )}
+      {c === "just-words" && <span className="tw__prop tw__prop--pen" />}
       {c === "quiet-light" && (
         <>
+          <span className="tw__prop tw__prop--bud" />
+          <span className="tw__prop tw__prop--bloom" />
           <span className="tw__leaves" />
           <video className="tw__leaves-film" data-src="/customer/scenes/romantic-leaves.mp4" muted playsInline preload="none" tabIndex={-1} />
         </>
@@ -166,7 +243,15 @@ export function ThemeWorld({
  * re-measured once the world's typefaces have loaded. When it does not fit,
  * the card keeps its beginning (--msg-max, data-overflow).
  */
-function useMessageFit(ref: React.RefObject<HTMLDivElement | null>, message: string, near: boolean, lines: number, enabled: boolean, onFit?: (fits: boolean) => void) {
+function useMessageFit(
+  ref: React.RefObject<HTMLDivElement | null>,
+  key: string,
+  near: boolean,
+  lines: number,
+  enabled: boolean,
+  onFit: ((fits: boolean) => void) | undefined,
+  { length, breaks, scale, adaptive }: { length: number; breaks: number; scale: number; adaptive: boolean },
+) {
   const onFitRef = useRef(onFit);
   useLayoutEffect(() => {
     onFitRef.current = onFit;
@@ -180,15 +265,45 @@ function useMessageFit(ref: React.RefObject<HTMLDivElement | null>, message: str
       if (!alive || !msg) return;
       delete el.dataset.overflow;
       msg.style.removeProperty("--msg-max");
+      msg.style.removeProperty("font-size");
       const style = getComputedStyle(msg);
       const fs = parseFloat(style.fontSize);
-      const lh = style.lineHeight.endsWith("px") ? parseFloat(style.lineHeight) : (parseFloat(style.lineHeight) || 1.3) * fs;
+      const ratio = style.lineHeight.endsWith("px") ? parseFloat(style.lineHeight) / fs : parseFloat(style.lineHeight) || 1.3;
+      const lh = ratio * fs;
       const room = lines * lh;
-      const fits = msg.scrollHeight <= room + lh * 0.25;
+      if (!adaptive) {
+        // Legacy (pre-premium) fit, unchanged: the world's own size; overflow keeps the beginning.
+        const legacyFits = msg.scrollHeight <= room + lh * 0.25;
+        if (!legacyFits) {
+          el.dataset.overflow = "";
+          msg.style.setProperty("--msg-max", `${room}px`);
+        }
+        onFitRef.current?.(legacyFits);
+        return;
+      }
+      // Adaptive type: a short message is set large, a long one steps down until it fits the card
+      // (never below 72% of the world's size); a message that still does not fit keeps its beginning
+      // on the card and the reveal presents the whole letter (never silently cut).
+      const factor = adaptiveFactor(length, breaks) * scale;
+      const floor = Math.min(factor, 0.72 * scale);
+      const fitsAt = () => msg.scrollHeight <= room + lh * 0.25 && msg.scrollWidth <= msg.clientWidth + 1;
+      let f = factor;
+      let fits = false;
+      for (;;) {
+        msg.style.fontSize = `${(fs * f).toFixed(2)}px`;
+        if (fitsAt()) {
+          fits = true;
+          break;
+        }
+        if (f <= floor + 1e-3) break;
+        f = Math.max(floor, f - 0.06);
+      }
       if (!fits) {
+        msg.style.fontSize = `${(fs * Math.max(0.86, Math.min(1, scale))).toFixed(2)}px`;
         el.dataset.overflow = "";
         msg.style.setProperty("--msg-max", `${room}px`);
       }
+      el.dataset.fit = f >= 1.15 ? "short" : f >= 0.95 ? "medium" : "long";
       onFitRef.current?.(fits);
     };
     measure();
@@ -197,7 +312,16 @@ function useMessageFit(ref: React.RefObject<HTMLDivElement | null>, message: str
     return () => {
       alive = false;
     };
-  }, [ref, message, near, lines, enabled]);
+  }, [ref, key, near, lines, enabled, length, breaks, scale, adaptive]);
+}
+
+/** How large a message of this length is set, relative to the world's authored size. */
+export function adaptiveFactor(length: number, breaks: number): number {
+  const weight = length + breaks * 18;
+  if (weight <= 28) return 1.4;
+  if (weight <= 60) return 1.24;
+  if (weight <= 110) return 1.1;
+  return 1;
 }
 
 /**
@@ -210,35 +334,6 @@ function whenFontLoaded(el: HTMLElement): Promise<unknown> {
   if (!document.fonts) return Promise.resolve();
   const cs = getComputedStyle(el);
   return document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, el.textContent || "a").catch(() => undefined);
-}
-
-/**
- * A closing line set in the world's headline slot can be one long word
- * ("Congratulations!") where the opening line had two short ones. Scale it
- * down until its longest word fits the slot, so a word never breaks.
- */
-function useHeadlineFit(ref: React.RefObject<HTMLDivElement | null>, text: string, near: boolean, enabled: boolean) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const line = el?.querySelector<HTMLElement>(".tw__opening");
-    if (!el || !line || !enabled) return;
-    let alive = true;
-    const measure = () => {
-      if (!alive) return;
-      line.style.removeProperty("font-size");
-      // Words never break here: measured unbroken, scaled until the longest fits.
-      line.style.overflowWrap = "normal";
-      for (let i = 0; i < 12 && line.scrollWidth > line.clientWidth + 0.5; i++) {
-        const over = line.scrollWidth / Math.max(line.clientWidth, 1);
-        line.style.fontSize = `${(parseFloat(getComputedStyle(line).fontSize) / Math.max(over, 1.02)) * 0.98}px`;
-      }
-    };
-    measure();
-    void whenFontLoaded(line).then(measure);
-    return () => {
-      alive = false;
-    };
-  }, [ref, text, near, enabled]);
 }
 
 /**
@@ -265,7 +360,7 @@ function PaperBits() {
     <span
       key={i}
       className={`tw__bit tw__bit--${b.s}`}
-      style={{ "--bx": `${b.x}cqw`, "--by": `${b.y}cqw`, "--bw": `${b.w}cqw`, "--br": `${b.r}deg`, "--bc": `var(${b.c})` } as CSSProperties}
+      style={{ "--bx": `${b.x}cqw`, "--by": `${b.y}cqw`, "--bw": `${b.w}cqw`, "--br": `${b.r}deg`, "--bc": `var(${b.c})`, "--bix": i % 4, "--biy": Math.floor(i / 4) % 3 } as CSSProperties}
     />
   ));
 }
@@ -277,6 +372,7 @@ function WorldArtwork({ composition }: { composition: CompositionId }) {
         <>
           <span className="tw__light" data-depth="2" />
           <span className="tw__engraving" data-depth="0.8" />
+          <span className="tw__prop tw__prop--taper" data-depth="1.2" />
         </>
       );
     case "paper-party":
@@ -298,6 +394,7 @@ function WorldArtwork({ composition }: { composition: CompositionId }) {
         <>
           <span className="tw__sky" />
           <video className="tw__sky-film" data-src="/customer/scenes/celebration-sky.mp4" muted playsInline preload="none" tabIndex={-1} />
+          <span className="tw__prop tw__prop--fireworks" />
           <span className="tw__flash" />
           <Burst />
           <span className="tw__streak" />
@@ -308,9 +405,26 @@ function WorldArtwork({ composition }: { composition: CompositionId }) {
         </>
       );
     case "ink-and-stone":
-      return <span className="tw__rule" />;
+      return (
+        <>
+          <span className="tw__rule" />
+          <span className="tw__prop tw__prop--sprig" />
+        </>
+      );
     case "just-words":
       return null;
+    case "keepsake":
+      return <span className="tw__candle" data-depth="2" />;
+    case "studio":
+      return null;
+    case "sakura":
+      return (
+        <>
+          <span className="tw__sun" data-depth="0.8" />
+          <span className="tw__night" />
+          <SakuraLanterns />
+        </>
+      );
   }
 }
 
@@ -354,8 +468,9 @@ function Burst() {
  */
 export function ThemeSeal({ themeKey, className = "" }: { themeKey: ThemeKey; className?: string }) {
   const world = getThemeWorld(themeKey);
+  const studio = useStudioProps(world.composition === "studio");
   return (
-    <span className={`tw-seal tw-seal--${world.composition} ${className}`} style={worldVars(world)} aria-hidden>
+    <span className={`tw-seal tw-seal--${world.composition} ${className}`} style={{ ...worldVars(world), ...studio.style }} {...studio.attrs} aria-hidden>
       <SealArt composition={world.composition} />
     </span>
   );
@@ -398,6 +513,27 @@ function SealArt({ composition }: { composition: CompositionId }) {
           <rect x="18.6" y="8.6" width="11.8" height="22.8" fill="none" stroke="var(--w-ink)" strokeOpacity="0.35" strokeWidth="0.4" />
           <line x1="20" y1="21" x2="28" y2="21" stroke="var(--w-ink)" strokeOpacity="0.35" strokeWidth="0.4" />
         </svg>
+      );
+    case "keepsake":
+      return (
+        <i className="tw-seal__card">
+          <i className="tw-seal__rose" />
+        </i>
+      );
+    case "sakura":
+      return (
+        <>
+          <i className="tw-seal__dusk" />
+          <i className="tw-seal__card" />
+          <i className="tw-seal__sprig" />
+        </>
+      );
+    case "studio":
+      return (
+        <>
+          <i className="tw-seal__card" />
+          <DesignSeal className="tw-seal__wax" />
+        </>
       );
     case "just-words":
       return (

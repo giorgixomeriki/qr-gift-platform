@@ -1,9 +1,10 @@
 import "server-only";
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { partners, partnerMembers } from "@/db/schema";
 import { recordAuditLog } from "@/lib/audit";
 import { resolveOrInviteUserByEmail } from "@/lib/auth/admin-users";
+import { LoginAccessError, parseContacts } from "./login-access";
 import type {
   CreatePartnerInput,
   UpdatePartnerInput,
@@ -12,21 +13,32 @@ import type {
 
 export class PartnerServiceError extends Error {}
 
-export async function createPartner(tx: Tx, adminUserId: string, input: CreatePartnerInput) {
+export async function createPartner(tx: Tx, adminUserId: string, input: CreatePartnerInput, opts: { requireEmail?: boolean } = {}) {
   const [existing] = await tx.select({ id: partners.id }).from(partners).where(eq(partners.slug, input.slug)).limit(1);
   if (existing) throw new PartnerServiceError(`Slug "${input.slug}" is already in use`);
+  // Throws LoginAccessError (invalid / missing contact) before anything is written.
+  const contacts = parseContacts({ email: input.contactEmail, phone: input.contactPhone }, opts);
 
-  const [created] = await tx
-    .insert(partners)
-    .values({
-      slug: input.slug,
-      name: input.name,
-      defaultLocale: input.defaultLocale,
-      country: input.country,
-      currency: input.currency,
-      commissionRateBps: input.commissionRateBps,
-    })
-    .returning();
+  let created;
+  try {
+    [created] = await tx
+      .insert(partners)
+      .values({
+        slug: input.slug,
+        name: input.name,
+        defaultLocale: input.defaultLocale,
+        country: input.country,
+        currency: input.currency,
+        commissionRateBps: input.commissionRateBps,
+        contactEmail: contacts.email,
+        contactPhone: contacts.phone,
+      })
+      .returning();
+  } catch (err) {
+    const code = (err as { code?: string; cause?: { code?: string } }).code ?? (err as { cause?: { code?: string } }).cause?.code;
+    if (code === "23505") throw new LoginAccessError("contact_in_use");
+    throw err;
+  }
   if (!created) throw new PartnerServiceError("Failed to create partner");
 
   await recordAuditLog(tx, {
@@ -35,14 +47,30 @@ export async function createPartner(tx: Tx, adminUserId: string, input: CreatePa
     action: "PARTNER_CREATED",
     targetType: "partner",
     targetId: created.id,
-    metadata: { slug: created.slug, name: created.name, commissionRateBps: created.commissionRateBps },
+    metadata: {
+      slug: created.slug,
+      name: created.name,
+      commissionRateBps: created.commissionRateBps,
+      contactEmail: contacts.email !== null,
+      contactPhone: contacts.phone !== null,
+    },
   });
 
   return created;
 }
 
+/** Real partners (and central stock). Never the direct online channel's house row (migrations/0033), never a deleted partner (0041). */
 export async function listPartners(tx: Tx) {
-  return tx.select().from(partners).orderBy(partners.createdAt);
+  return tx.select().from(partners).where(and(eq(partners.isDirectOnline, false), isNull(partners.deletedAt))).orderBy(partners.createdAt);
+}
+
+/** Deleted partners (migrations/0041), newest first: their sales, refunds and payouts stay reachable for admins. */
+export async function listDeletedPartners(tx: Tx) {
+  return tx
+    .select({ id: partners.id, name: partners.name, slug: partners.slug, deletedAt: partners.deletedAt })
+    .from(partners)
+    .where(isNotNull(partners.deletedAt))
+    .orderBy(desc(partners.deletedAt));
 }
 
 export async function getPartnerById(tx: Tx, partnerId: string) {
@@ -81,6 +109,9 @@ export async function setPartnerStatus(
   partnerId: string,
   status: "ACTIVE" | "SUSPENDED",
 ) {
+  // Central stock is permanently operational (migrations/0043): its printed cards must always scan.
+  const [target] = await tx.select({ isCentralStock: partners.isCentralStock }).from(partners).where(eq(partners.id, partnerId)).limit(1);
+  if (target?.isCentralStock && status !== "ACTIVE") throw new PartnerServiceError("Central stock cannot be suspended");
   const [updated] = await tx
     .update(partners)
     .set({ status, updatedAt: new Date() })

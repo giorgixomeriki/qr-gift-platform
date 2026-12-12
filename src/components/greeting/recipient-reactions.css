@@ -1,0 +1,178 @@
+/* Recipient reactions (recipient-reactions.tsx): night and gold, quiet, after the ending. */
+.rr {
+  width: min(100%, 30rem);
+  margin: 2.5rem auto 1rem;
+  padding: 1.25rem 1rem 1rem;
+  border-radius: 20px;
+  background: rgb(16 12 20 / 0.72);
+  color: #f5ead6;
+  box-shadow:
+    inset 0 0 0 1px rgb(232 196 120 / 0.28),
+    0 20px 40px -24px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-align: center;
+}
+.rr__title {
+  margin: 0 0 1rem;
+  font-family: var(--w-display, Georgia, serif);
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.rr__row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+@media (min-width: 30rem) {
+  .rr__row {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+.rr__btn {
+  display: flex;
+  min-height: 4.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.05);
+  color: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    transform 200ms ease;
+}
+.rr__btn:hover {
+  background: rgb(232 196 120 / 0.12);
+}
+.rr__btn[aria-checked="true"] {
+  background: rgb(232 196 120 / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(232 196 120 / 0.75);
+}
+.rr__btn[aria-checked="true"] .rr__glyph {
+  color: #f3d08a;
+  transform: scale(1.12);
+}
+.rr__btn:focus-visible,
+.rr__reply :is(textarea, button):focus-visible {
+  outline: 2px solid #f3d08a;
+  outline-offset: 2px;
+}
+.rr__glyph {
+  width: 1.65rem;
+  height: 1.65rem;
+  color: #e8c478;
+  transition: transform 250ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.rr__reply {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  text-align: start;
+}
+.rr__label {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.rr__reply textarea {
+  min-height: 3.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgb(232 196 120 / 0.3);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.rr__reply button {
+  align-self: flex-end;
+}
+.rr__status {
+  min-height: 1.25rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.rr-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid currentColor;
+  border-top-color: color-mix(in oklab, currentColor 20%, transparent);
+  text-align: start;
+}
+.rr-note .rr__glyph {
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.rr-note__title,
+.rr-note__reply {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.rr-note__reply {
+  margin-top: 0.25rem;
+  font-style: italic;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr__btn,
+  .rr__glyph {
+    transition: none;
+  }
+}
+
+/* The sender's card (banner on /g and the online delivery page). */
+.rr-card {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+  text-align: start;
+}
+.rr-card[data-tone="page"] {
+  margin-top: 1.5rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+  border-radius: 16px;
+}
+.rr-card__title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+}
+.rr-card__empty {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.rr-card__toggle {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rr-card .rr {
+  margin: 0.5rem 0 0;
+}
+.rr-card .rr-note {
+  margin-top: 0.35rem;
+  padding-top: 0;
+  border-top: 0;
+}

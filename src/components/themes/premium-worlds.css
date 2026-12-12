@@ -1,0 +1,362 @@
+/* ===========================================================================
+ * Premium materials for the curated worlds (theme-world.css lays them out).
+ *
+ * Photographic layers, each its own element: grounds (silk, plaster, bokeh,
+ * night sky), props (balloons, ribbons, foil confetti, roses, candle, pearls,
+ * eucalyptus, gold seal, fountain pen) and paper. The scene class names are
+ * unchanged, so every world's choreography (scenes/scenes.ts) still moves the
+ * same pieces — now real objects instead of flat shapes. Sources and licences:
+ * public/customer/LICENSES.md; build scripts: docs/design/premium-worlds/build.
+ *
+ * A world far from the viewport fetches the small ground and none of the
+ * props (they arrive with [data-near], like the type and engravings).
+ * ======================================================================== */
+.tw {
+  --pw-gold-foil: linear-gradient(90deg, #8a6a34 0%, #e6cc8c 28%, #b8955a 52%, #f3e0ae 74%, #8a6a34 100%);
+}
+.tw__prop {
+  position: absolute;
+  pointer-events: none;
+  background: center / contain no-repeat;
+}
+.tw:not([data-near]) .tw__prop {
+  display: none;
+}
+
+/* ---- Romantic: wine satin, a brass taper, garden roses ------------------ */
+.tw--quiet-light {
+  --pw-silk: image-set(url(/customer/romantic/silk-1080.avif) type("image/avif"), url(/customer/romantic/silk-1080.webp) type("image/webp"));
+  --pw-silk-small: image-set(url(/customer/romantic/silk-720.avif) type("image/avif"), url(/customer/romantic/silk-720.webp) type("image/webp"));
+}
+.tw--quiet-light .tw__ground {
+  background:
+    radial-gradient(120% 90% at 30% 18%, rgb(255 214 190 / 0.1) 0%, rgb(60 14 24 / 0.32) 55%, rgb(30 6 12 / 0.62) 100%),
+    var(--pw-silk) center / cover no-repeat,
+    var(--w-ground-deep);
+}
+.tw--quiet-light:not([data-near]) .tw__ground {
+  background-image: none, var(--pw-silk-small);
+}
+/* The honeysuckle engraving gives way to the real roses. */
+.tw--quiet-light > .tw__engraving {
+  display: none;
+}
+.tw__prop--taper {
+  left: 79cqw;
+  top: 1cqw;
+  width: 12.5cqw;
+  aspect-ratio: 356 / 993;
+  background-image: image-set(url(/customer/romantic/candle-360.avif) type("image/avif"), url(/customer/romantic/candle-360.webp) type("image/webp"));
+  filter: drop-shadow(-1.2cqw 2cqw 2cqw rgb(var(--w-shadow) / 0.5));
+}
+/* The flame's warmth on the room: a soft glow that breathes (motion only). */
+.tw__prop--taper::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  width: 34cqw;
+  aspect-ratio: 1;
+  translate: -50% -42%;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgb(255 196 120 / 0.42), rgb(255 160 90 / 0.12) 55%, transparent);
+  mix-blend-mode: screen;
+}
+.tw__prop--bloom {
+  left: 66cqw;
+  top: 94cqw;
+  width: 42cqw;
+  aspect-ratio: 640 / 661;
+  rotate: -14deg;
+  filter: drop-shadow(-1cqw 2cqw 2.4cqw rgb(var(--w-shadow) / 0.55));
+}
+.tw--quiet-light .tw__prop--bloom {
+  background-image: image-set(url(/customer/romantic/rose-640.avif) type("image/avif"), url(/customer/romantic/rose-640.webp) type("image/webp"));
+}
+.tw__prop--bud {
+  left: -6cqw;
+  top: 86cqw;
+  width: 25cqw;
+  aspect-ratio: 420 / 563;
+  rotate: -26deg;
+  background-image: image-set(url(/customer/romantic/bud-420.avif) type("image/avif"), url(/customer/romantic/bud-420.webp) type("image/webp"));
+  filter: drop-shadow(0.8cqw 1.6cqw 1.6cqw rgb(var(--w-shadow) / 0.5));
+}
+
+/* ---- Wedding: ivory silk, a white garden rose, pearls ------------------- */
+.tw--vellum {
+  --pw-silk: image-set(url(/customer/wedding/silk-1080.avif) type("image/avif"), url(/customer/wedding/silk-1080.webp) type("image/webp"));
+  --pw-silk-small: image-set(url(/customer/wedding/silk-720.avif) type("image/avif"), url(/customer/wedding/silk-720.webp) type("image/webp"));
+}
+.tw--vellum .tw__ground {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--w-ground) 14%, transparent), color-mix(in oklab, var(--w-ground-deep) 26%, transparent)),
+    var(--pw-silk) center / cover no-repeat,
+    var(--w-ground);
+  background-blend-mode: multiply, normal, normal;
+}
+.tw--vellum:not([data-near]) .tw__ground {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--w-ground) 14%, transparent), color-mix(in oklab, var(--w-ground-deep) 26%, transparent)), var(--pw-silk-small);
+}
+.tw--vellum .tw__prop--bloom {
+  left: -13cqw;
+  top: -9cqw;
+  width: 42cqw;
+  rotate: 18deg;
+  background-image: image-set(url(/customer/wedding/rose-640.avif) type("image/avif"), url(/customer/wedding/rose-640.webp) type("image/webp"));
+  filter: drop-shadow(1cqw 2cqw 2cqw rgb(var(--w-shadow) / 0.32));
+}
+.tw--vellum .tw__prop--sprig {
+  left: 21cqw;
+  top: -13cqw;
+  width: 13cqw;
+  aspect-ratio: 323 / 871;
+  rotate: -58deg;
+  background-image: image-set(url(/customer/wedding/eucalyptus-323.avif) type("image/avif"), url(/customer/wedding/eucalyptus-323.webp) type("image/webp"));
+  filter: drop-shadow(0.6cqw 1.2cqw 1cqw rgb(var(--w-shadow) / 0.3));
+}
+.tw__prop--pearls {
+  left: -6cqw;
+  top: 110cqw;
+  width: 70cqw;
+  aspect-ratio: 720 / 196;
+  rotate: -5deg;
+  background-image: image-set(url(/customer/wedding/pearls-720.avif) type("image/avif"), url(/customer/wedding/pearls-720.webp) type("image/webp"));
+  filter: drop-shadow(0.4cqw 0.9cqw 0.7cqw rgb(var(--w-shadow) / 0.35));
+}
+
+/* ---- Birthday: a warm party, real balloons, satin and foil ------------- */
+.tw--paper-party {
+  --pw-ground: image-set(url(/customer/birthday/ground-1080.avif) type("image/avif"), url(/customer/birthday/ground-1080.webp) type("image/webp"));
+  --pw-ground-small: image-set(url(/customer/birthday/ground-720.avif) type("image/avif"), url(/customer/birthday/ground-720.webp) type("image/webp"));
+  --pw-confetti: image-set(url(/customer/birthday/confetti-480.avif) type("image/avif"), url(/customer/birthday/confetti-480.webp) type("image/webp"));
+}
+.tw--paper-party .tw__ground {
+  background: var(--pw-ground) center / cover no-repeat, var(--w-ground);
+}
+.tw--paper-party:not([data-near]) .tw__ground {
+  background-image: var(--pw-ground-small);
+}
+.tw--paper-party .tw__ground::after {
+  opacity: 0.25;
+}
+/* The disc is now a cluster of latex and foil balloons rising from the lower left… */
+.tw--paper-party .tw__disc {
+  left: -15cqw;
+  top: 61cqw;
+  width: 57cqw;
+  aspect-ratio: 720 / 947;
+  border-radius: 0;
+  background-blend-mode: normal;
+  background: image-set(url(/customer/birthday/balloons-720.avif) type("image/avif"), url(/customer/birthday/balloons-720.webp) type("image/webp")) center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(1.2cqw 2.4cqw 2.6cqw rgb(var(--w-shadow) / 0.35));
+}
+/* …the arc, satin curls hanging in from the top right… */
+.tw--paper-party .tw__arc {
+  left: auto;
+  right: 3cqw;
+  bottom: auto;
+  top: -3cqw;
+  width: 13cqw;
+  aspect-ratio: 420 / 840;
+  border: 0;
+  border-radius: 0;
+  background-blend-mode: normal;
+  background: image-set(url(/customer/birthday/curls-420.avif) type("image/avif"), url(/customer/birthday/curls-420.webp) type("image/webp")) center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0.6cqw 1.4cqw 1.2cqw rgb(var(--w-shadow) / 0.3));
+}
+/* …the streamer a gold and blush satin ribbon. */
+.tw--paper-party .tw__streamer {
+  height: 14.4cqw;
+  background: image-set(url(/customer/birthday/streamer-720.avif) type("image/avif"), url(/customer/birthday/streamer-720.webp) type("image/webp")) center / 100% 100% no-repeat;
+  filter: drop-shadow(0.5cqw 1.2cqw 1cqw rgb(var(--w-shadow) / 0.28));
+}
+.tw--paper-party .tw__streamer path {
+  fill: none;
+}
+.tw--paper-party .tw__card {
+  box-shadow: 0 0.4cqw 0.8cqw rgb(var(--w-shadow) / 0.18), 0 3.4cqw 6cqw -2cqw rgb(var(--w-shadow) / 0.42);
+}
+/* Cut paper becomes foil and satin confetti: one sprite atlas (4 × 3). */
+.tw--paper-party .tw__bit {
+  width: calc(var(--bw) * 2.1);
+  aspect-ratio: 1;
+  border-radius: 0;
+  clip-path: none;
+  background: var(--pw-confetti) calc(var(--bix) * 100% / 3) calc(var(--biy) * 50%) / 400% 300% no-repeat;
+  background-blend-mode: normal;
+  box-shadow: none;
+  filter: drop-shadow(0.3cqw 0.7cqw 0.5cqw rgb(var(--w-shadow) / 0.3));
+}
+.tw:not([data-near]) .tw__bit {
+  background-image: none;
+}
+.tw--paper-party .tw__dot {
+  background: radial-gradient(circle at 34% 30%, #fffdf2 0%, #f7dc96 22%, #dcaa52 58%, #9a6c2a 100%);
+  box-shadow: 0.2cqw 0.5cqw 0.6cqw rgb(var(--w-shadow) / 0.35);
+}
+
+/* ---- Celebration: golden fireworks over a midnight sky ----------------- */
+.tw--signal {
+  --pw-sky: image-set(url(/customer/celebration/sky-1080.avif) type("image/avif"), url(/customer/celebration/sky-1080.webp) type("image/webp"));
+  --pw-sky-small: image-set(url(/customer/celebration/sky-720.avif) type("image/avif"), url(/customer/celebration/sky-720.webp) type("image/webp"));
+}
+.tw--signal .tw__ground {
+  background: var(--pw-sky) center / cover no-repeat, var(--w-ground-deep);
+}
+.tw--signal:not([data-near]) .tw__ground {
+  background-image: var(--pw-sky-small);
+}
+.tw__prop--fireworks {
+  inset: 0;
+  background: image-set(url(/customer/celebration/fireworks-1080.avif) type("image/avif"), url(/customer/celebration/fireworks-1080.webp) type("image/webp")) center / cover no-repeat;
+  mix-blend-mode: screen;
+}
+/* The rays stay (they carry the ignition), finer and warmer, so the photographed bursts lead. */
+.tw--signal .tw__ray {
+  stroke-width: 0.18;
+  opacity: 0.42;
+  mix-blend-mode: screen;
+}
+.tw--signal .tw__ray--alt {
+  opacity: 0.22;
+}
+.tw--signal .tw__opening {
+  text-shadow: 0 0.3cqw 2cqw rgb(var(--w-shadow) / 0.6);
+}
+.tw--signal .tw__card {
+  box-shadow: 0 0.4cqw 0.8cqw rgb(var(--w-shadow) / 0.3), 0 3cqw 6cqw -1.5cqw rgb(var(--w-shadow) / 0.6), 0 0 6cqw -2cqw rgb(255 200 120 / 0.25);
+}
+
+/* ---- Elegant: graphite plaster, gold foil, a gold seal, eucalyptus ----- */
+.tw--ink-and-stone {
+  --pw-plaster: image-set(url(/customer/elegant/plaster-1080.avif) type("image/avif"), url(/customer/elegant/plaster-1080.webp) type("image/webp"));
+  --pw-plaster-small: image-set(url(/customer/elegant/plaster-720.avif) type("image/avif"), url(/customer/elegant/plaster-720.webp) type("image/webp"));
+}
+.tw--ink-and-stone .tw__ground,
+.tw--ink-and-stone .tw__shutter {
+  background: var(--pw-plaster) center / cover no-repeat, var(--w-ground);
+}
+.tw--ink-and-stone:not([data-near]) :is(.tw__ground, .tw__shutter) {
+  background-image: var(--pw-plaster-small);
+}
+.tw--ink-and-stone .tw__ground::after {
+  opacity: 0.2;
+}
+.tw--ink-and-stone .tw__rule {
+  background: linear-gradient(180deg, transparent, #b8955a 18%, #e6cc8c 50%, #b8955a 82%, transparent);
+  opacity: 0.55;
+}
+.tw--ink-and-stone .tw__frame i {
+  background: var(--pw-gold-foil);
+  opacity: 0.9;
+}
+.tw--ink-and-stone .tw__frame i:nth-child(odd) {
+  height: 0.28cqw;
+}
+.tw--ink-and-stone .tw__frame i:nth-child(even) {
+  width: 0.28cqw;
+  background: linear-gradient(180deg, #8a6a34 0%, #e6cc8c 28%, #b8955a 52%, #f3e0ae 74%, #8a6a34 100%);
+}
+.tw--ink-and-stone .tw__mark {
+  color: #a8854a;
+}
+.tw__prop--seal {
+  left: -6.5cqw;
+  bottom: 8cqw;
+  width: 15cqw;
+  aspect-ratio: 1;
+  background-image: image-set(url(/customer/elegant/seal-320.avif) type("image/avif"), url(/customer/elegant/seal-320.webp) type("image/webp"));
+  filter: drop-shadow(0.4cqw 0.9cqw 0.8cqw rgb(var(--w-shadow) / 0.55));
+}
+.tw--ink-and-stone .tw__prop--sprig {
+  left: -3cqw;
+  top: 72cqw;
+  width: 20cqw;
+  aspect-ratio: 342 / 871;
+  rotate: -16deg;
+  background-image: image-set(url(/customer/elegant/eucalyptus-342.avif) type("image/avif"), url(/customer/elegant/eucalyptus-342.webp) type("image/webp"));
+  filter: drop-shadow(1cqw 2cqw 1.6cqw rgb(0 0 0 / 0.5));
+}
+
+/* ---- Minimal: handmade paper on a sunlit wall, a brass pen ------------- */
+.tw--just-words {
+  --pw-plaster: image-set(url(/customer/minimal/plaster-1080.avif) type("image/avif"), url(/customer/minimal/plaster-1080.webp) type("image/webp"));
+  --pw-plaster-small: image-set(url(/customer/minimal/plaster-720.avif) type("image/avif"), url(/customer/minimal/plaster-720.webp) type("image/webp"));
+  --pw-sheet: image-set(url(/customer/minimal/sheet-900.avif) type("image/avif"), url(/customer/minimal/sheet-900.webp) type("image/webp"));
+  --pw-sheet-small: image-set(url(/customer/minimal/sheet-600.avif) type("image/avif"), url(/customer/minimal/sheet-600.webp) type("image/webp"));
+}
+.tw--just-words .tw__ground {
+  background: var(--pw-plaster) center / cover no-repeat, var(--w-ground);
+}
+.tw--just-words:not([data-near]) .tw__ground {
+  background-image: var(--pw-plaster-small);
+}
+.tw--just-words .tw__ground::after {
+  opacity: 0.2;
+}
+/* Morning sun through a window: the light map, warm, across wall and sheet. */
+.tw--just-words .tw__ground::before {
+  content: "";
+  position: absolute;
+  left: -20%;
+  top: -10%;
+  width: 160%;
+  aspect-ratio: 3 / 2;
+  background: #fff4e0;
+  -webkit-mask: image-set(url(/customer/textures/window-light-900.avif) type("image/avif"), url(/customer/textures/window-light-900.webp) type("image/webp")) center / 100% 100% no-repeat;
+  mask: image-set(url(/customer/textures/window-light-900.avif) type("image/avif"), url(/customer/textures/window-light-900.webp) type("image/webp")) center / 100% 100% no-repeat luminance;
+  mix-blend-mode: soft-light;
+  opacity: 0.75;
+  rotate: 8deg;
+}
+.tw--just-words:not([data-near]) .tw__ground::before {
+  display: none;
+}
+.tw--just-words .tw__card {
+  background: none;
+  box-shadow: none;
+}
+.tw--just-words .tw__card::before {
+  inset: -2.2cqw;
+  background: var(--pw-sheet) center / 100% 100% no-repeat;
+  mix-blend-mode: normal;
+  opacity: 1;
+  filter: drop-shadow(0.5cqw 0.9cqw 0.7cqw rgb(var(--w-shadow) / 0.16)) drop-shadow(1.6cqw 2.6cqw 2.6cqw rgb(var(--w-shadow) / 0.12));
+}
+.tw--just-words:not([data-near]) .tw__card::before {
+  background-image: var(--pw-sheet-small);
+}
+.tw__prop--pen {
+  left: 47cqw;
+  top: 111cqw;
+  width: 58cqw;
+  aspect-ratio: 720 / 41;
+  rotate: -22deg;
+  background-image: image-set(url(/customer/minimal/pen-720.avif) type("image/avif"), url(/customer/minimal/pen-720.webp) type("image/webp"));
+  filter: drop-shadow(1.4cqw 1.8cqw 0.6cqw rgb(var(--w-shadow) / 0.3));
+}
+
+/* The taper's warmth breathes only when motion is welcome and the world is near. */
+@media (prefers-reduced-motion: no-preference) {
+  .tw[data-near] .tw__prop--taper::after {
+    animation: pw-flicker 3.2s ease-in-out infinite;
+  }
+}
+@keyframes pw-flicker {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  37% {
+    opacity: 0.82;
+    scale: 0.97;
+  }
+  58% {
+    opacity: 0.95;
+    scale: 1.02;
+  }
+}

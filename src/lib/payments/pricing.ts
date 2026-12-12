@@ -12,9 +12,12 @@ export { splitCommission } from "./split";
  * amount is decided, and its result is snapshotted into the order, never
  * re-derived from live prices afterward.
  */
-export async function resolveActivePrice(tx: Tx, productId: string, partnerId: string) {
+export async function resolveActivePrice(tx: Tx, productId: string, partnerId: string, currency = "GEL") {
   // A partner-specific override (partner_id = this partner) wins over the
-  // platform default (partner_id IS NULL) when both exist.
+  // platform default (partner_id IS NULL) when both exist. Always within ONE
+  // currency (migrations/0042): GEL for every physical card; USD/EUR rows
+  // exist only for the direct-online house partner, so a non-GEL request for
+  // anyone else finds no row and fails instead of borrowing another price.
   const rows = await tx
     .select()
     .from(prices)
@@ -22,6 +25,7 @@ export async function resolveActivePrice(tx: Tx, productId: string, partnerId: s
       and(
         eq(prices.productId, productId),
         eq(prices.active, true),
+        eq(prices.currency, currency),
         or(eq(prices.partnerId, partnerId), isNull(prices.partnerId)),
       ),
     )
@@ -30,7 +34,7 @@ export async function resolveActivePrice(tx: Tx, productId: string, partnerId: s
 
   const price = rows[0];
   if (!price) {
-    throw new Error(`No active price found for product ${productId} (partner ${partnerId})`);
+    throw new Error(`No active ${currency} price found for product ${productId} (partner ${partnerId})`);
   }
   return price;
 }

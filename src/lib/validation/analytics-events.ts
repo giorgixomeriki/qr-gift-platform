@@ -1,6 +1,28 @@
 import { z } from "zod";
 
 /**
+ * Growth funnel (2026-12-10, docs/growth/): top-of-funnel events a BROWSER
+ * reports through POST /api/funnel. Anonymous: no ids, no cookie, no IP, no
+ * text — only these closed enums. Creation, preview, checkout and payment are
+ * the server events below.
+ */
+const funnelSurface = z.enum(["emotions", "demo", "recipient"]);
+const funnelLocale = z.enum(["ka", "en"]);
+const funnelOccasion = z.enum(["love", "birthday", "anniversary", "newyear", "thanks", "wedding"]);
+const funnelTheme = z.enum(["romantic", "birthday", "wedding", "celebration", "elegant", "minimal", "luxury-vintage", "sakura-dream", "create-your-own"]);
+const publicFunnelEvents = [
+  z.object({ eventType: z.literal("LANDING_VIEWED"), surface: funnelSurface, locale: funnelLocale }).strict(),
+  z
+    .object({ eventType: z.literal("DEMO_OPENED"), surface: funnelSurface, locale: funnelLocale, occasion: funnelOccasion.optional(), theme: funnelTheme.optional() })
+    .strict(),
+  z.object({ eventType: z.literal("REFERRAL_CLICKED"), surface: funnelSurface, locale: funnelLocale }).strict(),
+] as const;
+
+/** The only events a browser may report. */
+export const publicFunnelEventSchema = z.discriminatedUnion("eventType", publicFunnelEvents);
+export type PublicFunnelEvent = z.infer<typeof publicFunnelEventSchema>;
+
+/**
  * Closed set of analytics events with a typed metadata shape per event, so it
  * is structurally impossible for a caller to accidentally pass greeting text,
  * a storage key/URL, payment provider details, or any other private content
@@ -45,6 +67,7 @@ export const analyticsEventSchema = z.discriminatedUnion("eventType", [
     contentType: z.enum(["photo", "video", "audio"]),
   }),
   z.object({ eventType: z.literal("GREETING_REPORTED"), greetingId: z.uuid() }),
+  ...publicFunnelEvents,
 ]);
 
 export type AnalyticsEventInput = z.infer<typeof analyticsEventSchema>;

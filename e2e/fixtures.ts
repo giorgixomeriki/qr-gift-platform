@@ -42,6 +42,7 @@ export async function createAvailableQr() {
       await sql`delete from greeting_content where greeting_id in (select id from greetings where qr_code_id = ${qrId})`;
       await sql`delete from payments where order_id in (select id from orders where qr_code_id = ${qrId})`;
       await sql`delete from partner_ledger_entries where order_id in (select id from orders where qr_code_id = ${qrId})`;
+      await sql`delete from checkout_consents where order_id in (select id from orders where qr_code_id = ${qrId})`;
       await sql`delete from orders where qr_code_id = ${qrId}`;
       await sql`delete from greetings where qr_code_id = ${qrId}`;
       await sql`delete from qr_codes where id = ${qrId}`;
@@ -143,6 +144,22 @@ export async function commercialStateOf(publicToken: string) {
   };
 }
 
+/** Analytics event types recorded against a card, oldest first (asserting what a flow did or didn't record). */
+export async function analyticsEventsOf(publicToken: string) {
+  const rows = await sql`select e.event_type::text as t from analytics_events e join qr_codes q on q.id = e.qr_code_id where q.public_token = ${publicToken} order by e.created_at`;
+  return rows.map((r) => r.t as string);
+}
+
 export async function closeFixtures() {
   await sql.end();
+}
+
+/** Consent rows and charges (with their statuses) recorded for a card (superuser read; test only). */
+export async function consentAndPaymentCountsFor(publicToken: string) {
+  const [row] = await sql`
+    select
+      (select count(*) from checkout_consents c join orders o on o.id = c.order_id join qr_codes q on q.id = o.qr_code_id where q.public_token = ${publicToken})::int as consents,
+      (select coalesce(string_agg(p.status::text, ',' order by p.created_at), '') from payments p join orders o on o.id = p.order_id join qr_codes q on q.id = o.qr_code_id where q.public_token = ${publicToken}) as payments,
+      (select coalesce(string_agg(o.status::text, ',' order by o.created_at), '') from orders o join qr_codes q on q.id = o.qr_code_id where q.public_token = ${publicToken}) as orders`;
+  return { consents: row!.consents as number, payments: row!.payments as string, orders: row!.orders as string };
 }

@@ -18,7 +18,6 @@ import "./reveal.css";
  */
 export function LivePreview({ themeKey, content }: { themeKey: string; content: GreetingRenderContent }) {
   const t = useTranslations("wizard");
-  const tt = useTranslations("themes");
   const world = getThemeWorld(themeKey);
   const room = getTemplate(world.key)?.spec.room;
   const hero = content.photos[0];
@@ -31,7 +30,7 @@ export function LivePreview({ themeKey, content }: { themeKey: string; content: 
         style={{ ...worldVars(world), ...(room && roomVars(room)) }}
         data-room={room?.dark ? "dark" : "light"}
       >
-        <ThemeWorld themeKey={world.key} opening={tt(`${world.key}.opening`)} message={content.message || "…"} fit className="reveal__world" />
+        <ThemeWorld themeKey={world.key} message={content.message || "…"} fit className="reveal__world" />
         {(hero || content.audio || content.video) && (
           <div className="flex w-full items-center justify-center gap-2">
             {hero && (

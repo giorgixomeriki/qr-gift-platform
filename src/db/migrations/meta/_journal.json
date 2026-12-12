@@ -141,6 +141,195 @@
       "when": 1790486880000,
       "tag": "0019_payment_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792310400000,
+      "tag": "0020_close_data_api",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792656000000,
+      "tag": "0021_luxury_vintage_theme",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795161600000,
+      "tag": "0022_music_content_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795219200000,
+      "tag": "0023_checkout_consents",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795222800000,
+      "tag": "0024_payment_release_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795334400000,
+      "tag": "0025_partner_login_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795420800000,
+      "tag": "0026_qr_handovers",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795507200000,
+      "tag": "0027_qr_handover_immediate",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795593600000,
+      "tag": "0028_partner_locations",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795680000000,
+      "tag": "0029_refund_access_suspension",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795766400000,
+      "tag": "0030_greeting_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795852800000,
+      "tag": "0031_sakura_dream_theme",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795939200000,
+      "tag": "0032_create_your_own",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796025600000,
+      "tag": "0033_online_digital_gifts",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796112000000,
+      "tag": "0034_marketplace_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796198400000,
+      "tag": "0035_marketplace_orders_no_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796284800000,
+      "tag": "0036_legal_text_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796371200000,
+      "tag": "0037_multi_marketplace",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796457600000,
+      "tag": "0038_physical_draft_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796544000000,
+      "tag": "0039_draft_edit_session_fence",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796630400000,
+      "tag": "0040_draft_expiry_unpaid_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796716800000,
+      "tag": "0041_admin_partner_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796803200000,
+      "tag": "0042_multicurrency_online_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796889600000,
+      "tag": "0043_central_stock_operational",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796976000000,
+      "tag": "0044_recipient_locale",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797062400000,
+      "tag": "0045_greeting_reactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797148800000,
+      "tag": "0046_private_sender_access",
+      "breakpoints": true
     }
   ]
 }

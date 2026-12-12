@@ -16,6 +16,12 @@ import "server-only";
  * password, token, signed URL, or greeting message through it. If you need
  * to log something new, widen this type deliberately, don't cast around it.
  */
+
+/** Drizzle's "Failed query" errors end with the bound values (tokens' hashes, addresses, text): never logged. */
+function withoutQueryParams(message: string): string {
+  return message.replace(/\nparams:[\s\S]*$/, "");
+}
+
 type LogContextValue = string | number | boolean | null | undefined;
 
 export function logServerError(scope: string, err: unknown, context: Record<string, LogContextValue> = {}): void {
@@ -25,7 +31,25 @@ export function logServerError(scope: string, err: unknown, context: Record<stri
       level: "error",
       scope,
       requestId,
-      message: err instanceof Error ? err.message : String(err),
+      message: withoutQueryParams(err instanceof Error ? err.message : String(err)),
+      ...context,
+      timestamp: new Date().toISOString(),
+    }),
+  );
+}
+
+/**
+ * A structured warning for something unexpected but not failed — e.g. a
+ * provider answering with a value the integration does not know yet. Same
+ * restricted context type as logServerError: ids, counts and short codes
+ * only, never bodies, tokens, card data or amounts tied to a person.
+ */
+export function logServerWarning(scope: string, diagnostic: string, context: Record<string, LogContextValue> = {}): void {
+  console.warn(
+    JSON.stringify({
+      level: "warn",
+      scope,
+      diagnostic,
       ...context,
       timestamp: new Date().toISOString(),
     }),
