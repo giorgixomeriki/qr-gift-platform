@@ -133,7 +133,7 @@ function main() {
   const GEORGIAN = /[Ⴀ-ჿᲐ-Ჿ]/;
   // Strings that are legitimately language-neutral: tokens only (e.g. a
   // list of file formats), cookie names, product names, the copyright line.
-  const NEUTRAL = new Set(["NEXT_LOCALE", "qr_edit_…", "Supabase", "Render", "Resend", "Google (YouTube)", "Spotify", "© {year} QR Starr"]);
+  const NEUTRAL = new Set(["NEXT_LOCALE", "qr_edit_…", "qr_sender_…", "qr_online_gifts", "qr_currency", "qr_cur_tz", "Supabase", "Render", "Resend", "Google (YouTube)", "Spotify", "© {year} QR Starr"]);
   const neutral = (s: string) => NEUTRAL.has(s) || s.replace(/\{\{[a-zA-Z.]+\}\}/g, "").trim() === "";
   const notGeorgian = strings(site.ka).filter(([, s]) => !GEORGIAN.test(s) && !neutral(s)).map(([p, s]) => `${p}: ${s}`);
   check("C1. Every KA string is written in Georgian", notGeorgian.length === 0, notGeorgian.slice(0, 10));
