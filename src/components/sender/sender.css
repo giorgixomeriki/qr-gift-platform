@@ -1,0 +1,318 @@
+/* The sender's private page (/my-gift) and the private-link card on the delivery page: QR STARR night and gold. */
+.sp-page {
+  flex: 1;
+  background:
+    radial-gradient(110% 42rem at 50% 0%, #1b2a63 0%, transparent 62%),
+    linear-gradient(180deg, #0c1433 0%, #070b1f 55%, #05081a 100%);
+}
+.sp {
+  max-width: 64rem;
+  margin: 0 auto;
+  color: #f4efe4;
+}
+.sp--narrow {
+  max-width: 36rem;
+  padding-block: 4rem;
+}
+.sp-kicker {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e2bf78;
+}
+.sp-title {
+  margin-top: 0.75rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 1.5rem + 2.4vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+:lang(ka) .sp-title {
+  font-size: clamp(1.65rem, 1.3rem + 1.8vw, 2.6rem);
+  line-height: 1.25;
+}
+.sp-lead {
+  margin-top: 1rem;
+  max-width: 40rem;
+  font-size: 1.0313rem;
+  line-height: 1.65;
+  color: rgb(222 228 248 / 0.82);
+}
+.sp-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.25rem;
+  align-items: start;
+}
+.sp-col {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+@media (min-width: 56rem) {
+  .sp-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.sp-card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid rgb(226 191 120 / 0.22);
+  border-radius: 1.125rem;
+  background: #0f1838;
+  color: #f4efe4;
+}
+.sp-card--key {
+  border-color: rgb(226 191 120 / 0.6);
+}
+.og-delivery .sp-card {
+  margin-top: 1.75rem;
+}
+.sp-card__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: #f5dca6;
+}
+.sp-card__title svg {
+  flex: none;
+}
+.sp-text,
+.sp-strong {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: rgb(222 228 248 / 0.84);
+}
+.sp-strong {
+  color: #f4efe4;
+  overflow-wrap: anywhere;
+}
+.sp-warn {
+  margin-top: 0.875rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  background: rgb(226 191 120 / 0.14);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #f5dca6;
+}
+.sp-facts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.875rem 0 0;
+}
+.sp-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  font-size: 0.9375rem;
+}
+.sp-facts dt {
+  color: rgb(222 228 248 / 0.72);
+}
+.sp-facts dd {
+  margin: 0;
+}
+.sp-label {
+  display: block;
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgb(222 228 248 / 0.84);
+}
+.sp-input {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid rgb(226 191 120 / 0.4);
+  border-radius: 0.75rem;
+  background: #070b1f;
+  /* 16px: iOS zooms the page into anything smaller. */
+  font-size: 1rem;
+  color: #f4efe4;
+}
+.sp-input--mono {
+  font-family: var(--font-mono);
+}
+.sp-input--code {
+  max-width: 12rem;
+  font-size: 1.375rem;
+  letter-spacing: 0.3em;
+}
+.sp-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: rgb(222 228 248 / 0.84);
+}
+.sp-consent input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  accent-color: #e2bf78;
+}
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+.sp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(226 191 120 / 0.5);
+  font-size: 0.9063rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: #f5dca6;
+  cursor: pointer;
+  transition: background-color 180ms ease-out;
+}
+.sp-btn:hover {
+  background: rgb(226 191 120 / 0.12);
+}
+.sp-btn--gold {
+  background: linear-gradient(180deg, #f0d296, #d9b368);
+  box-shadow: none;
+  color: #1a1408;
+}
+.sp-btn--gold:hover {
+  background: linear-gradient(180deg, #f7dfae, #e2bf78);
+}
+.sp-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.sp-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.9063rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #f5dca6;
+}
+.sp-manage {
+  margin-top: 0.75rem;
+  border-top: 1px solid rgb(226 191 120 / 0.2);
+}
+.sp-manage summary {
+  padding: 0.75rem 0;
+  font-size: 0.875rem;
+  color: rgb(222 228 248 / 0.84);
+  cursor: pointer;
+}
+.sp-manage .sp-actions {
+  margin-top: 0.25rem;
+}
+.sp-ask .sp-actions {
+  margin-top: 0.75rem;
+}
+.sp-status {
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+  color: #f5dca6;
+}
+.sp-status:empty {
+  display: none;
+}
+.sp-status[data-bad] {
+  color: #ffb4a8;
+}
+.sp-card .rr-note {
+  margin-top: 0.875rem;
+  padding-top: 0;
+  border-top: 0;
+}
+.sp-card .rr-note .rr__glyph {
+  width: 2rem;
+  height: 2rem;
+}
+.sp-card .rr-note :is(.rr-note__title, .rr-note__reply) {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+:is(.sp-btn, .sp-link, .sp-input, .sp-manage summary, .sp-consent input):focus-visible {
+  outline: 2px solid #f5dca6;
+  outline-offset: 2px;
+}
+
+/* The delivery page's recipient-link control (online-gift.css), on night. */
+.sp-card--recipient .og-link {
+  margin-top: 1rem;
+}
+.sp-card--recipient .og-link label {
+  color: rgb(222 228 248 / 0.84);
+}
+.sp-card--recipient .og-link__row {
+  min-height: 3rem;
+  border: 1px solid rgb(226 191 120 / 0.4);
+  border-radius: 0.75rem;
+  background: #070b1f;
+  margin-top: 0.375rem;
+  padding: 0.5rem 0.875rem;
+}
+.sp-card--recipient .og-link__row input {
+  width: 100%;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: #f4efe4;
+  outline: none;
+}
+.sp-card--recipient .og-link__row:focus-within {
+  outline: 2px solid #f5dca6;
+  outline-offset: 2px;
+}
+.sp-card--recipient .og-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+.sp-card--recipient .og-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 999px;
+  font-size: 0.9063rem;
+  font-weight: 500;
+  color: #f5dca6;
+  box-shadow: inset 0 0 0 1px rgb(226 191 120 / 0.5);
+}
+.sp-card--recipient .og-btn--primary {
+  background: linear-gradient(180deg, #f0d296, #d9b368);
+  box-shadow: none;
+  color: #1a1408;
+}
+.sp-card--recipient .og-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

@@ -2382,5 +2382,132 @@
       "USD": "US dollar (USD)",
       "EUR": "Euro (EUR)"
     }
+  },
+  "senderAccess": {
+    "metaTitle": "Your private page — QR STARR",
+    "openPage": "Your private page",
+    "open": {
+      "title": "Opening your private page…",
+      "deniedTitle": "This private link doesn’t work",
+      "deniedBody": "It may be incomplete, or it was replaced or turned off. Open the latest link you saved, or the browser you made the greeting in.",
+      "noneTitle": "Open your private link",
+      "noneBody": "This page opens with the private sender link you saved after paying, or in the browser you made the greeting in. If you received a greeting, open the link or scan the code you were given.",
+      "limit": "Too many attempts. Please try again in a few minutes.",
+      "failed": "Something went wrong. Please try again.",
+      "retry": "Try again"
+    },
+    "page": {
+      "kicker": "Only for you, the sender",
+      "title": "Your greeting",
+      "paidTitle": "Your greeting is live",
+      "lead": "Share it, and see here when it is opened and what they answer.",
+      "paidLead": "Payment received. Share the greeting, and save your private link so you can see the reaction from any device.",
+      "statusTitle": "Status",
+      "statusOpen": "Active",
+      "statusScheduled": "Active · opens on {date}",
+      "statusExpired": "The 12 months have ended; the greeting no longer opens.",
+      "statusUnavailable": "This greeting is no longer available. The payment was refunded or access was stopped.",
+      "openedYes": "Opened by your recipient",
+      "openedNo": "No opening recorded yet",
+      "activated": "Activated",
+      "reactionTitle": "Their reaction",
+      "reactionEmpty": "No reaction yet. When the greeting ends, your recipient can choose a reaction and write a few words. It will appear here, only for you.",
+      "reactionAt": "Received {date}",
+      "refresh": "Check for a reaction",
+      "refreshing": "Checking…",
+      "refreshed": "Up to date",
+      "recipientTitle": "Recipient link",
+      "recipientNote": "This is the link for your recipient. Anyone who has it can open the greeting.",
+      "recipientCard": "Your recipient can also scan the QR code on the card.",
+      "preview": "See it as your recipient will",
+      "cardTitle": "Printable QR card",
+      "cardLead": "The card with your greeting’s QR code, ready to print and fold.",
+      "cardPrint": "Print",
+      "cardPdf": "Download PDF",
+      "cardMore": "QR code & all downloads"
+    },
+    "link": {
+      "title": "Your private sender link",
+      "lead": "Opens this private page on any phone or computer: the greeting’s status, the reaction and the reply. No account needed.",
+      "warning": "Keep it to yourself. Don’t send it to your recipient: whoever has it can read the reply and manage this page.",
+      "label": "Private sender link",
+      "copy": "Copy private link",
+      "copied": "Private link copied",
+      "save": "Save private link",
+      "saveTitle": "My private QR STARR link (don’t share)",
+      "saveFile": "My private QR STARR link. It opens the sender’s page. Do not send it to the recipient.",
+      "loading": "Preparing your private link…",
+      "exists": "You already have a private link. We keep no readable copy, so it can’t be shown in this browser. Use the one you saved, or make a new one.",
+      "revoked": "Your private link is turned off. Only the browser the greeting was made in can open this page.",
+      "error": "The private link couldn’t be prepared. Please try again.",
+      "retry": "Try again",
+      "page": "Open your private page",
+      "manage": "Replace or turn off the link",
+      "rotate": "Make a new link",
+      "rotateAsk": "The current link, and any we emailed you, will stop working on every device. Continue?",
+      "rotated": "New link ready. The old one no longer works.",
+      "revoke": "Turn off the link",
+      "revokeAsk": "The link will stop working on every device and notifications will be turned off. Only the browser the greeting was made in will keep access. Continue?",
+      "revokeAskHere": "This device uses the link, so it will lose access too.",
+      "yes": "Yes, continue",
+      "no": "Cancel",
+      "denied": "You no longer have access here. Open your latest private link.",
+      "limit": "Too many attempts. Please try again later."
+    },
+    "email": {
+      "title": "Email me (optional)",
+      "lead": "Get your private link by email, and a short note when your recipient reacts or replies. The email never contains the greeting or the reply.",
+      "label": "Your email",
+      "placeholder": "name@example.com",
+      "consent": "I agree that QR STARR uses my email address to send me my private link and notifications about this greeting. The emails are sent through Resend, which processes data in the United States; the United States is not on Georgia’s list of countries with adequate data protection, so my data may be less protected there. I can withdraw my consent and remove the address on this page at any time.",
+      "send": "Send me a code",
+      "sending": "Sending…",
+      "codeSent": "We sent a 6-digit code to {email}. It works for 15 minutes.",
+      "codeLabel": "6-digit code",
+      "verify": "Confirm",
+      "change": "Use another address",
+      "verified": "{email} · confirmed",
+      "on": "Notifications are on: one email for the first reaction and one for the first reply.",
+      "off": "Notifications are off.",
+      "turnOn": "Turn on notifications",
+      "turnOff": "Turn off notifications",
+      "sendLink": "Email me my private link",
+      "linkSent": "Your private link is on its way to your inbox.",
+      "linkNotSent": "Address confirmed, but the link couldn’t be emailed. You can send it again.",
+      "remove": "Remove my email",
+      "errors": {
+        "denied": "This isn’t available right now.",
+        "limit": "Too many emails or attempts. Please try again later.",
+        "failed": "Something went wrong. Please try again.",
+        "invalid": "Check the address and tick the box.",
+        "wrong": "That code isn’t right.",
+        "expired": "That code has expired. Ask for a new one.",
+        "no_link": "First make a private link above."
+      }
+    },
+    "mail": {
+      "code": {
+        "subject": "QR STARR: your confirmation code",
+        "body": "Enter this code on your private QR STARR page to confirm your email address:"
+      },
+      "codeFooter": "The code works for 15 minutes. If you didn’t ask for it, ignore this email; nothing else will be sent.",
+      "link": {
+        "subject": "QR STARR: your private sender link",
+        "body": "This is the private link to your greeting’s page. It shows whether the greeting was opened and what your recipient answered, on any device.",
+        "button": "Open my private page"
+      },
+      "linkFooter": "Keep this email to yourself and don’t forward it to your recipient. You can replace the link or remove your address on that page.",
+      "reaction": {
+        "subject": "QR STARR: there is a reaction to your greeting",
+        "body": "Your recipient reacted to your greeting. You can see it on your private page.",
+        "button": "See the reaction"
+      },
+      "reply": {
+        "subject": "QR STARR: there is a reply to your greeting",
+        "body": "Your recipient wrote you a reply. You can read it on your private page.",
+        "button": "Read the reply"
+      },
+      "notifyFooter": "The link is private: don’t forward this email. To stop these emails, open your private page and turn off notifications or remove your address."
+    }
   }
 }

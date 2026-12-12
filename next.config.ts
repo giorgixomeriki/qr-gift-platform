@@ -46,6 +46,16 @@ const nextConfig: NextConfig = {
     if (process.env.NODE_ENV !== "production") return [];
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The sender's private pages (lib/greetings/sender-access.ts): never stored, never indexed, and no other site
+      // ever learns their address. "same-origin", not "no-referrer", so our own form posts keep their Origin.
+      ...["/my-gift", "/my-gift/:path*", "/gift/:path+"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "same-origin" },
+        ],
+      })),
       // Camera ONLY for the admin card scanner document. The policy belongs
       // to the document, so every link into the scanner is a full page load
       // (plain <a>, not next/link) and the scanner gets this header. Every

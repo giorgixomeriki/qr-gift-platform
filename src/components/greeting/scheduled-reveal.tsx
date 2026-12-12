@@ -50,6 +50,7 @@ export function ScheduledReveal({
   timeZone,
   serverNow,
   isOriginalSender,
+  senderPage,
   greetingId,
 }: {
   themeKey: string;
@@ -60,12 +61,15 @@ export function ScheduledReveal({
   /** The database's clock when this page was rendered (ms). */
   serverNow: number;
   isOriginalSender: boolean;
+  /** The sender's private page for this greeting (SENDER_ACCESS_ENABLED; its sender only). */
+  senderPage?: string;
   /** For the sender's confirmation download; absent in labs. */
   greetingId?: string;
 }) {
   const t = useTranslations("scheduled");
   const linkGift = useIsLinkGift();
   const tc = useTranslations("countdown");
+  const tp = useTranslations("senderAccess");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -156,6 +160,11 @@ export function ScheduledReveal({
                 <p className="sx-banner__title">{t("senderTitle")}</p>
                 <p className="sx-banner__body">{t(linkGift ? "senderBodyOnline" : "senderBody", { when: `${when.day}, ${when.time}` })}</p>
                 {greetingId && <ConfirmationLink greetingId={greetingId} label={t("confirmation")} />}
+                {senderPage && (
+                  <a href={senderPage} className="sx-banner__link ml-4" data-testid="sender-page-link">
+                    {tp("openPage")}
+                  </a>
+                )}
               </div>
             </div>
           </div>

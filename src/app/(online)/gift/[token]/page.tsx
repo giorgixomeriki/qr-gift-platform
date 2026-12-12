@@ -1,7 +1,7 @@
-import { cookies } from "next/headers";
 import { SenderReactionsCard } from "@/components/greeting/recipient-reactions";
-import { reactionForSender, reactionsEnabled } from "@/lib/greetings/reactions";
-import { editTokenCookieName } from "@/lib/security/edit-token";
+import { reactionsEnabled } from "@/lib/greetings/reactions";
+import { activeSenderToken, reactionForThisSender, senderAccessEnabled, senderLinkUrl, senderPagePath } from "@/lib/greetings/sender-access";
+import { PrivateLink } from "@/components/sender/private-link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -74,6 +74,7 @@ export default async function OnlineGiftDeliveryPage({ params }: { params: Promi
 
   const qrSvg = await generateQrSvg(delivery.publicToken);
   const base = `/gift/${delivery.publicToken}`;
+  const heldToken = await activeSenderToken(delivery.greetingId);
   const scheduledDate = delivery.scheduled
     ? new Intl.DateTimeFormat(locale === "ka" ? "ka-GE" : "en-GB", { dateStyle: "long", timeStyle: "short", timeZone: delivery.scheduled.timeZone }).format(delivery.scheduled.unlockAt)
     : null;
@@ -96,7 +97,7 @@ export default async function OnlineGiftDeliveryPage({ params }: { params: Promi
             {t("scheduledNote", { date: scheduledDate })}
           </p>
         )}
-        {reactionsEnabled() && <SenderReactionsCard greetingId={delivery.greetingId} reaction={await reactionForSender(delivery.greetingId, (await cookies()).get(editTokenCookieName(delivery.greetingId))?.value)} tone="page" />}
+        {reactionsEnabled() && <SenderReactionsCard greetingId={delivery.greetingId} reaction={await reactionForThisSender(delivery.greetingId)} tone="page" />}
       </div>
 
       <div className="og-delivery__body">
@@ -111,6 +112,8 @@ export default async function OnlineGiftDeliveryPage({ params }: { params: Promi
             shareText: t("shareText"),
           }}
         />
+
+        {senderAccessEnabled() && <PrivateLink greetingId={delivery.greetingId} initialUrl={heldToken ? senderLinkUrl(heldToken) : null} pageHref={senderPagePath(delivery.greetingId)} />}
 
         <section className="og-downloads" aria-labelledby="og-downloads-title">
           <h2 id="og-downloads-title">{t("downloadsTitle")}</h2>
@@ -129,7 +132,7 @@ export default async function OnlineGiftDeliveryPage({ params }: { params: Promi
         <div className="og-notes">
           <p className="og-fine">{t("printTip")}</p>
           <p className="og-fine">{t("privateNote")}</p>
-          <p className="og-fine">{t("returnNote")}</p>
+          {!senderAccessEnabled() && <p className="og-fine">{t("returnNote")}</p>}
         </div>
       </div>
 

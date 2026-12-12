@@ -1,11 +1,13 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { sql } from "drizzle-orm";
 import { withPublicContext } from "@/db/client";
 import { enforceRateLimit, getClientIp, RateLimitedError } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/log";
 import { resolveQrState } from "@/lib/qr/resolve-state";
+import { notifySenderOfReaction } from "./sender-email";
 import { REACTIONS, REPLY_MAX, reactionsEnabled } from "./reactions";
 
 export type ReactionResult = { ok: true } | { ok: false; error: "disabled" | "invalid" | "limit" | "unavailable" | "failed" };
@@ -34,7 +36,10 @@ export async function setReactionAction(publicToken: string, raw: { reaction?: u
       const [row] = await tx.execute<{ ok: boolean }>(sql`select app_set_greeting_reaction(${publicToken}, ${reaction}, ${reply || null}) as ok`);
       return !!row?.ok;
     });
-    return ok ? { ok: true } : { ok: false, error: "unavailable" };
+    if (!ok) return { ok: false, error: "unavailable" };
+    // After the response: the recipient never waits for, or learns of, the sender's optional email.
+    after(() => notifySenderOfReaction(resolution.greetingId));
+    return { ok: true };
   } catch (err) {
     if (err instanceof RateLimitedError) return { ok: false, error: "limit" };
     logServerError("setReactionAction", err);

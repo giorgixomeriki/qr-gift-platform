@@ -1,12 +1,10 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
 import { withPublicContext } from "@/db/client";
 import { greetings } from "@/db/schema";
 import { resolveQrState } from "@/lib/qr/resolve-state";
 import { publicQrUrl } from "@/lib/qr/asset";
-import { isOriginalSender } from "@/lib/greetings/recipient";
-import { editTokenCookieName } from "@/lib/security/edit-token";
+import { greetingSenderVia } from "@/lib/greetings/sender-access";
 import { isOnlineGiftToken } from "./session";
 
 export type OnlineDelivery =
@@ -35,7 +33,8 @@ export type OnlineDelivery =
  *   - DIRECT_ONLINE QRs only. A printed card's QR is the card itself.
  *   - Only the gift's own sender: the HttpOnly edit-token cookie must match
  *     greetings.edit_token_hash (kept after activation for exactly this kind
- *     of "is this the sender" check — lib/greetings/recipient.ts).
+ *     of "is this the sender" check — lib/greetings/recipient.ts), or, on
+ *     another device, a private sender link in force (sender-access.ts).
  *   - "ready" only once the database says the greeting is ACTIVE (open or
  *     scheduled). Activation happens only in the verified payment path
  *     (webhook / reconciliation), never from the browser's return URL.
@@ -49,8 +48,7 @@ export async function loadOnlineDelivery(publicToken: string): Promise<OnlineDel
   if (resolution.kind === "not_found" || resolution.kind === "blocked" || resolution.kind === "available") return { kind: "not_found" };
   if (resolution.channel !== "DIRECT_ONLINE") return { kind: "not_found" };
 
-  const presented = (await cookies()).get(editTokenCookieName(resolution.greetingId))?.value;
-  if (!(await isOriginalSender(resolution.greetingId, presented))) return { kind: "no_access" };
+  if (!(await greetingSenderVia(resolution.greetingId))) return { kind: "no_access" };
 
   switch (resolution.kind) {
     case "draft":

@@ -323,6 +323,13 @@
       "when": 1797062400000,
       "tag": "0045_greeting_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797148800000,
+      "tag": "0046_private_sender_access",
+      "breakpoints": true
     }
   ]
 }

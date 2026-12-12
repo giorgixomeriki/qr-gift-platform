@@ -2,7 +2,8 @@
 
 import { useIsLinkGift } from "./gift-channel";
 import type { MusicEmbedFlags } from "@/lib/music/flag";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { markGreetingOpenedAction } from "@/lib/greetings/sender-access-actions";
 import { LocaleSwitcher } from "./locale-switcher";
 import { RecipientReactions, SenderReactionsCard } from "./recipient-reactions";
 import { useLocale, useTranslations } from "next-intl";
@@ -42,6 +43,9 @@ export function RecipientView({
   publicToken,
   senderReaction,
   reactionsEnabled = false,
+  senderPage,
+  confirmation = true,
+  openedToken,
 }: {
   greetingId: string;
   themeKey: ThemeKey;
@@ -68,10 +72,17 @@ export function RecipientView({
   senderReaction?: { reaction: "heart" | "love" | "happy" | "emotional" | "thankful" | "magical"; reply: string | null } | null;
   /** REACTIONS_ENABLED: the sender's note shows where the reaction will appear (and the reaction once sent). */
   reactionsEnabled?: boolean;
+  /** SENDER_ACCESS_ENABLED, the sender only: their private page for this greeting. */
+  senderPage?: string;
+  /** The payment confirmation belongs to the browser that paid; false on a device that came through the private link. */
+  confirmation?: boolean;
+  /** SENDER_ACCESS_ENABLED, recipients only: the link's token, to tell the sender once that the envelope was opened. */
+  openedToken?: string;
 }) {
   const t = useTranslations("success");
   const locale = useLocale();
   const tg = useTranslations("greeting");
+  const tp = useTranslations("senderAccess");
   const lang = locale === "en" ? "en" : "ka";
   const referralLink =
     referral && !isOriginalSender ? (
@@ -87,6 +98,17 @@ export function RecipientView({
   const linkGift = useIsLinkGift();
   // A discreet language choice, only before the greeting opens and once it has ended (never over the content).
   const [beatKind, setBeatKind] = useState<string>("opening");
+  const openedRef = useRef(false);
+  const handleBeat = useCallback(
+    (kind: string) => {
+      setBeatKind(kind);
+      // Past the envelope: a person opened it (a link-preview bot never gets here).
+      if (!openedToken || openedRef.current || kind === "opening") return;
+      openedRef.current = true;
+      void markGreetingOpenedAction(openedToken).catch(() => undefined);
+    },
+    [openedToken],
+  );
   const roomDark = themeKey === CUSTOM_TEMPLATE_ID ? (content.design ? groundIsDark(content.design) : true) : !!getTemplate(themeKey)?.spec.room.dark;
   const languageChrome =
     beatKind === "opening" || beatKind === "ending" ? <LocaleSwitcher className="reveal__lang" tone={roomDark ? "inverse" : "default"} /> : null;
@@ -131,7 +153,7 @@ export function RecipientView({
       referral={referralLink}
       chrome={languageChrome}
       afterword={publicToken && !isOriginalSender ? <RecipientReactions publicToken={publicToken} /> : undefined}
-      onBeatChange={setBeatKind}
+      onBeatChange={handleBeat}
       senderBanner={
         isOriginalSender ? (
           // The sender's own first look: a paper note with the seal, never a system toast.
@@ -145,10 +167,17 @@ export function RecipientView({
               <p className="sx-banner__kicker">{t("kicker")}</p>
               <p className="sx-banner__title">{t("title")}</p>
               <p className="sx-banner__body">{t(linkGift ? "bannerOnline" : "banner")}</p>
-              <ConfirmationLink
-                greetingId={greetingId}
-                label={t("confirmation")}
-              />
+              {confirmation && (
+                <ConfirmationLink
+                  greetingId={greetingId}
+                  label={t("confirmation")}
+                />
+              )}
+              {senderPage && (
+                <a href={senderPage} className="sx-banner__link ml-4" data-testid="sender-page-link">
+                  {tp("openPage")}
+                </a>
+              )}
               {reactionsEnabled && <SenderReactionsCard greetingId={greetingId} reaction={senderReaction ?? null} />}
               {delivery && (
                 <a href={delivery.href} className="sx-banner__link ml-4" data-testid="sender-delivery-link">

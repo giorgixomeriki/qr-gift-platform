@@ -17,12 +17,13 @@ import { editTokenCookieName } from "@/lib/security/edit-token";
 import { loadDraftForEdit, InvalidEditTokenError } from "@/lib/greetings/content";
 import { DraftExpiredError, draftExpiryConfig, expireDraftIfAbandoned } from "@/lib/greetings/draft-session";
 import { DraftActivityKeeper } from "@/components/greeting/draft-activity-keeper";
-import { loadActiveGreetingForRecipient, loadScheduledGreetingShell, isOriginalSender, GreetingLockedError, GreetingNowOpenError, RecipientAccessError } from "@/lib/greetings/recipient";
+import { loadActiveGreetingForRecipient, loadScheduledGreetingShell, GreetingLockedError, GreetingNowOpenError, RecipientAccessError } from "@/lib/greetings/recipient";
 import { parseStoredCountdown } from "@/lib/greetings/countdown";
 import { parseStoredDesign } from "@/lib/designs/custom-design";
 import { personalStyleEnabled, premiumExperienceFor } from "@/lib/designs/flag";
 import { writerEnabled } from "@/lib/ai/writer";
-import { reactionForSender, reactionsEnabled } from "@/lib/greetings/reactions";
+import { reactionsEnabled } from "@/lib/greetings/reactions";
+import { greetingSenderVia, reactionForThisSender, senderAccessEnabled, senderPagePath } from "@/lib/greetings/sender-access";
 import type { WizardInitialState } from "@/components/greeting/creation-wizard";
 import { CreationWizard, RecipientView, ScheduledReveal, SenderEntry, SignatureWizard } from "@/components/greeting/card-states";
 import { signatureUiEnabled } from "@/components/signature/flag";
@@ -91,13 +92,14 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
       return <SuspendedPlaceholder />;
 
     case "scheduled": {
-      const cookieStore = await cookies();
-      const isSender = await isOriginalSender(resolution.greetingId, cookieStore.get(editTokenCookieName(resolution.greetingId))?.value);
+      const via = await greetingSenderVia(resolution.greetingId);
+      const isSender = via !== null;
       // Direct online gift: its sender, back from the bank, gets the delivery screen (QR, card, link).
       if (isSender && resolution.channel === "DIRECT_ONLINE" && payment === "return") redirect(`/gift/${encodeURIComponent(token)}`);
+      if (isSender && senderAccessEnabled() && payment === "return") redirect(`${senderPagePath(resolution.greetingId)}?paid=1`);
       if (!isSender) await recordAnalyticsEvent({ eventType: "QR_SCANNED", qrCodeId: resolution.qrId }, { partnerId: resolution.partnerId });
       try {
-        return await lockedGreeting(resolution.greetingId, isSender);
+        return await lockedGreeting(resolution.greetingId, via);
       } catch (err) {
         if (err instanceof GreetingNowOpenError) redirect(`/g/${encodeURIComponent(token)}?from=lock`);
         if (err instanceof RecipientAccessError) return <BlockedPlaceholder />;
@@ -171,7 +173,8 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
           design: parseStoredDesign(designRow?.textValue),
           backdrop: backdropRow ? { contentId: backdropRow.id, url: backdropRow.signedUrl! } : null,
           // Direct online gift: once paid, the checkout continues to the delivery screen instead of this URL.
-          paidHref: resolution.channel === "DIRECT_ONLINE" ? `/gift/${encodeURIComponent(token)}` : undefined,
+          // A printed card: to the sender's private page, once that exists (SENDER_ACCESS_ENABLED).
+          paidHref: resolution.channel === "DIRECT_ONLINE" ? `/gift/${encodeURIComponent(token)}` : senderAccessEnabled() ? `${senderPagePath(resolution.greetingId)}?paid=1` : undefined,
         };
 
         return (
@@ -191,12 +194,12 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
     }
 
     case "active": {
-      const cookieStore = await cookies();
-      const editToken = cookieStore.get(editTokenCookieName(resolution.greetingId))?.value;
-      const isSender = await isOriginalSender(resolution.greetingId, editToken);
+      const via = await greetingSenderVia(resolution.greetingId);
+      const isSender = via !== null;
       const onlineSender = isSender && resolution.channel === "DIRECT_ONLINE";
       // Direct online gift: its sender, back from the bank, gets the delivery screen (QR, card, link).
       if (onlineSender && payment === "return") redirect(`/gift/${encodeURIComponent(token)}`);
+      if (isSender && senderAccessEnabled() && payment === "return") redirect(`${senderPagePath(resolution.greetingId)}?paid=1`);
 
       // The sender viewing their own freshly-activated Greeting is not a
       // genuine recipient visit — only count RECIPIENT_VIEWED for someone
@@ -244,7 +247,10 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
             referral={process.env.RECIPIENT_REFERRAL_ENABLED === "1"}
             premium={premiumExperienceFor(data.greeting.activatedAt)}
             publicToken={reactionsEnabled() && !isSender ? token : undefined}
-            senderReaction={isSender ? await reactionForSender(resolution.greetingId, editToken) : null}
+            senderReaction={isSender ? await reactionForThisSender(resolution.greetingId) : null}
+            senderPage={isSender && senderAccessEnabled() ? senderPagePath(resolution.greetingId) : undefined}
+            confirmation={via !== "link"}
+            openedToken={!isSender && senderAccessEnabled() ? token : undefined}
             reactionsEnabled={reactionsEnabled()}
             sound={recipientSoundPlan({ templateId: data.themeKey, settings: data.themeKey === "create-your-own" ? design?.sound : null, activatedAt: data.greeting.activatedAt })}
             serverNow={data.serverNow.getTime()}
@@ -255,7 +261,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
         );
       } catch (err) {
         // Resolved as open a moment ago but the database says not yet: show the lock, never an empty greeting.
-        if (err instanceof GreetingLockedError) return await lockedGreeting(resolution.greetingId, isSender).catch(() => <BlockedPlaceholder />);
+        if (err instanceof GreetingLockedError) return await lockedGreeting(resolution.greetingId, via).catch(() => <BlockedPlaceholder />);
         if (err instanceof RecipientAccessError) return <BlockedPlaceholder />;
         throw err;
       }
@@ -268,7 +274,7 @@ async function qrEntry({ params, searchParams }: QrEntryProps, resolution: Await
  * countdown to the moment it opens. Gets only what may be shown before
  * unlock (lib/greetings/recipient.ts → loadScheduledGreetingShell).
  */
-async function lockedGreeting(greetingId: string, isSender: boolean) {
+async function lockedGreeting(greetingId: string, via: "edit" | "link" | null) {
   const shell = await loadScheduledGreetingShell(greetingId);
   return (
     <ScheduledReveal
@@ -277,8 +283,9 @@ async function lockedGreeting(greetingId: string, isSender: boolean) {
       unlockAt={shell.unlockAt.toISOString()}
       timeZone={shell.timeZone}
       serverNow={shell.serverNow.getTime()}
-      isOriginalSender={isSender}
-      greetingId={greetingId}
+      isOriginalSender={via !== null}
+      greetingId={via === "link" ? undefined : greetingId}
+      senderPage={via && senderAccessEnabled() ? senderPagePath(greetingId) : undefined}
     />
   );
 }
